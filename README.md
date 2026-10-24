@@ -164,6 +164,12 @@ right away. Keys pasted in the wrong card are refused, and so are the router's o
 Refusals come with a hint, for example for NVIDIA's “403 Authorization failed”, which means the
 key lacks the “Public API Endpoints” permission. GitHub Models is not listed: GitHub retired it on
 30 July 2026.
+OpenRouter's free models each run on one shared host and are often busy (429 “rate-limited
+upstream”). The router lists only the free models that are up right now (from OpenRouter's public
+uptime data) and sends each request with two free backups — the next free model, then
+`openrouter/free` — so a busy model is swapped instead of failing. All of them are free, so nothing is billed.
+The Test button also shows how many of the day's free requests are used (50 a day, 1,000 once
+the account has bought $10 of credit).
 Any other OpenAI-compatible server — such as a self-hosted OmniRoute — can be added as the
 custom endpoint.
 

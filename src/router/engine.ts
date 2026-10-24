@@ -30,7 +30,8 @@ export interface ChatOptions {
 }
 
 export type RouterEvent =
-  | { type: "route"; provider: ProviderId; model: string }
+  /* swappedFrom: OpenRouter answered with a backup free model because this one was busy */
+  | { type: "route"; provider: ProviderId; model: string; swappedFrom?: string }
   | { type: "fallback"; provider: ProviderId; model: string; error: string }
   | { type: "delta"; text: string }
   | { type: "reasoning"; text: string }
@@ -116,7 +117,12 @@ export async function listModels(
       const index = provider.preferred.indexOf(model);
       return index === -1 ? provider.preferred.length : index;
     };
-    const models = ids.sort((a, b) => rank(a) - rank(b) || a.localeCompare(b)).slice(0, 300);
+    let models = ids.sort((a, b) => rank(a) - rank(b) || a.localeCompare(b)).slice(0, 300);
+    if (id === "openrouter") {
+      const down = await openrouterDown(models);
+      const up = models.filter((model) => !down.has(model));
+      if (up.length) models = up;
+    }
     if (!models.length) throw new Error("The provider listed no chat models");
     modelCache.set(cacheKey, { at: Date.now(), models });
     return { models };
@@ -125,6 +131,36 @@ export async function listModels(
     modelCache.set(cacheKey, { at: Date.now(), models: fallback, error: message });
     return { models: fallback, error: message };
   }
+}
+
+/* OpenRouter's free models each run on a single host and come and go (a listed
+   one can sit at 0% uptime for days). Its public /endpoints pages say which are
+   up right now, so the dead ones are left out of the list and of the defaults. */
+async function openrouterDown(models: string[]): Promise<Set<string>> {
+  const down = new Set<string>();
+  await Promise.all(
+    models
+      .filter((model) => model.endsWith(":free"))
+      .slice(0, 40)
+      .map(async (model) => {
+        try {
+          const response = await fetch(`https://openrouter.ai/api/v1/models/${model}/endpoints`, {
+            headers: { Accept: "application/json" },
+            signal: AbortSignal.timeout(2_500),
+            cache: "no-store",
+          });
+          if (!response.ok) return;
+          const json = (await response.json()) as {
+            data?: { endpoints?: { uptime_last_30m?: number | null; uptime_last_1d?: number | null }[] };
+          };
+          const endpoints = json.data?.endpoints ?? [];
+          if (!endpoints.some((endpoint) => (endpoint.uptime_last_30m ?? endpoint.uptime_last_1d ?? 100) >= 20)) down.add(model);
+        } catch {
+          /* unknown — keep it */
+        }
+      }),
+  );
+  return down;
 }
 
 /** Load (or reuse) the model lists default models are picked from, so a renamed
@@ -213,10 +249,19 @@ function cool(entry: AutoEntry, ms: number, reason: string) {
   cooldowns.set(cooldownKey(entry), { until: Date.now() + ms, reason });
 }
 
+/** For account-wide limits (OpenRouter's free requests per day): every model of the provider waits. */
+function coolProvider(provider: ProviderId, ms: number, reason: string) {
+  cooldowns.set(`${provider}/*`, { until: Date.now() + ms, reason });
+}
+
 export function coolingInfo(entry: AutoEntry): { seconds: number; reason: string } | null {
-  const hit = cooldowns.get(cooldownKey(entry));
-  if (!hit || hit.until <= Date.now()) return null;
-  return { seconds: Math.ceil((hit.until - Date.now()) / 1000), reason: hit.reason };
+  const now = Date.now();
+  const hits = [cooldowns.get(cooldownKey(entry)), cooldowns.get(`${entry.provider}/*`)].filter(
+    (hit): hit is { until: number; reason: string } => Boolean(hit && hit.until > now),
+  );
+  if (!hits.length) return null;
+  const hit = hits.reduce((a, b) => (a.until >= b.until ? a : b));
+  return { seconds: Math.ceil((hit.until - now) / 1000), reason: hit.reason };
 }
 
 /** "No credit on this account" (DeepSeek 402, OpenAI insufficient_quota, Anthropic credit balance…). */
@@ -226,13 +271,15 @@ export function isBillingProblem(status: number, body: string): boolean {
   return status === 402 || BILLING.test(body);
 }
 
-function cooldownFor(status: number, retryAfter: string | null, body: string): number {
+function cooldownFor(status: number, headers: Headers | null, body: string): number {
   if (isBillingProblem(status, body)) return 30 * 60_000; // retrying will not add credit
-  const header = Number(retryAfter);
+  const header = Number(headers?.get("retry-after"));
   const hinted = Number(/"retryDelay"\s*:\s*"(\d+(?:\.\d+)?)s"/.exec(body)?.[1]); // Google sends this in the body
+  /* OpenRouter: when its own limit resets, as a millisecond timestamp (header or error metadata) */
+  const reset = Number(headers?.get("x-ratelimit-reset") || /"X-RateLimit-Reset"\s*:\s*"?(\d{12,})/i.exec(body)?.[1]);
   if (status === 429) {
-    const seconds = header > 0 ? header : hinted > 0 ? hinted : 60;
-    return Math.min(seconds * 1000, 30 * 60_000);
+    const seconds = header > 0 ? header : hinted > 0 ? hinted : reset > Date.now() ? (reset - Date.now()) / 1000 : 60;
+    return Math.min(Math.max(seconds, 5) * 1000, 30 * 60_000);
   }
   if (status === 401 || status === 403) return 10 * 60_000;
   if (status === 404 || status === 400) return 5 * 60_000;
@@ -253,6 +300,14 @@ const TOO_BIG = /tokens per minute|\bTPM\b|request too large|too many tokens|max
 function errorHint(provider: ProviderId, status: number, body: string, billing: boolean): string {
   const def = getProvider(provider);
   if (billing) return billingHint(provider);
+  if (provider === "openrouter" && status === 429) {
+    if (/free-models-per-day/i.test(body))
+      return "That is OpenRouter's daily cap on free requests (50 a day; 1,000 once the account has bought $10 of credit). It resets at 00:00 UTC — meanwhile Auto uses the other providers.";
+    if (/free-models-per-min/i.test(body)) return "Free OpenRouter models allow 20 requests a minute — wait a minute and try again.";
+    return "Free models are shared by everyone, and this one and the backup free models were all busy at their hosts. Try again in a minute, or pick another free model.";
+  }
+  if (provider === "openrouter" && /agentic harness/i.test(body))
+    return "This free model only answers inside the coding apps OpenRouter lists — pick another free model.";
   if (status === 401 || status === 403) return def?.authHint ?? "";
   if (status === 413 || TOO_BIG.test(body)) return def?.limitHint ?? "";
   return "";
@@ -267,6 +322,25 @@ export function shortError(text: string): string {
     const first = Array.isArray(json) ? json[0] : json;
     const inner = first?.error ?? first;
     message = typeof inner === "string" ? inner : inner?.message ?? inner?.detail ?? JSON.stringify(inner);
+    /* OpenRouter says only "Provider returned error" and puts the host's reason in metadata.raw */
+    const meta = inner && typeof inner === "object" ? inner.metadata : undefined;
+    if (typeof meta?.raw === "string" && meta.raw.trim()) {
+      let reason: string = meta.raw;
+      try {
+        const parsed = JSON.parse(reason);
+        const found = parsed?.error?.message ?? parsed?.message ?? parsed?.detail;
+        if (typeof found === "string") reason = found;
+      } catch {
+        /* plain text */
+      }
+      reason = reason
+        .replace(/\s*Please retry shortly,? or add your own key.*$/is, "")
+        .replace(/\s*https?:\/\/\S+/g, "")
+        .trim();
+      if (reason && !message.includes(reason)) message = /^provider returned error\.?$/i.test(message.trim()) ? reason : `${message}: ${reason}`;
+    }
+    if (typeof meta?.provider_name === "string" && meta.provider_name && !message.includes(meta.provider_name))
+      message = `${message.replace(/[.\s]+$/, "")} (${meta.provider_name})`;
   } catch {
     /* not JSON */
   }
@@ -283,7 +357,22 @@ function textOf(value: unknown): string {
   return "";
 }
 
-type Attempt = { ok: true } | { ok: false; emitted: boolean; error: string };
+type Attempt = { ok: true; model: string } | { ok: false; emitted: boolean; error: string };
+
+/* A free OpenRouter model is often busy at its single host (429 "rate-limited
+   upstream"). OpenRouter can try backups itself: the next free model that is up,
+   then its own free router. Only free models are listed, so it stays free. */
+function openrouterBackups(config: RouterConfig, model: string): string[] | null {
+  if (!model.endsWith(":free")) return null;
+  const cached = cachedList(config, "openrouter");
+  const listed: string[] = cached && !cached.error ? cached.models : (getProvider("openrouter")?.preferred ?? []);
+  const backup = listed.find(
+    (other) => other !== model && other.endsWith(":free") && !coolingInfo({ provider: "openrouter", model: other }),
+  );
+  return [model, ...(backup ? [backup] : []), "openrouter/free"];
+}
+
+const ACCOUNT_LIMIT = /free-models-per-(day|min)/i;
 
 async function* attempt(
   config: RouterConfig,
@@ -295,6 +384,15 @@ async function* attempt(
   const base = baseUrlFor(config, target.provider);
   const { key } = resolveKey(config, target.provider);
   const url = provider.chatUrl ?? `${base}/chat/completions`;
+  const backups = target.provider === "openrouter" ? openrouterBackups(config, target.model) : null;
+  /* the model that really answers (OpenRouter's backups or its free router can pick another) */
+  let answered = target.model;
+  const watchModel = Boolean(backups) || target.model === "openrouter/free";
+  function* noteModel(model: unknown): Generator<RouterEvent> {
+    if (!watchModel || typeof model !== "string" || !model || model === answered) return;
+    answered = model;
+    yield { type: "route", provider: target.provider, model, swappedFrom: target.model };
+  }
 
   const controller = new AbortController();
   const onAbort = () => controller.abort();
@@ -318,7 +416,7 @@ async function* attempt(
           ...(target.provider === "openrouter" ? { "HTTP-Referer": "https://github.com/wide-trace/open-higgsfield", "X-Title": "OpenHiggsfield AI Router" } : {}),
         },
         body: JSON.stringify({
-          model: target.model,
+          ...(backups ? { models: backups } : { model: target.model }),
           messages,
           stream: true,
           ...(options.temperature !== undefined ? { temperature: options.temperature } : {}),
@@ -338,7 +436,9 @@ async function* attempt(
       const body = await response.text().catch(() => "");
       const detail = shortError(body);
       const billing = isBillingProblem(response.status, body);
-      cool(target, cooldownFor(response.status, response.headers.get("retry-after"), body), billing ? "no credit" : `${response.status}`);
+      const wait = cooldownFor(response.status, response.headers, body);
+      cool(target, wait, billing ? "no credit" : `${response.status}`);
+      if (response.status === 429 && ACCOUNT_LIMIT.test(body)) coolProvider(target.provider, wait, "free limit reached");
       const hint = errorHint(target.provider, response.status, body, billing);
       return { ok: false, emitted: false, error: `${response.status} — ${hint ? `${detail.replace(/[.\s]+$/, "")}. ${hint}` : detail}` };
     }
@@ -348,16 +448,18 @@ async function* attempt(
     if (!type.includes("event-stream")) {
       const json = (await response.json().catch(() => null)) as {
         error?: unknown;
+        model?: unknown;
         choices?: { message?: { content?: unknown; reasoning_content?: unknown; reasoning?: unknown } }[];
       } | null;
       if (!json || json.error) return { ok: false, emitted: false, error: shortError(JSON.stringify(json?.error ?? "invalid response")) };
+      yield* noteModel(json.model);
       const message = json.choices?.[0]?.message;
       const reasoning = textOf(message?.reasoning_content ?? message?.reasoning);
       const content = textOf(message?.content);
       if (reasoning) yield { type: "reasoning", text: reasoning };
       if (!content) return { ok: false, emitted: false, error: "empty answer" };
       yield { type: "delta", text: content };
-      return { ok: true };
+      return { ok: true, model: answered };
     }
 
     const reader = response.body!.getReader();
@@ -377,6 +479,7 @@ async function* attempt(
         if (!payload || payload === "[DONE]") continue;
         let chunk: {
           error?: unknown;
+          model?: unknown;
           choices?: { delta?: Record<string, unknown>; message?: Record<string, unknown> }[];
         };
         try {
@@ -385,10 +488,14 @@ async function* attempt(
           continue;
         }
         if (chunk.error) {
-          const error = shortError(JSON.stringify(chunk.error));
-          if (!emitted) cool(target, 30_000, "stream error");
-          return { ok: false, emitted, error };
+          const raw = JSON.stringify(chunk.error);
+          const code = Number((chunk.error as { code?: unknown })?.code) || 0;
+          const detail = shortError(raw);
+          const hint = emitted ? "" : errorHint(target.provider, code, raw, isBillingProblem(code, raw));
+          if (!emitted) cool(target, code === 429 ? cooldownFor(429, null, raw) : 30_000, "stream error");
+          return { ok: false, emitted, error: hint ? `${code ? `${code} — ` : ""}${detail.replace(/[.\s]+$/, "")}. ${hint}` : detail };
         }
+        yield* noteModel(chunk.model);
         const delta = chunk.choices?.[0]?.delta ?? chunk.choices?.[0]?.message;
         if (!delta) continue;
         const reasoning = textOf(delta.reasoning_content ?? delta.reasoning ?? delta.thinking);
@@ -404,7 +511,7 @@ async function* attempt(
       cool(target, 20_000, "empty answer");
       return { ok: false, emitted: false, error: "empty answer" };
     }
-    return { ok: true };
+    return { ok: true, model: answered };
   } catch (error) {
     if (options.signal?.aborted) return { ok: false, emitted, error: "stopped" };
     const message = controller.signal.aborted ? "the provider went silent" : error instanceof Error ? error.message : String(error);
@@ -444,7 +551,7 @@ export async function* routeChat(
     yield { type: "route", provider: target.provider, model: target.model };
     const result = yield* attempt(config, target, messages, options);
     if (result.ok) {
-      yield { type: "done", provider: target.provider, model: target.model, ms: Date.now() - started };
+      yield { type: "done", provider: target.provider, model: result.model, ms: Date.now() - started };
       return;
     }
     if (options.signal?.aborted) return;
@@ -468,6 +575,8 @@ export interface Completion {
   reasoning: string;
   ms: number;
   fallbacks: { provider: ProviderId; model: string; error: string }[];
+  /** the model that was asked for, when OpenRouter answered with a backup */
+  swappedFrom?: string;
 }
 
 export async function routeChatComplete(
@@ -477,14 +586,17 @@ export async function routeChatComplete(
 ): Promise<Completion> {
   let content = "";
   let reasoning = "";
+  let swappedFrom: string | undefined;
   const fallbacks: Completion["fallbacks"] = [];
   for await (const event of routeChat(requested, messages, options)) {
-    if (event.type === "delta") content += event.text;
+    if (event.type === "route") swappedFrom = event.swappedFrom;
+    else if (event.type === "delta") content += event.text;
     else if (event.type === "reasoning") reasoning += event.text;
     else if (event.type === "fallback") {
       fallbacks.push({ provider: event.provider, model: event.model, error: event.error });
       reasoning = "";
-    } else if (event.type === "done") return { provider: event.provider, model: event.model, content, reasoning, ms: event.ms, fallbacks };
+    } else if (event.type === "done")
+      return { provider: event.provider, model: event.model, content, reasoning, ms: event.ms, fallbacks, ...(swappedFrom ? { swappedFrom } : {}) };
     else if (event.type === "error") throw new RouteError(event.error);
   }
   throw new RouteError("stopped");
@@ -503,6 +615,27 @@ export async function connectedModelCatalog(config?: RouterConfig) {
     defaultModel: defaultModel(current, id, lists[index].models),
     error: lists[index].error,
   }));
+}
+
+/** What is left of a free allowance, in words — OpenRouter reports free requests per day. */
+export async function providerUsage(config: RouterConfig, id: ProviderId): Promise<string | undefined> {
+  if (id !== "openrouter") return undefined;
+  const { key } = resolveKey(config, id);
+  if (!key) return undefined;
+  try {
+    const response = await fetch("https://openrouter.ai/api/v1/key", {
+      headers: { Accept: "application/json", ...authHeaders(key) },
+      signal: AbortSignal.timeout(5_000),
+      cache: "no-store",
+    });
+    if (!response.ok) return undefined;
+    const json = (await response.json()) as { data?: { free_model_daily_requests?: { used?: number; limit?: number } } };
+    const daily = json.data?.free_model_daily_requests;
+    if (typeof daily?.limit !== "number") return undefined;
+    return `Free requests today: ${daily.used ?? 0} of ${daily.limit} used (resets at 00:00 UTC).`;
+  } catch {
+    return undefined;
+  }
 }
 
 /** Forget cooldowns (after a key changes, so the provider is retried at once). */

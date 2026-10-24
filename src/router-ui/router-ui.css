@@ -731,6 +731,12 @@
   font-size: 12.5px;
   overflow-wrap: anywhere;
 }
+.rt-result-note {
+  display: block;
+  margin-top: 6px;
+  color: var(--tx3);
+  font-size: 12px;
+}
 .rt-keybox {
   display: flex;
   align-items: center;

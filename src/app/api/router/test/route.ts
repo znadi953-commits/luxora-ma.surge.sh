@@ -1,5 +1,5 @@
 import { loadConfig } from "@/router/config";
-import { clearCooldowns, defaultModel, routeChatComplete, warmModels } from "@/router/engine";
+import { clearCooldowns, defaultModel, providerUsage, routeChatComplete, warmModels } from "@/router/engine";
 import { getProvider } from "@/router/providers";
 
 /* One tiny completion against one provider, for the dashboard's Test button. */
@@ -16,14 +16,24 @@ export async function POST(request: Request) {
   const model = body.model?.trim() || defaultModel(config, provider.id);
   clearCooldowns(provider.id);
   const started = Date.now();
+  let result: Record<string, unknown>;
   try {
-    const result = await routeChatComplete(
+    const answer = await routeChatComplete(
       `${provider.id}/${model}`,
       [{ role: "user", content: "Reply with one short friendly sentence in Moroccan Darija (Latin letters) saying the connection works." }],
-      { maxTokens: 400 },
+      // room for "thinking" models, which reason before the one sentence
+      { maxTokens: 2000 },
     );
-    return Response.json({ ok: true, model: result.model, ms: Date.now() - started, text: result.content.slice(0, 300) });
+    result = {
+      ok: true,
+      model: answer.model,
+      ...(answer.swappedFrom ? { swappedFrom: answer.swappedFrom } : {}),
+      ms: Date.now() - started,
+      text: answer.content.slice(0, 300),
+    };
   } catch (error) {
-    return Response.json({ ok: false, model, ms: Date.now() - started, error: error instanceof Error ? error.message : String(error) });
+    result = { ok: false, model, ms: Date.now() - started, error: error instanceof Error ? error.message : String(error) };
   }
+  const usage = await providerUsage(config, provider.id);
+  return Response.json(usage ? { ...result, usage } : result);
 }

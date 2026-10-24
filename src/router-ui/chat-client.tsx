@@ -7,7 +7,7 @@ import { MediaBlock, SiteBlock, type MediaKind, type MediaResult } from "./creat
 import { RichText, type BlockRenderer } from "./rich-text";
 
 type Fallback = { provider: string; model: string; error: string };
-type Meta = { provider?: string; model?: string; ms?: number; fallbacks: Fallback[] };
+type Meta = { provider?: string; model?: string; ms?: number; fallbacks: Fallback[]; swappedFrom?: string };
 type Message = {
   id: string;
   role: "user" | "assistant";
@@ -184,6 +184,11 @@ function AssistantMessage({
             {message.meta?.ms ? ` · ${(message.meta.ms / 1000).toFixed(1)}s` : ""}
           </span>
         ) : null}
+        {message.meta?.swappedFrom ? (
+          <span className="rt-meta-fallback" title="This free model was busy at its host, so OpenRouter answered with another free model.">
+            ↪ {message.meta.swappedFrom.replace(/:free$/, "")} was busy — another free model answered
+          </span>
+        ) : null}
         {message.meta?.fallbacks.map((fallback, index) => (
           <span key={index} className="rt-meta-fallback" title={fallback.error}>
             ↪ {PROVIDER_LABELS[fallback.provider] ?? fallback.provider} skipped ({fallback.error.slice(0, 60)}
@@ -343,7 +348,15 @@ export function ChatClient() {
             }
             switch (event.type) {
               case "route":
-                patch((message) => ({ ...message, meta: { ...message.meta!, provider: String(event.provider), model: String(event.model) } }));
+                patch((message) => ({
+                  ...message,
+                  meta: {
+                    ...message.meta!,
+                    provider: String(event.provider),
+                    model: String(event.model),
+                    swappedFrom: event.swappedFrom ? String(event.swappedFrom) : undefined,
+                  },
+                }));
                 break;
               case "fallback":
                 patch((message) => ({

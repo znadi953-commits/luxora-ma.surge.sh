@@ -78,7 +78,15 @@ function ProviderCard({ provider, onState, toast }: { provider: ProviderState; o
   const [baseUrl, setBaseUrl] = useState(provider.baseUrl);
   const [customModel, setCustomModel] = useState(provider.model);
   const [saving, setSaving] = useState(false);
-  const [test, setTest] = useState<{ ok: boolean; text?: string; error?: string; ms?: number; model?: string } | null>(null);
+  const [test, setTest] = useState<{
+    ok: boolean;
+    text?: string;
+    error?: string;
+    ms?: number;
+    model?: string;
+    swappedFrom?: string;
+    usage?: string;
+  } | null>(null);
   const [testing, setTesting] = useState(false);
   const { models, error: modelsError, loading, reload } = useModels(provider.id, provider.connected && provider.id !== "custom");
 
@@ -242,6 +250,12 @@ function ProviderCard({ provider, onState, toast }: { provider: ProviderState; o
           ) : (
             <span className="rt-error">✕ {test.error}</span>
           )}
+          {test.swappedFrom ? (
+            <span className="rt-result-note">
+              {test.swappedFrom} was busy, so OpenRouter answered with another free model — the key works.
+            </span>
+          ) : null}
+          {test.usage ? <span className="rt-result-note">{test.usage}</span> : null}
         </div>
       ) : null}
     </article>

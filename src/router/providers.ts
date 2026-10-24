@@ -121,16 +121,19 @@ export const PROVIDERS: ProviderDef[] = [
     strictPrefix: true,
     authHint:
       "OpenRouter refused the key. Create one at openrouter.ai/keys — it starts with sk-or-v1-. (The sk-ohf- keys made on this page are for other apps; they do not work as provider keys.)",
-    note: "Free key; only the “:free” models are listed (Nemotron, Gemma 4, Inkling…), ~50 requests a day.",
+    note: "Free key; only free models that are up right now are listed (Nemotron, Laguna, Gemma 4…). 50 requests a day, 20 a minute; a busy model is swapped for another free one.",
     preferred: [
-      "nvidia/nemotron-3-super-120b-a12b:free",
-      "google/gemma-4-31b-it:free",
       "nvidia/nemotron-3-ultra-550b-a55b:free",
-      "thinkingmachines/inkling:free",
-      "deepseek/deepseek-chat-v3.1:free",
-      "openai/gpt-oss-120b:free",
+      "poolside/laguna-s-2.1:free",
+      "google/gemma-4-31b-it:free",
+      "nvidia/nemotron-3.5-super-vl:free",
+      "nvidia/nemotron-3-super-120b-a12b:free",
+      // OpenRouter's own router: any free model that can answer
+      "openrouter/free",
     ],
-    keep: (id) => id.endsWith(":free") && !NOT_CHAT.test(id) && !/safety/i.test(id),
+    /* Inkling's free tier answers only inside OpenRouter's listed coding apps (403 "agentic harnesses") */
+    keep: (id) =>
+      (id === "openrouter/free" || id.endsWith(":free")) && !NOT_CHAT.test(id) && !/safety|inkling/i.test(id),
   },
   {
     id: "cerebras",
