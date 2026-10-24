@@ -24,8 +24,9 @@ jobs:
           script: |
             const site = process.env.SITE.replace(/\/$/, "");
             const checks = [
-              { name: "Sign-in page", url: `${site}/login`, ok: (status, body) => status === 200 && body.includes("OpenHiggsfield") },
-              // 401 = the API is up and protected by the password
+              { name: "Home page", url: `${site}/`, ok: (status, body) => status === 200 && body.includes("Zin") },
+              { name: "Sign-in page", url: `${site}/login`, ok: (status, body) => status === 200 && body.includes("Welcome back") },
+              // 401 = the API is up and protected by accounts
               { name: "API", url: `${site}/api/router/models`, ok: (status) => status === 401 || status === 200 },
             ];
             const problems = [];
