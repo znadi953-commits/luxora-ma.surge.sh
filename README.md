@@ -167,6 +167,25 @@ custom endpoint.
 ROUTER_SECRET=            # recommended: random string that encrypts the saved provider keys
 ```
 
+#### Making sites, apps, images and videos from the chat
+
+Ask for it in plain words (or pick 🌐 Site / App, 🖼️ Image or 🎬 Video under the message box):
+
+- **Sites and apps.** The model writes one complete HTML page. The chat shows it in a live,
+  sandboxed preview, with computer and phone sizes, full screen, the code, and a download button.
+  Ask for changes and you get the whole page again. **Publish** stores the page (Blob store
+  `sites/`, or `.free-media/sites`) and gives you a public link, `/p/<id>`. Set `SITES_ORIGIN`
+  to a second domain of the same project (for example `https://my-sites.vercel.app`). That
+  domain serves only these pages, so they never run on the studio's own origin, and their apps
+  keep their own `localStorage`. Without `SITES_ORIGIN`, pages are served sandboxed.
+- **Images and videos.** The model writes an English prompt. The chat sends it to the free
+  models (`/api/router/media`), one job at a time: Pollinations for images, FLUX for ✨ HD, and
+  LTX-Video for clips. The results stay in the conversation.
+
+```bash
+SITES_ORIGIN=             # optional: e.g. https://my-sites.vercel.app (a second domain of this project)
+```
+
 ### Commands
 
 | Command | What it does |

@@ -1,0 +1,49 @@
+import { freeDimensions, freeHdDimensions, freeVideoDimensions } from "@/generation/catalog/free";
+import { generateHdImageNow } from "@/generation/free/hf-image";
+import { generateFreeVideoNow } from "@/generation/free/hf-video";
+import { generateFreeImageNow } from "@/generation/free/pollinations";
+import { storeFreeMedia } from "@/generation/free/results";
+
+/* Images and clips asked for in the chat (```image / ```video blocks), made
+   with the studio's free models inside this request — the same code paths as
+   the studio's "Free" models — and stored like their results. Behind the
+   studio password. */
+
+export const dynamic = "force-dynamic";
+export const maxDuration = 300;
+
+const RATIOS = {
+  image: ["1:1", "16:9", "9:16", "4:3", "3:4"],
+  video: ["16:9", "9:16", "1:1"],
+} as const;
+
+export async function POST(request: Request) {
+  const body = (await request.json().catch(() => ({}))) as { kind?: unknown; prompt?: unknown; ratio?: unknown; hd?: unknown };
+  const kind = body.kind === "image" || body.kind === "video" ? body.kind : null;
+  const prompt = typeof body.prompt === "string" ? body.prompt.trim().slice(0, 1500) : "";
+  if (!kind || !prompt) return Response.json({ error: "Send a kind (image or video) and a prompt" }, { status: 400 });
+  const allowed: readonly string[] = RATIOS[kind];
+  const ratio = typeof body.ratio === "string" && allowed.includes(body.ratio) ? body.ratio : allowed[0];
+  const name = `free_${kind === "video" ? "v" : "h"}_${crypto.randomUUID()}`;
+  const started = Date.now();
+
+  try {
+    if (kind === "video") {
+      const bytes = await generateFreeVideoNow({ prompt, enhance: false, duration: 3, ...freeVideoDimensions(ratio) });
+      const url = await storeFreeMedia(`${name}.mp4`, bytes, "video/mp4");
+      return Response.json({ url, kind, ratio, model: "LTX-Video · Hugging Face", ms: Date.now() - started });
+    }
+    if (body.hd === true) {
+      const image = await generateHdImageNow({ prompt, enhance: false, ...freeHdDimensions(ratio) });
+      const url = await storeFreeMedia(`${name}.${image.ext}`, image.bytes, image.contentType);
+      return Response.json({ url, kind, ratio, model: "FLUX.1 HD · Hugging Face", ms: Date.now() - started });
+    }
+    const bytes = await generateFreeImageNow({ prompt, enhance: false, ...freeDimensions(ratio) });
+    const url = await storeFreeMedia(`${name}.jpg`, bytes, "image/jpeg");
+    return Response.json({ url, kind, ratio, model: "Pollinations", ms: Date.now() - started });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    console.warn("[chat-media] failed", { kind, error: message });
+    return Response.json({ error: message }, { status: 502 });
+  }
+}

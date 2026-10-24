@@ -26,7 +26,7 @@ function partText(content: unknown): string {
 }
 
 /** Keeps text turns only, trims the history to fit, and adds the studio's system prompt when none is given. */
-export function cleanMessages(input: unknown, options: { addSystem?: boolean } = {}): ChatMessage[] {
+export function cleanMessages(input: unknown, options: { addSystem?: boolean; system?: string } = {}): ChatMessage[] {
   if (!Array.isArray(input)) throw new Error("messages must be an array");
   const messages: ChatMessage[] = [];
   for (const raw of input) {
@@ -45,6 +45,10 @@ export function cleanMessages(input: unknown, options: { addSystem?: boolean } =
     total -= turns[0].content.length;
     turns = turns.slice(1);
   }
-  const head = system.length ? system : options.addSystem ? [{ role: "system" as const, content: DEFAULT_SYSTEM_PROMPT }] : [];
+  const head = system.length
+    ? system
+    : options.addSystem
+      ? [{ role: "system" as const, content: options.system ?? DEFAULT_SYSTEM_PROMPT }]
+      : [];
   return [...head, ...turns];
 }

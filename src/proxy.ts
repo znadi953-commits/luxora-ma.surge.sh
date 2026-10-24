@@ -4,8 +4,22 @@ import type { NextRequest } from "next/server";
 import { GATE_COOKIE, GATE_OPEN_PATHS, gateAccepts } from "./gate";
 import { DEVICE_COOKIE, DEVICE_COOKIE_OPTIONS, resolveDeviceId } from "./generation/device";
 
+const SITES_HOST = (() => {
+  try {
+    return process.env.SITES_ORIGIN ? new URL(process.env.SITES_ORIGIN).host : "";
+  } catch {
+    return "";
+  }
+})();
+
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  /* Pages published from the chat are public links. Their own domain
+     (SITES_ORIGIN) serves nothing else, so the studio never runs there. */
+  if (pathname.startsWith("/p/")) return NextResponse.next();
+  const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? "";
+  if (SITES_HOST && host === SITES_HOST) return new NextResponse("Not found", { status: 404 });
 
   /* The AI Router's OpenAI-compatible endpoint is called by other apps, not
      browsers: it checks its own API keys (created in /router) instead of the

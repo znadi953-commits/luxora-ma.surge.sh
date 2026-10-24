@@ -1,15 +1,17 @@
+import { creatorMode, creatorSystemPrompt } from "@/router/creator";
 import { routeChat } from "@/router/engine";
 import { cleanMessages } from "@/router/messages";
 
 /* Streaming chat for the /chat page (behind the studio password). Events are
    the router's own — route, fallback, reasoning, delta, done, error — one JSON
-   object per SSE frame, so the page can show which provider answered. */
+   object per SSE frame, so the page can show which provider answered.
+   "mode" (auto / site / image / video) steers the creative answers. */
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
 export async function POST(request: Request) {
-  let body: { model?: unknown; messages?: unknown; temperature?: unknown };
+  let body: { model?: unknown; messages?: unknown; temperature?: unknown; mode?: unknown };
   try {
     body = await request.json();
   } catch {
@@ -17,7 +19,8 @@ export async function POST(request: Request) {
   }
   let messages;
   try {
-    messages = cleanMessages(body.messages, { addSystem: true });
+    // the page's chat can also build sites and make images and videos (see creator.ts)
+    messages = cleanMessages(body.messages, { addSystem: true, system: creatorSystemPrompt(creatorMode(body.mode)) });
   } catch (error) {
     return Response.json({ error: error instanceof Error ? error.message : "Invalid messages" }, { status: 400 });
   }

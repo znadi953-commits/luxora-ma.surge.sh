@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 
-import { RichText } from "./rich-text";
+import { MediaBlock, SiteBlock, type MediaKind, type MediaResult } from "./creator-blocks";
+import { RichText, type BlockRenderer } from "./rich-text";
 
 type Fallback = { provider: string; model: string; error: string };
 type Meta = { provider?: string; model?: string; ms?: number; fallbacks: Fallback[] };
@@ -16,7 +17,12 @@ type Message = {
   error?: string;
   pending?: boolean;
   stopped?: boolean;
+  /** results of the ```image / ```video blocks, by block index */
+  media?: Record<string, MediaResult>;
+  /** published links of the ```html blocks, by block index */
+  sites?: Record<string, string>;
 };
+type Mode = "auto" | "site" | "image" | "video";
 type Conversation = { id: string; title: string; updatedAt: number; model: string; messages: Message[] };
 type CatalogProvider = { id: string; name: string; tier: string; models: string[]; defaultModel: string; error?: string };
 type Catalog = {
@@ -26,14 +32,37 @@ type Catalog = {
 
 const STORE_KEY = "ohf-chat-v1";
 const MODEL_KEY = "ohf-chat-model";
+const MODE_KEY = "ohf-chat-mode";
 const MAX_CONVERSATIONS = 60;
 
-const SUGGESTIONS = [
-  "3tini 5 prompts dyal tsawer l Casablanca f lil, style cinema",
-  "Kteb liya script dyal video 30 tanya: chab maghribi f Marseille",
-  "Traduis en français : lyoum ghadi nkhdem 3la l'projet dyali",
-  "Chre7 liya b sahl: chno howa AI router o 3lach mzyan?",
+const MODES: { id: Mode; label: string; placeholder: string }[] = [
+  { id: "auto", label: "✨ Auto", placeholder: "Ktab message… wla tleb site, app, tswira wla video" },
+  { id: "site", label: "🌐 Site / App", placeholder: "Wesf site wla app li bghiti… (ex: site dyal restaurant f Casa)" },
+  { id: "image", label: "🖼️ Tswira", placeholder: "Wesf tswira… (ex: jmal f sahra f l'ghroub)" },
+  { id: "video", label: "🎬 Video", placeholder: "Wesf l-video… (ex: mouja f Essaouira, slow motion)" },
 ];
+
+const SUGGESTIONS: { text: string; mode: Mode }[] = [
+  { text: "🌐 Dir liya site dyal restaurant maghribi f Casablanca: menu, tsawer o réservation", mode: "site" },
+  { text: "📱 Sawb liya app dyal to-do list zwina b Darija, kat7fed les tâches", mode: "site" },
+  { text: "🖼️ Tswira: jmal f sahra dyal Merzouga f l'ghroub, style cinema", mode: "image" },
+  { text: "🎬 Video: mouja dyal l'b7er f Essaouira, slow motion, golden hour", mode: "video" },
+];
+
+/* Only the newest page is sent back in full — older versions are dead weight
+   for the model (and for free providers' token limits). */
+const HTML_FENCE = /```html[^\n]*\n[\s\S]*?(?:```|$)/gi;
+function forModel(history: Message[]) {
+  const sent = history.filter((message) => message.content && !message.pending);
+  const latestSite = [...sent].reverse().find((message) => message.role === "assistant" && /```html/i.test(message.content))?.id;
+  return sent.map(({ id, role, content }) => ({
+    role,
+    content:
+      role === "assistant" && id !== latestSite
+        ? content.replace(HTML_FENCE, "```html\n<!-- an earlier version of the page, replaced by a newer one -->\n```")
+        : content,
+  }));
+}
 
 const PROVIDER_LABELS: Record<string, string> = {
   pollinations: "Pollinations",
@@ -88,9 +117,48 @@ function MenuIcon() {
   );
 }
 
-function AssistantMessage({ message, onRetry, last }: { message: Message; onRetry: () => void; last: boolean }) {
+function AssistantMessage({
+  message,
+  onRetry,
+  last,
+  onMedia,
+  onPublished,
+}: {
+  message: Message;
+  onRetry: () => void;
+  last: boolean;
+  onMedia: (messageId: string, index: number, result: MediaResult) => void;
+  onPublished: (messageId: string, index: number, url: string) => void;
+}) {
   const [copied, setCopied] = useState(false);
   const name = message.meta?.provider ? PROVIDER_LABELS[message.meta.provider] ?? message.meta.provider : "";
+  const pending = Boolean(message.pending);
+  const renderBlock: BlockRenderer = (lang, code, closed, index) => {
+    if ((lang === "html" || lang === "htm" || !lang) && /^\s*(?:<!--[\s\S]*?-->\s*)?<(?:!doctype\s+html|html[\s>])/i.test(code)) {
+      return (
+        <SiteBlock
+          code={code}
+          closed={closed}
+          pending={pending}
+          published={message.sites?.[index]}
+          onPublished={(url) => onPublished(message.id, index, url)}
+        />
+      );
+    }
+    if (lang === "image" || lang === "video") {
+      return (
+        <MediaBlock
+          kind={lang as MediaKind}
+          code={code}
+          closed={closed || !pending}
+          jobKey={`${message.id}:${index}`}
+          result={message.media?.[index]}
+          onResult={(result) => onMedia(message.id, index, result)}
+        />
+      );
+    }
+    return null;
+  };
   return (
     <div className="rt-msg rt-msg--assistant">
       {message.reasoning ? (
@@ -100,7 +168,7 @@ function AssistantMessage({ message, onRetry, last }: { message: Message; onRetr
         </details>
       ) : null}
       <div className="rt-bubble">
-        {message.content ? <RichText text={message.content} /> : null}
+        {message.content ? <RichText text={message.content} renderBlock={renderBlock} /> : null}
         {message.pending && !message.content ? (
           <span className="rt-typing" aria-label="Writing">
             <i />
@@ -154,6 +222,7 @@ export function ChatClient() {
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [catalogError, setCatalogError] = useState("");
   const [model, setModel] = useState("auto");
+  const [mode, setMode] = useState<Mode>("auto");
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [sideOpen, setSideOpen] = useState(false);
@@ -161,14 +230,16 @@ export function ChatClient() {
   const threadRef = useRef<HTMLDivElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const stickRef = useRef(true);
-  const loadedRef = useRef(false);
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     const saved = loadConversations();
     setConversations(saved);
     setCurrentId(saved[0]?.id ?? null);
     setModel(localStorage.getItem(MODEL_KEY) || "auto");
-    loadedRef.current = true;
+    const savedMode = localStorage.getItem(MODE_KEY);
+    if (MODES.some((item) => item.id === savedMode)) setMode(savedMode as Mode);
+    setLoaded(true);
     fetch("/api/router/models", { cache: "no-store" })
       .then(async (response) => {
         if (response.status === 401) throw new Error("Sign in again to use the chat.");
@@ -178,19 +249,25 @@ export function ChatClient() {
       .catch((error: Error) => setCatalogError(error.message));
   }, []);
 
-  /* Saved after every change, but never in the middle of a streamed answer. */
+  /* Saved after every change, but never in the middle of a streamed answer —
+     and only once the saved chats are in state (the first render's empty list
+     must not overwrite them). */
   useEffect(() => {
-    if (!loadedRef.current || busy) return;
+    if (!loaded || busy) return;
     try {
       localStorage.setItem(STORE_KEY, JSON.stringify(conversations.slice(0, MAX_CONVERSATIONS)));
     } catch {
       /* storage full or blocked */
     }
-  }, [conversations, busy]);
+  }, [conversations, busy, loaded]);
 
   useEffect(() => {
-    if (loadedRef.current) localStorage.setItem(MODEL_KEY, model);
-  }, [model]);
+    if (loaded) localStorage.setItem(MODEL_KEY, model);
+  }, [model, loaded]);
+
+  useEffect(() => {
+    if (loaded) localStorage.setItem(MODE_KEY, mode);
+  }, [mode, loaded]);
 
   const current = useMemo(() => conversations.find((conversation) => conversation.id === currentId) ?? null, [conversations, currentId]);
 
@@ -218,7 +295,7 @@ export function ChatClient() {
   }, []);
 
   const run = useCallback(
-    async (conversation: Conversation, history: Message[]) => {
+    async (conversation: Conversation, history: Message[], runMode: Mode) => {
       const assistant: Message = { id: uid(), role: "assistant", content: "", pending: true, meta: { fallbacks: [] } };
       const conversationId = conversation.id;
       setConversations((previous) => {
@@ -236,10 +313,7 @@ export function ChatClient() {
         const response = await fetch("/api/router/chat", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            model,
-            messages: history.filter((message) => message.content && !message.pending).map(({ role, content }) => ({ role, content })),
-          }),
+          body: JSON.stringify({ model, mode: runMode, messages: forModel(history) }),
           signal: controller.signal,
         });
         if (!response.ok || !response.body) {
@@ -311,7 +385,7 @@ export function ChatClient() {
   );
 
   const send = useCallback(
-    (text: string) => {
+    (text: string, sendMode: Mode = mode) => {
       const content = text.trim();
       if (!content || busy) return;
       const base: Conversation =
@@ -319,9 +393,9 @@ export function ChatClient() {
       const history = [...base.messages.filter((message) => !(message.role === "assistant" && !message.content)), { id: uid(), role: "user" as const, content }];
       setInput("");
       setSideOpen(false);
-      void run({ ...base, title: base.messages.length ? base.title : content.slice(0, 70) }, history);
+      void run({ ...base, title: base.messages.length ? base.title : content.slice(0, 70) }, history, sendMode);
     },
-    [busy, current, model, run],
+    [busy, current, mode, model, run],
   );
 
   const retry = useCallback(() => {
@@ -329,8 +403,23 @@ export function ChatClient() {
     const messages = [...current.messages];
     while (messages.length && messages[messages.length - 1].role === "assistant") messages.pop();
     if (!messages.length) return;
-    void run(current, messages);
-  }, [busy, current, run]);
+    void run(current, messages, mode);
+  }, [busy, current, mode, run]);
+
+  /* Results of generated images/videos and published links are kept with the
+     message, so they survive a reload. Patched by id: the chat may have
+     changed by the time a clip is ready. */
+  const currentConversationId = current?.id ?? "";
+  const onMedia = useCallback(
+    (messageId: string, index: number, result: MediaResult) =>
+      patchMessage(currentConversationId, messageId, (message) => ({ ...message, media: { ...message.media, [index]: result } })),
+    [currentConversationId, patchMessage],
+  );
+  const onPublished = useCallback(
+    (messageId: string, index: number, url: string) =>
+      patchMessage(currentConversationId, messageId, (message) => ({ ...message, sites: { ...message.sites, [index]: url } })),
+    [currentConversationId, patchMessage],
+  );
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
@@ -426,9 +515,10 @@ export function ChatClient() {
           <div className="rt-thread-inner">
             {!current?.messages.length ? (
               <div className="rt-empty">
-                <h1>Chat m3a AI 🤖</h1>
+                <h1>Chno nsawbo lyoum? ✨</h1>
                 <p className="rt-muted">
-                  Ktab b Darija, Français wla English. “Auto” kaykhtar provider fabor o ila kan wa7ed m7bous kaydouz l li mn b3do.
+                  Sowel ay haja, wla tleb <b>site / app</b> (katchoufo live o tqder tpubliyih b lien), <b>tswira</b> wla <b>video</b> — kolchi fabor.
+                  Ktab b Darija, Français wla English.
                 </p>
                 {catalogError ? <p className="rt-error">{catalogError}</p> : null}
                 {catalog && !providers.length ? (
@@ -438,8 +528,8 @@ export function ChatClient() {
                 ) : null}
                 <div className="rt-chips">
                   {SUGGESTIONS.map((suggestion) => (
-                    <button key={suggestion} type="button" className="rt-chip" onClick={() => send(suggestion)} disabled={busy}>
-                      {suggestion}
+                    <button key={suggestion.text} type="button" className="rt-chip" onClick={() => send(suggestion.text, suggestion.mode)} disabled={busy}>
+                      {suggestion.text}
                     </button>
                   ))}
                 </div>
@@ -451,7 +541,14 @@ export function ChatClient() {
                     <div className="rt-bubble">{message.content}</div>
                   </div>
                 ) : (
-                  <AssistantMessage key={message.id} message={message} onRetry={retry} last={index === current.messages.length - 1} />
+                  <AssistantMessage
+                    key={message.id}
+                    message={message}
+                    onRetry={retry}
+                    last={index === current.messages.length - 1}
+                    onMedia={onMedia}
+                    onPublished={onPublished}
+                  />
                 ),
               )
             )}
@@ -460,11 +557,28 @@ export function ChatClient() {
 
         <div className="rt-composer">
           <div className="rt-composer-box">
+            <div className="rt-modes" role="radiogroup" aria-label="What to make">
+              {MODES.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={mode === item.id}
+                  className="rt-mode"
+                  onClick={() => {
+                    setMode(item.id);
+                    textareaRef.current?.focus();
+                  }}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
             <textarea
               ref={textareaRef}
               value={input}
               rows={1}
-              placeholder="Ktab message… (Darija, Français, English)"
+              placeholder={MODES.find((item) => item.id === mode)?.placeholder}
               onChange={(event) => setInput(event.target.value)}
               onKeyDown={onKeyDown}
               aria-label="Message"

@@ -115,7 +115,12 @@ function blocks(text: string, keyBase: string): ReactNode[] {
   return out;
 }
 
-export function RichText({ text }: { text: string }) {
+/** Lets the page swap a fenced block for something richer (a live site, a
+    generated image…). `closed` is false while the block is still streaming;
+    `index` counts the fences in the message. Return null to keep the code. */
+export type BlockRenderer = (lang: string, code: string, closed: boolean, index: number) => ReactNode | null;
+
+export function RichText({ text, renderBlock }: { text: string; renderBlock?: BlockRenderer }) {
   const parts: ReactNode[] = [];
   const fence = /```([\w+-]*)[^\n]*\n([\s\S]*?)(?:```|$)/g;
   let last = 0;
@@ -123,7 +128,9 @@ export function RichText({ text }: { text: string }) {
   for (const match of text.matchAll(fence)) {
     const start = match.index ?? 0;
     if (start > last) parts.push(...blocks(text.slice(last, start), `b${index}`));
-    parts.push(<CodeBlock key={`code-${index}`} lang={match[1]} code={match[2].replace(/\n$/, "")} />);
+    const code = match[2].replace(/\n$/, "");
+    const custom = renderBlock?.(match[1].toLowerCase(), code, match[0].endsWith("```"), index);
+    parts.push(custom ? <Fragment key={`code-${index}`}>{custom}</Fragment> : <CodeBlock key={`code-${index}`} lang={match[1]} code={code} />);
     last = start + match[0].length;
     index++;
   }
