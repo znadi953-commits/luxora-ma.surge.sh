@@ -40,8 +40,9 @@ import { zImageTurbo } from "./z-image-turbo";
 export const MODELS: readonly ModelEntry[] = [
   freeImage,
   freeImageHd,
-  freeVideo,
+  /* first video model = the one the Video tab opens on */
   freeVideoWan,
+  freeVideo,
   soul2,
   soulCinema,
   seedance25,

@@ -197,7 +197,7 @@ Ask for it in plain words (or pick 🌐 Site / App, 🖼️ Image or 🎬 Video 
   keep their own `localStorage`. Without `SITES_ORIGIN`, pages are served sandboxed.
 - **Images and videos.** The model writes an English prompt. The chat sends it to the free
   models (`/api/router/media`), one job at a time: Pollinations for images, FLUX for ✨ HD, and
-  LTX-Video for clips. The results stay in the conversation.
+  Wan 2.2 for clips (LTX-Video as a backup). The results stay in the conversation.
 
 ```bash
 SITES_ORIGIN=             # optional: e.g. https://my-sites.vercel.app (a second domain of this project)
