@@ -11,6 +11,8 @@ import {
   twitterFor,
 } from "@/site";
 
+import { shellFont } from "@/app-shell/font";
+
 import "./base.css";
 
 export const metadata: Metadata = {
@@ -40,8 +42,7 @@ export const metadata: Metadata = {
   },
 };
 
-/* The studio is the only surface, and it ships a single look, so the browser
-   chrome is pinned to its ground rather than following a preference. */
+/* Every surface ships the same dark look, so the browser chrome is pinned to it. */
 export const viewport: Viewport = {
   colorScheme: "dark",
   themeColor: STUDIO_BG,
@@ -50,7 +51,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body className={shellFont.variable}>{children}</body>
     </html>
   );
 }

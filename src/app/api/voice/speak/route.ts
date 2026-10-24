@@ -1,5 +1,6 @@
 import { put } from "@vercel/blob";
 
+import { chargeRequest } from "@/billing/charge";
 import { blobToken } from "@/generation/free/results";
 import { convertText } from "@/voice/convert";
 import { VoiceError } from "@/voice/errors";
@@ -39,6 +40,10 @@ type SpeakBody = {
 export async function POST(request: Request) {
   const body = (await request.json().catch(() => ({}))) as SpeakBody;
   let text = String(body.text ?? "").trim();
+  if (!text) return Response.json({ error: "Write the text to read first." }, { status: 400 });
+  /* Voice-over is priced per 1,000 characters (started). */
+  const charge = await chargeRequest(request, [{ feature: "voice_speak", units: Math.max(1, Math.ceil(text.length / 1000)) }], `Voice-over: ${text.slice(0, 60)}`);
+  if (charge instanceof Response) return charge;
   try {
     let spoken = "";
     if (body.arabize === true && /[A-Za-z]/.test(text)) {
@@ -71,16 +76,18 @@ export async function POST(request: Request) {
         contentType: "audio/wav",
         addRandomSuffix: false,
       });
-      return Response.json({ url: blob.url, ...(spoken ? { spoken } : {}) });
+      return Response.json({ url: blob.url, ...(spoken ? { spoken } : {}) }, { headers: charge.headers });
     }
     return new Response(new Uint8Array(audio), {
       headers: {
         "content-type": "audio/wav",
         "cache-control": "no-store",
+        ...charge.headers,
         ...(spoken ? { "x-spoken-text": encodeURIComponent(spoken.slice(0, 600)) } : {}),
       },
     });
   } catch (caught) {
+    await charge.refund("voice-over failed");
     const status = caught instanceof VoiceError ? caught.status : 500;
     return Response.json({ error: caught instanceof Error ? caught.message : String(caught) }, { status });
   }

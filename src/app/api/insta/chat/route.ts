@@ -1,9 +1,10 @@
+import { chargeRequest } from "@/billing/charge";
 import { cleanVoice, instaSystemPrompt } from "@/insta/prompt";
 import { LANGUAGES, getSkill, type LanguageId } from "@/insta/skills";
 import { routeChat } from "@/router/engine";
 import { cleanMessages } from "@/router/messages";
 
-/* Streaming answers for the Insta page (behind the studio password): one
+/* Streaming answers for the Insta page (signed-in users, one chat message's tokens): one
    skill of instagram-agent-skill as the system prompt, through the AI Router
    (Auto chain, free providers first). Same SSE events as /api/router/chat. */
 
@@ -32,14 +33,24 @@ export async function POST(request: Request) {
     return Response.json({ error: error instanceof Error ? error.message : "Invalid messages" }, { status: 400 });
   }
   const model = typeof body.model === "string" && body.model ? body.model : "auto";
+  const charge = await chargeRequest(request, [{ feature: "chat" }], `Instagram: ${skill.id}`);
+  if (charge instanceof Response) return charge;
 
   const encoder = new TextEncoder();
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
       const send = (event: unknown) => controller.enqueue(encoder.encode(`data: ${JSON.stringify(event)}\n\n`));
       try {
-        for await (const event of routeChat(model, messages, { temperature: 0.8, signal: request.signal })) send(event);
+        let answer = "";
+        let failed = false;
+        for await (const event of routeChat(model, messages, { temperature: 0.8, signal: request.signal })) {
+          if (event.type === "delta") answer += event.text;
+          if (event.type === "error") failed = true;
+          send(event);
+        }
+        if (!answer.trim() && (failed || request.signal.aborted)) await charge.refund("no answer");
       } catch (error) {
+        await charge.refund("error");
         send({ type: "error", error: error instanceof Error ? error.message : String(error) });
       } finally {
         try {
@@ -56,6 +67,7 @@ export async function POST(request: Request) {
       "Content-Type": "text/event-stream; charset=utf-8",
       "Cache-Control": "no-cache, no-transform",
       "X-Accel-Buffering": "no",
+      ...charge.headers,
     },
   });
 }

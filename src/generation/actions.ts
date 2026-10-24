@@ -2,6 +2,10 @@
 
 import { cookies } from "next/headers";
 
+import { currentUser } from "@/auth/current";
+import type { Feature } from "@/billing/catalog";
+import { chargeUser } from "@/billing/charge";
+
 import { getModel, parseSettings } from "./catalog";
 import {
   FREE_IMAGE_HD_ID,
@@ -34,6 +38,7 @@ import {
   freeErrorId,
   freeResultId,
   freeResultStatus,
+  isFreeErrorId,
   isFreeResultId,
   runFreeInRequest,
   storeFreeMedia,
@@ -65,15 +70,45 @@ export async function hasPlatformCredentials() {
   return (await readStoredCredentials()) !== null;
 }
 
+/* What a run costs: its kind (image, HD image, clip, clip with sound) + the prompt enhancer. */
+function featuresFor(plane: GenerationPlane): { feature: Feature }[] {
+  const model = getModel(plane.model);
+  const sound = plane.model === FREE_VIDEO_LTX2_ID || plane.model === FREE_VIDEO_H3_ID;
+  const feature: Feature = model.surface === "video" ? (sound ? "video_sound" : "video") : plane.model === FREE_IMAGE_HD_ID ? "image_hd" : "image";
+  return plane.settings.enhancePrompt === true ? [{ feature }, { feature: "enhance" }] : [{ feature }];
+}
+
+/* A failed run as an id the gallery can read (thrown errors are hidden in production). */
+function failed(message: string) {
+  return { status: "queued", requestId: freeErrorId(message), statusUrl: "", cancelUrl: "" };
+}
+
 export async function submitGeneration(plane: GenerationPlane) {
   const model = getModel(plane.model);
   const parsed: GenerationPlane = {
     ...plane,
     settings: parseSettings(model, plane.settings),
   };
-  if (model.free) return { status: "queued", requestId: await submitFree(parsed), statusUrl: "", cancelUrl: "" };
-  const { path, body } = toPlatform(parsed);
-  return createPlatformClient(await readCredentials()).submit(path, body);
+  /* Tokens first (given back when the run fails). */
+  const user = await currentUser();
+  if (!user) return failed("Your session ended — sign in again.");
+  const charge = await chargeUser(user, featuresFor(parsed), `${model.surface === "video" ? "Video" : "Image"}: ${parsed.prompt.text.slice(0, 80)}`);
+  if (charge instanceof Response) {
+    const detail = (await charge.json().catch(() => null)) as { error?: string } | null;
+    return failed(detail?.error ?? "Not enough tokens — top up on the Billing page.");
+  }
+  try {
+    if (model.free) {
+      const requestId = await submitFree(parsed);
+      if (isFreeErrorId(requestId)) await charge.refund("run failed");
+      return { status: "queued", requestId, statusUrl: "", cancelUrl: "" };
+    }
+    const { path, body } = toPlatform(parsed);
+    return await createPlatformClient(await readCredentials()).submit(path, body);
+  } catch (caught) {
+    await charge.refund("run failed");
+    throw caught;
+  }
 }
 
 /* Free runs need no key. On a long-lived server the slow ones are queued and

@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/auth/guard";
 import {
   hashApiKey,
   isConnected,
@@ -13,7 +14,7 @@ import {
 import { autoChain, clearCooldowns, coolingInfo, defaultAutoChain, defaultModel, warmModels } from "@/router/engine";
 import { cleanPastedKey, getProvider, keyProblem, PROVIDERS, type ProviderId } from "@/router/providers";
 
-/* Dashboard state and settings (behind the studio password). Keys never leave
+/* Dashboard state and settings (site admin only). Keys never leave
    the server: the page only ever sees a masked form. */
 
 export const dynamic = "force-dynamic";
@@ -51,7 +52,9 @@ function publicState(config: RouterConfig) {
   };
 }
 
-export async function GET() {
+export async function GET(request: Request) {
+  const admin = await requireAdmin(request);
+  if (admin instanceof Response) return admin;
   const config = await loadConfig(true);
   await warmModels(config); // so the defaults shown are models the provider really has
   return Response.json(publicState(config));
@@ -71,6 +74,8 @@ function text(value: unknown, max: number): string {
 }
 
 export async function POST(request: Request) {
+  const admin = await requireAdmin(request);
+  if (admin instanceof Response) return admin;
   let body: Record<string, unknown>;
   try {
     body = await request.json();

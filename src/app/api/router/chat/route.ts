@@ -1,9 +1,12 @@
+import { chargeRequest } from "@/billing/charge";
+import type { Feature } from "@/billing/catalog";
 import { chatSystemPrompt, cleanAssistant, creatorMode } from "@/router/creator";
 import { routeChat, type ChatMessage } from "@/router/engine";
 import { cleanMessages } from "@/router/messages";
 import { gatherWeb, linksIn } from "@/router/web";
 
-/* Streaming chat for the /chat page (behind the studio password). Events are
+/* Streaming chat for the /chat page (signed-in users; tokens are charged per message, plus a
+   website's price when the answer builds or updates a page, refunded when nothing came back). Events are
    the router's own — route, fallback, reasoning, delta, done, error, notice —
    plus status (what is happening before the answer) and sources (the web
    pages the answer may cite), one JSON object per SSE frame.
@@ -35,8 +38,17 @@ export async function POST(request: Request) {
   const model = typeof body.model === "string" ? body.model : "auto";
   const temperature = typeof body.temperature === "number" ? Math.min(Math.max(body.temperature, 0), 2) : undefined;
   const search = body.web === true;
-  const lastUser = [...messages].reverse().find((message) => message.role === "user")?.content ?? "";
+  const lastTurn = [...messages].reverse().find((message) => message.role === "user");
+  const lastUser = lastTurn?.content ?? "";
   const links = linksIn(lastUser);
+  const mode = creatorMode(body.mode);
+
+  /* Price: a message (or a website in Site mode) + web search + pictures. */
+  const parts: { feature: Feature }[] = [{ feature: mode === "site" ? "site" : "chat" }];
+  if (search) parts.push({ feature: "chat_web" });
+  if (lastTurn?.images?.length) parts.push({ feature: "chat_picture" });
+  const charge = await chargeRequest(request, parts, mode === "site" ? `Website: ${lastUser.slice(0, 80)}` : `Chat: ${lastUser.slice(0, 80)}`);
+  if (charge instanceof Response) return charge;
 
   const encoder = new TextEncoder();
   const stream = new ReadableStream<Uint8Array>({
@@ -51,8 +63,24 @@ export async function POST(request: Request) {
             messages = [{ ...messages[0], content: `${messages[0].content}\n\n${web.context}` }, ...messages.slice(1)];
           }
         }
-        for await (const event of routeChat(model, messages, { temperature, signal: request.signal })) send(event);
+        let answer = "";
+        let failed = false;
+        for await (const event of routeChat(model, messages, { temperature, signal: request.signal })) {
+          if (event.type === "delta") answer += event.text;
+          if (event.type === "error") failed = true;
+          send(event);
+        }
+        if (!answer.trim() && (failed || request.signal.aborted)) {
+          await charge.refund("no answer");
+          if (charge.balance !== null) send({ type: "tokens", balance: charge.balance + charge.amount });
+        } else if (mode !== "site" && /```html/i.test(answer)) {
+          const balance = await charge.extra("site", 1, `Website: ${lastUser.slice(0, 80)}`);
+          if (balance !== null) send({ type: "tokens", balance });
+        } else if (charge.balance !== null) {
+          send({ type: "tokens", balance: charge.balance });
+        }
       } catch (error) {
+        await charge.refund("error");
         send({ type: "error", error: error instanceof Error ? error.message : String(error) });
       } finally {
         try {
@@ -69,6 +97,7 @@ export async function POST(request: Request) {
       "Content-Type": "text/event-stream; charset=utf-8",
       "Cache-Control": "no-cache, no-transform",
       "X-Accel-Buffering": "no",
+      ...charge.headers,
     },
   });
 }

@@ -1,0 +1,271 @@
+import type { Feature } from "@/billing/catalog";
+import { freeDimensions, freeHdDimensions, freeWanDimensions } from "@/generation/catalog/free";
+import { generateHdImageNow } from "@/generation/free/hf-image";
+import { generateLtx2VideoNow, soundAspect } from "@/generation/free/hf-sound";
+import { generateWanVideoNow } from "@/generation/free/hf-wan";
+import { generateFreeImageNow } from "@/generation/free/pollinations";
+import { storeFreeMedia } from "@/generation/free/results";
+import { cleanVoice, instaSystemPrompt } from "@/insta/prompt";
+import { getSkill } from "@/insta/skills";
+import { siteContacts } from "@/leads/enrich";
+import { searchGoogleMaps, searchOpenStreetMap, type Place } from "@/leads/maps";
+import { chatSystemPrompt } from "@/router/creator";
+import { routeChatComplete, type ChatMessage } from "@/router/engine";
+import { gatherWeb } from "@/router/web";
+import { speakGemini } from "@/voice/tts-gemini";
+
+/* The agent's tools: the same free engines the rest of the site uses (web search, page reader,
+   image and video models, Google Maps leads, voice, the website builder, Instagram skills). */
+
+export type Artifact =
+  | { kind: "image"; url: string; prompt: string }
+  | { kind: "video"; url: string; prompt: string }
+  | { kind: "audio"; url: string; text: string }
+  | { kind: "site"; html: string; brief: string }
+  | { kind: "sources"; query: string; items: { title: string; url: string }[] }
+  | { kind: "places"; query: string; places: Place[] }
+  | { kind: "contacts"; website: string; emails: string[]; phones: string[]; socials: Record<string, string> }
+  | { kind: "text"; title: string; text: string };
+
+export type ToolContext = {
+  signal?: AbortSignal;
+  /** the pictures the user attached to the latest message (data: URLs) */
+  images: string[];
+  /** seconds left before the function's time runs out */
+  secondsLeft: () => number;
+};
+
+export type ToolResult = { ok: boolean; forModel: string; summary: string; artifact?: Artifact };
+
+export type Tool = {
+  name: string;
+  label: string;
+  /** shown to the model */
+  signature: string;
+  description: string;
+  cost: (args: Record<string, unknown>) => { feature: Feature; units?: number }[];
+  /** seconds the tool may need (skipped when less time is left) */
+  needs: number;
+  run: (args: Record<string, unknown>, context: ToolContext) => Promise<ToolResult>;
+};
+
+const str = (value: unknown, max = 2000) => (typeof value === "string" ? value.trim().slice(0, max) : "");
+const IMAGE_RATIOS = ["1:1", "16:9", "9:16", "4:3", "3:4"];
+const VIDEO_RATIOS = ["16:9", "9:16", "1:1"];
+
+function newName(kind: "v" | "h"): string {
+  return `free_${kind}_${crypto.randomUUID()}`;
+}
+
+export const TOOLS: Tool[] = [
+  {
+    name: "web_search",
+    label: "Searching the web",
+    signature: '{"query": "words to search"}',
+    description: "Latest news (Google News) and Wikipedia results with their links. Use for current events, facts, prices, people, companies.",
+    cost: () => [{ feature: "chat_web" }],
+    needs: 20,
+    run: async (args, context) => {
+      const query = str(args.query, 300);
+      if (!query) return { ok: false, forModel: "Error: empty query.", summary: "No query" };
+      const web = await gatherWeb([{ role: "user", content: query }], { search: true, signal: context.signal });
+      const text = web.context.trim();
+      if (!text) return { ok: false, forModel: "The search found nothing. Try other words.", summary: "Nothing found" };
+      return {
+        ok: true,
+        forModel: text.slice(0, 9000),
+        summary: `${web.sources.length} sources`,
+        artifact: { kind: "sources", query, items: web.sources.slice(0, 8).map((source) => ({ title: source.title, url: source.url })) },
+      };
+    },
+  },
+  {
+    name: "read_url",
+    label: "Reading a page",
+    signature: '{"url": "https://…"}',
+    description: "The text of one web page (articles, product pages, docs, a business site).",
+    cost: () => [{ feature: "chat_web" }],
+    needs: 25,
+    run: async (args, context) => {
+      const url = str(args.url, 500);
+      if (!/^https?:\/\//i.test(url)) return { ok: false, forModel: "Error: give a full https:// address.", summary: "Bad address" };
+      const web = await gatherWeb([{ role: "user", content: url }], { search: false, signal: context.signal });
+      const text = web.context.trim();
+      if (!text) return { ok: false, forModel: "The page could not be opened.", summary: "Could not open" };
+      return {
+        ok: true,
+        forModel: text.slice(0, 12000),
+        summary: new URL(url).hostname,
+        artifact: { kind: "sources", query: url, items: web.sources.slice(0, 3).map((source) => ({ title: source.title, url: source.url })) },
+      };
+    },
+  },
+  {
+    name: "generate_image",
+    label: "Creating an image",
+    signature: '{"prompt": "detailed English prompt", "ratio": "1:1|16:9|9:16|4:3|3:4", "hd": false}',
+    description: "Makes one picture. Write a detailed English prompt (subject, setting, style, light, colours, composition). hd=true for a sharper FLUX image (costs more).",
+    cost: (args) => [{ feature: args.hd === true ? "image_hd" : "image" }],
+    needs: 60,
+    run: async (args) => {
+      const prompt = str(args.prompt, 1500);
+      if (!prompt) return { ok: false, forModel: "Error: empty prompt.", summary: "No prompt" };
+      const ratio = IMAGE_RATIOS.includes(str(args.ratio)) ? str(args.ratio) : "1:1";
+      const name = newName("h");
+      let url: string;
+      if (args.hd === true) {
+        const image = await generateHdImageNow({ prompt, enhance: false, ...freeHdDimensions(ratio) });
+        url = await storeFreeMedia(`${name}.${image.ext}`, image.bytes, image.contentType);
+      } else {
+        url = await storeFreeMedia(`${name}.jpg`, await generateFreeImageNow({ prompt, enhance: false, ...freeDimensions(ratio) }), "image/jpeg");
+      }
+      return { ok: true, forModel: `Image created and shown to the user: ${url}`, summary: ratio, artifact: { kind: "image", url, prompt } };
+    },
+  },
+  {
+    name: "generate_video",
+    label: "Creating a video",
+    signature: '{"prompt": "English prompt with the motion", "ratio": "16:9|9:16|1:1", "sound": false}',
+    description: "Makes a 3–4 second video clip (Wan 2.2; sound=true makes it with a soundtrack using LTX-2). Takes 1–2 minutes. Use only when the user wants a video.",
+    cost: (args) => [{ feature: args.sound === true ? "video_sound" : "video" }],
+    needs: 150,
+    run: async (args) => {
+      const prompt = str(args.prompt, 1500);
+      if (!prompt) return { ok: false, forModel: "Error: empty prompt.", summary: "No prompt" };
+      const ratio = VIDEO_RATIOS.includes(str(args.ratio)) ? str(args.ratio) : "16:9";
+      const bytes = args.sound === true
+        ? await generateLtx2VideoNow({ prompt, enhance: false, duration: 4, aspectRatio: soundAspect(ratio) })
+        : await generateWanVideoNow({ prompt, enhance: false, duration: 3, ...freeWanDimensions(ratio) });
+      const url = await storeFreeMedia(`${newName("v")}.mp4`, bytes, "video/mp4");
+      return { ok: true, forModel: `Video created and shown to the user: ${url}`, summary: ratio, artifact: { kind: "video", url, prompt } };
+    },
+  },
+  {
+    name: "build_website",
+    label: "Building a website",
+    signature: '{"brief": "what to build: purpose, sections, style, content, language"}',
+    description: "Builds a complete, professional one-file website or web app (HTML/CSS/JS) and shows it with live preview and a Publish button. If the user attached a screenshot, the builder sees it and copies its design. Write a full brief with real content.",
+    cost: () => [{ feature: "site" }],
+    needs: 120,
+    run: async (args, context) => {
+      const brief = str(args.brief, 6000);
+      if (!brief) return { ok: false, forModel: "Error: empty brief.", summary: "No brief" };
+      const messages: ChatMessage[] = [
+        { role: "system", content: chatSystemPrompt("site", null) },
+        { role: "user", content: brief, ...(context.images.length ? { images: context.images.slice(0, 4) } : {}) },
+      ];
+      const answer = await routeChatComplete("auto", messages, { signal: context.signal });
+      const match = /```html[^\n]*\n([\s\S]*?)(?:```|$)/i.exec(answer.content);
+      const html = match?.[1]?.trim() ?? "";
+      if (!/<html|<body|<!doctype/i.test(html)) return { ok: false, forModel: "The builder did not return a page. Try again with a clearer brief.", summary: "No page" };
+      const title = /<title>([^<]{1,120})<\/title>/i.exec(html)?.[1]?.trim() ?? "Website";
+      return {
+        ok: true,
+        forModel: `Website "${title}" built (${Math.round(html.length / 1024)} KB) and shown to the user with a live preview and a Publish button. Do not paste its code.`,
+        summary: title,
+        artifact: { kind: "site", html, brief },
+      };
+    },
+  },
+  {
+    name: "find_businesses",
+    label: "Finding businesses",
+    signature: '{"what": "kind of business", "where": "city or area"}',
+    description: "Businesses from Google Maps (OpenStreetMap as backup): name, rating, reviews, phone, website, address. For lead lists and local research.",
+    cost: () => [{ feature: "leads_search" }],
+    needs: 45,
+    run: async (args) => {
+      const what = str(args.what, 80);
+      const where = str(args.where, 80);
+      if (!what) return { ok: false, forModel: "Error: say what kind of business.", summary: "Missing kind" };
+      let places: Place[] = [];
+      try {
+        places = await searchGoogleMaps(what, where);
+      } catch {
+        places = [];
+      }
+      if (!places.length) places = await searchOpenStreetMap(what, where).catch(() => []);
+      if (!places.length) return { ok: false, forModel: "Nothing found. Try other words or a bigger area.", summary: "Nothing found" };
+      const table = places
+        .slice(0, 20)
+        .map((place, index) => `${index + 1}. ${place.name} | ${place.category} | rating ${place.rating ?? "-"} (${place.reviews ?? 0}) | ${place.phone ?? "-"} | ${place.website ?? "-"} | ${place.address}`)
+        .join("\n");
+      return {
+        ok: true,
+        forModel: `${places.length} businesses (shown to the user as a table they can export):\n${table}`,
+        summary: `${places.length} found`,
+        artifact: { kind: "places", query: `${what}${where ? ` in ${where}` : ""}`, places: places.slice(0, 40) },
+      };
+    },
+  },
+  {
+    name: "business_contacts",
+    label: "Looking for e-mails",
+    signature: '{"website": "https://…"}',
+    description: "E-mails, phones and social links found on a business's own website.",
+    cost: () => [{ feature: "leads_contacts" }],
+    needs: 30,
+    run: async (args) => {
+      const website = str(args.website, 300);
+      if (!website || /^(https?:\/\/)?(localhost|127\.|10\.|192\.168\.|169\.254\.|0\.0\.0\.0|metadata)/i.test(website)) {
+        return { ok: false, forModel: "Error: give the business's public website.", summary: "Bad address" };
+      }
+      const found = await siteContacts(website);
+      const emails = found.emails ?? [];
+      const phones = found.phones ?? [];
+      const socials: Record<string, string> = {};
+      for (const key of ["instagram", "facebook", "linkedin", "tiktok", "whatsapp"] as const) if (found[key]) socials[key] = String(found[key]);
+      if (found.error && !emails.length && !phones.length && !Object.keys(socials).length) {
+        return { ok: false, forModel: `Nothing found: ${found.error}`, summary: "Nothing found" };
+      }
+      return {
+        ok: true,
+        forModel: `E-mails: ${emails.join(", ") || "none"}\nPhones: ${phones.join(", ") || "none"}\nSocial: ${Object.entries(socials).map(([key, value]) => `${key}: ${value}`).join(", ") || "none"}`,
+        summary: `${emails.length} e-mails`,
+        artifact: { kind: "contacts", website, emails, phones, socials },
+      };
+    },
+  },
+  {
+    name: "speak",
+    label: "Recording a voice-over",
+    signature: '{"text": "what to say", "voice": "Kore|Puck|Charon|Aoede|Fenrir"}',
+    description: "Turns a text into natural speech (Gemini voices, many languages) and gives the user an audio player.",
+    cost: (args) => [{ feature: "voice_speak", units: Math.max(1, Math.ceil(str(args.text, 5000).length / 1000)) }],
+    needs: 40,
+    run: async (args) => {
+      const text = str(args.text, 5000);
+      if (!text) return { ok: false, forModel: "Error: empty text.", summary: "No text" };
+      const audio = await speakGemini(text, str(args.voice, 20) || "Kore");
+      const url = await storeFreeMedia(`free_a_${crypto.randomUUID()}.wav`, audio, "audio/wav");
+      return { ok: true, forModel: `Voice-over created and shown to the user: ${url}`, summary: `${text.length} characters`, artifact: { kind: "audio", url, text } };
+    },
+  },
+  {
+    name: "instagram",
+    label: "Writing Instagram content",
+    signature: '{"skill": "ig-reel|ig-caption|ig-carousel|ig-story|ig-viral|ig-profile|ig-plan|ig-comment|ig-reply|ig-dm|ig-repurpose|ig-audit", "request": "details: business, product, audience, language"}',
+    description: "Instagram expert tools: reel scripts, captions with hashtags, carousels, stories, viral hooks, bio, 30-day plan, replies, DMs, audits.",
+    cost: () => [{ feature: "chat" }],
+    needs: 40,
+    run: async (args, context) => {
+      const skill = getSkill(str(args.skill, 40)) ?? getSkill("ig-caption");
+      const request = str(args.request, 4000);
+      if (!skill || !request) return { ok: false, forModel: "Error: give the skill and the request.", summary: "Missing request" };
+      const answer = await routeChatComplete(
+        "auto",
+        [
+          { role: "system", content: instaSystemPrompt(skill.id, "auto", cleanVoice(null), undefined) },
+          { role: "user", content: request },
+        ],
+        { temperature: 0.8, signal: context.signal },
+      );
+      const text = answer.content.trim();
+      return { ok: true, forModel: text.slice(0, 8000), summary: skill.id, artifact: { kind: "text", title: skill.id, text } };
+    },
+  },
+];
+
+export function getTool(name: string): Tool | undefined {
+  return TOOLS.find((tool) => tool.name === name);
+}

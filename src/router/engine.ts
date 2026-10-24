@@ -419,8 +419,10 @@ export function seesImages(provider: ProviderId, model: string): boolean {
   return SEES.test(model);
 }
 
-/* Free models known to see, tried when the chain itself has none that can. */
+/* Free models known to see (tested with a screenshot), tried when the chain itself has none
+   that can: Groq's Qwen 3.8 (fast) and OpenRouter's free vision models. */
 const FREE_EYES: AutoEntry[] = [
+  { provider: "groq", model: "qwen/qwen3.8-27b" },
   { provider: "openrouter", model: "nvidia/nemotron-3.5-super-vl:free" },
   { provider: "openrouter", model: "google/gemma-4-31b-it:free" },
 ];
@@ -431,31 +433,53 @@ function withoutImages(messages: ChatMessage[], note: string): ChatMessage[] {
   );
 }
 
-/** For a request with pictures: keep the targets that can see, free ones first. */
-function seeingTargets(config: RouterConfig, requested: string, targets: AutoEntry[]): AutoEntry[] {
+/** Every connected free model that can look at pictures: Gemini first (best at turning a
+    screenshot into a page), then Groq's Qwen and OpenRouter's vision models. */
+function seeingChain(config: RouterConfig, prefer: AutoEntry[] = []): AutoEntry[] {
+  const chain: AutoEntry[] = [];
+  const add = (entry: AutoEntry) => {
+    if (!seesImages(entry.provider, entry.model) || !isConnected(config, entry.provider)) return;
+    if (getProvider(entry.provider)?.tier === "paid") return;
+    if (chain.some((have) => have.provider === entry.provider && have.model === entry.model)) return;
+    chain.push(entry);
+  };
+  prefer.forEach(add);
+  autoChain(config).filter((entry) => entry.provider === "gemini").forEach(add);
+  if (isConnected(config, "gemini")) {
+    const model = defaultModel(config, "gemini");
+    if (model) add({ provider: "gemini", model });
+  }
+  FREE_EYES.forEach(add);
+  autoChain(config).forEach(add);
+  return chain;
+}
+
+/** For a request with pictures: the targets that can see. Auto keeps its own seeing models and
+    adds the known free ones; a chosen model that cannot see hands the message to one that can
+    (said in a notice) instead of dropping the pictures. */
+function seeingTargets(config: RouterConfig, requested: string, targets: AutoEntry[]): { targets: AutoEntry[]; swapped: boolean } {
   const seeing = targets.filter((entry) => seesImages(entry.provider, entry.model));
   const isAuto = !requested || requested === "auto" || requested === "router/auto";
-  if (!isAuto) return seeing;
+  if (!isAuto && seeing.length) return { targets: seeing, swapped: false };
   const free = (entry: AutoEntry) => getProvider(entry.provider)?.tier !== "paid";
-  const extra = FREE_EYES.filter(
-    (entry) => isConnected(config, entry.provider) && !seeing.some((have) => have.provider === entry.provider && have.model === entry.model),
-  );
-  if (!seeing.some((entry) => entry.provider === "gemini") && isConnected(config, "gemini")) {
-    const model = defaultModel(config, "gemini");
-    if (model) extra.unshift({ provider: "gemini", model });
-  }
-  return [...seeing.filter(free), ...extra, ...seeing.filter((entry) => !free(entry))];
+  const chain = seeingChain(config, seeing.filter(free));
+  return { targets: [...chain, ...seeing.filter((entry) => !free(entry))], swapped: !isAuto };
 }
 
 /* A free OpenRouter model is often busy at its single host (429 "rate-limited
    upstream"). OpenRouter can try backups itself: the next free model that is up,
    then its own free router. Only free models are listed, so it stays free. */
-function openrouterBackups(config: RouterConfig, model: string): string[] | null {
+function openrouterBackups(config: RouterConfig, model: string, needsSight = false): string[] | null {
   if (!model.endsWith(":free")) return null;
   /* Only tested free models: OpenRouter's own free router (openrouter/free) can pick a safety
-     classifier that answers “User Safety: safe” instead of the question. */
-  const backups = offeredModels(config, "openrouter")
+     classifier that answers “User Safety: safe” instead of the question. With pictures, only
+     backups that can see them (a text-only backup would answer "I can't see the image"). */
+  const pool = needsSight
+    ? FREE_EYES.filter((entry) => entry.provider === "openrouter").map((entry) => entry.model)
+    : offeredModels(config, "openrouter");
+  const backups = [...new Set(pool)]
     .filter((other) => other !== model && other.endsWith(":free") && !coolingInfo({ provider: "openrouter", model: other }))
+    .filter((other) => !needsSight || seesImages("openrouter", other))
     .slice(0, 2);
   return [model, ...backups];
 }
@@ -472,7 +496,7 @@ async function* attempt(
   const base = baseUrlFor(config, target.provider);
   const { key } = resolveKey(config, target.provider);
   const url = provider.chatUrl ?? `${base}/chat/completions`;
-  const backups = target.provider === "openrouter" ? openrouterBackups(config, target.model) : null;
+  const backups = target.provider === "openrouter" ? openrouterBackups(config, target.model, messages.some((message) => message.images?.length)) : null;
   /* the model that really answers (OpenRouter's backups or its free router can pick another) */
   let answered = target.model;
   const watchModel = Boolean(backups) || target.model === "openrouter/free";
@@ -503,7 +527,7 @@ async function* attempt(
           "Content-Type": "application/json",
           Accept: "text/event-stream, application/json",
           ...authHeaders(key),
-          ...(target.provider === "openrouter" ? { "HTTP-Referer": "https://github.com/wide-trace/open-higgsfield", "X-Title": "OpenHiggsfield AI Router" } : {}),
+          ...(target.provider === "openrouter" ? { "HTTP-Referer": "https://github.com/wide-trace/open-higgsfield", "X-Title": "Zin AI" } : {}),
         },
         body: JSON.stringify({
           ...(backups ? { models: backups } : { model: target.model }),
@@ -661,11 +685,16 @@ export async function* routeChat(
     return;
   }
   if (messages.some((message) => message.images?.length)) {
+    const chosen = targets[0];
     const seeing = seeingTargets(config, requested, targets);
-    if (seeing.length) targets = seeing;
-    else {
-      messages = withoutImages(messages, "picture(s) attached here — this model cannot see pictures, so they were left out");
-      yield { type: "notice", text: "This model cannot see pictures, so they were left out — pick Auto or a Gemini model to send them." };
+    if (seeing.targets.length) {
+      targets = seeing.targets;
+      if (seeing.swapped && chosen) {
+        yield { type: "notice", text: `${chosen.model} cannot see pictures, so a model that can see them answered this message.` };
+      }
+    } else {
+      messages = withoutImages(messages, "picture(s) attached here — no connected model can see pictures, so they were left out");
+      yield { type: "notice", text: "No connected model can see pictures, so they were left out — connect Gemini (free) in the Router to send pictures." };
     }
   }
   /* Cooling targets go last rather than away: when everything is cooling, try anyway. */

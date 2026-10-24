@@ -19,8 +19,8 @@ const STORE = "motion.doc.v1";
 const DEFAULT_DOC: MotionDoc = {
   template: "words",
   kicker: "",
-  lines: ["Khsart 5000 dh f chhar", "7it ma kontch kan7seb", "taman dyal livraison"],
-  footer: "Ktbo LIVRAISON f commentaires",
+  lines: ["I lost $500 a month", "because I never counted", "my delivery costs"],
+  footer: "Comment DELIVERY for the free sheet",
   palette: "lime",
   ratio: "9:16",
   speed: 1,
@@ -309,7 +309,7 @@ export function MotionClient() {
                 onKeyDown={(event) => {
                   if (event.key === "Enter") void write();
                 }}
-                placeholder="e.g. promo dyal savon argan b 49 dh, livraison f Casa"
+                placeholder="e.g. promo for argan soap at 49 MAD, delivery in Casablanca"
               />
               {writing ? (
                 <button type="button" className="rt-btn" onClick={() => abortRef.current?.abort()}>

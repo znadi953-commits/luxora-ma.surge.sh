@@ -1,3 +1,5 @@
+import { chargeRequest } from "@/billing/charge";
+import type { Feature } from "@/billing/catalog";
 import { freeDimensions, freeHdDimensions, freeVideoDimensions, freeWanDimensions } from "@/generation/catalog/free";
 import { generateHdImageNow } from "@/generation/free/hf-image";
 import { generateLtx2VideoNow, soundAspect } from "@/generation/free/hf-sound";
@@ -8,8 +10,8 @@ import { storeFreeMedia } from "@/generation/free/results";
 
 /* Images and clips asked for in the chat (```image / ```video blocks), made
    with the studio's free models inside this request — the same code paths as
-   the studio's "Free" models — and stored like their results. Behind the
-   studio password. */
+   the studio's "Free" models — and stored like their results. Signed-in users; the tokens are
+   given back when the job fails. */
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
@@ -30,13 +32,17 @@ export async function POST(request: Request) {
   const ratio = typeof body.ratio === "string" && allowed.includes(body.ratio) ? body.ratio : allowed[0];
   const name = `free_${kind === "video" ? "v" : "h"}_${crypto.randomUUID()}`;
   const started = Date.now();
+  const feature: Feature = kind === "video" ? (body.hd === true ? "video_sound" : "video") : body.hd === true ? "image_hd" : "image";
+  const charge = await chargeRequest(request, enhance ? [{ feature }, { feature: "enhance" }] : [{ feature }], `${kind === "video" ? "Video" : "Image"}: ${prompt.slice(0, 80)}`);
+  if (charge instanceof Response) return charge;
+  const reply = (data: Record<string, unknown>) => Response.json(data, { headers: charge.headers });
 
   try {
     if (kind === "video" && body.hd === true) {
       /* "With sound": LTX-2 makes the soundtrack together with the picture */
       const bytes = await generateLtx2VideoNow({ prompt, enhance: false, duration: 4, aspectRatio: soundAspect(ratio) });
       const url = await storeFreeMedia(`${name}.mp4`, bytes, "video/mp4");
-      return Response.json({ url, kind, ratio, model: "LTX-2 with sound · Hugging Face", ms: Date.now() - started });
+      return reply({ url, kind, ratio, model: "LTX-2 with sound · Hugging Face", ms: Date.now() - started });
     }
     if (kind === "video") {
       /* Wan 2.2 first (far better motion); LTX-Video when Wan's Space fails for
@@ -53,19 +59,20 @@ export async function POST(request: Request) {
         model = "LTX-Video · Hugging Face";
       }
       const url = await storeFreeMedia(`${name}.mp4`, bytes, "video/mp4");
-      return Response.json({ url, kind, ratio, model, ms: Date.now() - started });
+      return reply({ url, kind, ratio, model, ms: Date.now() - started });
     }
     if (body.hd === true) {
       const image = await generateHdImageNow({ prompt, enhance: false, ...freeHdDimensions(ratio) });
       const url = await storeFreeMedia(`${name}.${image.ext}`, image.bytes, image.contentType);
-      return Response.json({ url, kind, ratio, model: "FLUX.1 HD · Hugging Face", ms: Date.now() - started });
+      return reply({ url, kind, ratio, model: "FLUX.1 HD · Hugging Face", ms: Date.now() - started });
     }
     const bytes = await generateFreeImageNow({ prompt, enhance, ...freeDimensions(ratio) });
     const url = await storeFreeMedia(`${name}.jpg`, bytes, "image/jpeg");
-    return Response.json({ url, kind, ratio, model: "Pollinations", ms: Date.now() - started });
+    return reply({ url, kind, ratio, model: "Pollinations", ms: Date.now() - started });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     console.warn("[chat-media] failed", { kind, error: message });
-    return Response.json({ error: message }, { status: 502 });
+    await charge.refund(`${kind} failed`);
+    return Response.json({ error: message, refunded: charge.amount }, { status: 502, headers: charge.balance === null ? {} : { "X-Tokens-Balance": String(charge.balance + charge.amount) } });
   }
 }

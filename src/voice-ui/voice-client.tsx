@@ -526,7 +526,7 @@ function TextToSpeech({ info, text, setText }: { info: Info; text: string; setTe
           maxLength={info.limits.geminiChars}
           rows={6}
           dir="auto"
-          placeholder="Salam! Mer7ba bik f l'studio dyalna… — or any text in Arabic, French, English…"
+          placeholder="Hello! Welcome to our studio… — or any text in Arabic, French, Darija, Spanish…"
           onChange={(event) => setText(event.target.value)}
         />
         <div className="vc-options">

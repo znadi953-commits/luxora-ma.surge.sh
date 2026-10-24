@@ -7,14 +7,13 @@ export default function manifest(): MetadataRoute.Manifest {
     name: SITE_TITLE,
     short_name: SITE_NAME,
     description: SITE_DESCRIPTION,
-    start_url: "/",
+    start_url: "/home",
     scope: "/",
     display: "standalone",
-    /* Installed, the app opens straight into the studio, so both colors are
-       the studio ground rather than the marketing chrome's. */
+    /* Installed, the app opens on the dashboard; both colors are the app's ground. */
     background_color: STUDIO_BG,
     theme_color: STUDIO_BG,
-    categories: ["productivity", "graphics", "photo"],
+    categories: ["productivity", "business", "graphics"],
     icons: [
       { src: "/icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any" },
       { src: "/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },

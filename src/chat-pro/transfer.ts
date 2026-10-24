@@ -203,7 +203,7 @@ export function parseImport(raw: unknown): Imported {
       .filter((item) => item && Array.isArray(item.messages))
       .map((item) => migrateConversation<Message, Conversation>({ ...item, id: uid(), shareUrl: undefined }));
     const files = record.files && typeof record.files === "object" ? (record.files as Record<string, string>) : {};
-    return { conversations, files, source: "Luxora" };
+    return { conversations, files, source: "Zin" };
   }
   const list = Array.isArray(raw) ? raw : Array.isArray(record?.conversations) ? (record.conversations as unknown[]) : [raw];
   const conversations: Conversation[] = [];
@@ -220,7 +220,7 @@ export function parseImport(raw: unknown): Imported {
       source ||= "LibreChat";
     }
   }
-  if (!conversations.length) throw new Error("No chats found in this file — use a Luxora backup, ChatGPT's conversations.json or a LibreChat export.");
+  if (!conversations.length) throw new Error("No chats found in this file — use a Zin backup, ChatGPT's conversations.json or a LibreChat export.");
   return { conversations, files: {}, source };
 }
 
@@ -347,7 +347,7 @@ th,td{border:1px solid rgba(255,255,255,.12);padding:6px 10px;text-align:left}th
 </style></head><body><main>
 <h1>${escapeHtml(title || "Chat")}</h1><p class="date">${escapeHtml(new Date().toLocaleString("fr-FR"))}</p>
 ${items}
-<footer>Shared from Luxora Studio</footer>
+<footer>Shared from Zin</footer>
 </main>${
     hasMermaid
       ? `<script type="module">import m from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";m.initialize({startOnLoad:false,securityLevel:"strict"});m.run({querySelector:".mermaid"});</script>`

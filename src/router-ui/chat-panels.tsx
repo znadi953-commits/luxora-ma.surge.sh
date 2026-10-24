@@ -47,7 +47,7 @@ export function Modal({ title, onClose, children, wide }: { title: string; onClo
 export const DEFAULT_ASSISTANT: Assistant = {
   id: DEFAULT_ASSISTANT_ID,
   emoji: "✨",
-  name: "Luxora (default)",
+  name: "Zin (default)",
   instructions: "",
   model: "",
   tools: true,
@@ -130,7 +130,7 @@ function AssistantEditor({
           className="rt-input rt-textarea"
           rows={7}
           value={draft.instructions}
-          placeholder="Ex: Nta coach dyal sport. Jaweb b Darija, 3tini programme dyal 4 simanat, so9al 3la l-wazn o l-hadaf qbel…"
+          placeholder="e.g. You are a fitness coach. Ask about my weight and goal first, then give me a 4-week plan…"
           onChange={(event) => set({ instructions: event.target.value })}
         />
       </label>

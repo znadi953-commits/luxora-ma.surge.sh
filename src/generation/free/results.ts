@@ -60,6 +60,10 @@ export function freeResultId(kind: FreeKind, url: string): string {
   return `${OK_PREFIX}${kind === "video" ? "v" : "i"}_${Buffer.from(url, "utf8").toString("base64url")}`;
 }
 
+export function isFreeErrorId(requestId: string): boolean {
+  return requestId.startsWith(ERR_PREFIX);
+}
+
 export function freeErrorId(message: string): string {
   return `${ERR_PREFIX}${Buffer.from(message.slice(0, 300), "utf8").toString("base64url")}`;
 }

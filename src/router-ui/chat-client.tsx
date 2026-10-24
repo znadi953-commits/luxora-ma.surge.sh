@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 
+import { useSession } from "@/app-shell/session-store";
 import { ACCEPT, deleteAttachments, loadAttachment, prepareFile, saveAttachment, sizeLabel, type Attachment, type Prepared } from "@/chat-pro/attachments";
 import {
   BUILTIN_ASSISTANTS,
@@ -50,19 +51,19 @@ const MAX_FILES = 6;
 const MAX_IMAGES = 4;
 
 const MODES: { id: Mode; label: string; placeholder: string }[] = [
-  { id: "auto", label: "✨ Auto", placeholder: "Ktab message… wla tleb site, app, tswira, video wla diagramme — / l les prompts" },
-  { id: "site", label: "🌐 Site / App", placeholder: "Wesf site wla app li bghiti… (ex: site dyal restaurant f Casa)" },
-  { id: "image", label: "🖼️ Tswira", placeholder: "Wesf tswira… (ex: jmal f sahra f l'ghroub)" },
-  { id: "video", label: "🎬 Video", placeholder: "Wesf l-video… (ex: mouja f Essaouira, slow motion)" },
+  { id: "auto", label: "✨ Auto", placeholder: "Message Zin… ask anything, or ask for a site, app, image, video or diagram — / for prompts" },
+  { id: "site", label: "🌐 Site / App", placeholder: "Describe the site or app you want… or attach a screenshot and say “make one like this”" },
+  { id: "image", label: "🖼️ Image", placeholder: "Describe the image… (e.g. a camel in the Sahara at sunset, cinematic)" },
+  { id: "video", label: "🎬 Video", placeholder: "Describe the video… (e.g. waves in Essaouira, slow motion)" },
 ];
 
 const SUGGESTIONS: { text: string; mode: Mode; web?: boolean }[] = [
-  { text: "🌐 Dir liya site dyal restaurant maghribi f Casablanca: menu, tsawer o réservation", mode: "site" },
-  { text: "📱 Sawb liya app dyal to-do list zwina b Darija, kat7fed les tâches", mode: "site" },
-  { text: "🖼️ Tswira: jmal f sahra dyal Merzouga f l'ghroub, style cinema", mode: "image" },
-  { text: "🎬 Video: mouja dyal l'b7er f Essaouira, slow motion, golden hour", mode: "video" },
-  { text: "📊 Dir liya diagramme dyal les étapes bach nfta7 snack f Casa", mode: "auto" },
-  { text: "📰 Chno jdid f l-Maroc lyoum? (web)", mode: "auto", web: true },
+  { text: "🌐 Build a website for a Moroccan restaurant in Casablanca: menu, photos and table booking", mode: "site" },
+  { text: "📱 Make a beautiful to-do list app that saves my tasks", mode: "site" },
+  { text: "🖼️ Image: camels in the Merzouga desert at sunset, cinematic style", mode: "image" },
+  { text: "🎬 Video: ocean waves in Essaouira, slow motion, golden hour", mode: "video" },
+  { text: "📊 Draw a diagram of the steps to open a snack bar in Casablanca", mode: "auto" },
+  { text: "📰 What's new in Morocco today? (web)", mode: "auto", web: true },
 ];
 
 const PROVIDER_LABELS: Record<string, string> = {
@@ -535,6 +536,7 @@ function AssistantMessage({
 }
 
 export function ChatClient() {
+  const isAdmin = useSession().me?.role === "admin";
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [currentId, setCurrentId] = useState<string | null>(null);
   const [catalog, setCatalog] = useState<Catalog | null>(null);
@@ -726,7 +728,7 @@ export function ChatClient() {
         if (!response.ok || !response.body) {
           const detail =
             response.status === 401
-              ? "Your session ended — open the studio and sign in again."
+              ? "Your session ended — sign in again."
               : response.status === 413
                 ? "The pictures and files are too big to send together — remove some and try again."
                 : ((await response.json().catch(() => null)) as { error?: string } | null)?.error ?? `Request failed (${response.status})`;
@@ -765,6 +767,9 @@ export function ChatClient() {
                 break;
               case "notice":
                 patch((message) => ({ ...message, meta: { ...message.meta!, notice: String(event.text) } }));
+                break;
+              case "tokens":
+                window.dispatchEvent(new CustomEvent("zin:tokens", { detail: Number(event.balance) }));
                 break;
               case "route":
                 patch((message) => ({
@@ -1089,7 +1094,7 @@ export function ChatClient() {
 
   const backupAll = async () => {
     if (!conversations.length) return notify("No chats to back up yet.");
-    download(`luxora-chats-${new Date().toISOString().slice(0, 10)}.json`, toBackup(conversations, await filesOf(conversations)), "application/json");
+    download(`zin-chats-${new Date().toISOString().slice(0, 10)}.json`, toBackup(conversations, await filesOf(conversations)), "application/json");
   };
 
   const importFile = async (file: File) => {
@@ -1201,16 +1206,18 @@ export function ChatClient() {
           <button type="button" className="rt-btn rt-btn--ghost rt-btn--sm" onClick={() => setDialog("prompts")}>
             📚 Prompts
           </button>
-          <button type="button" className="rt-btn rt-btn--ghost rt-btn--sm" onClick={() => importRef.current?.click()} title="Luxora backup, ChatGPT conversations.json or LibreChat export">
+          <button type="button" className="rt-btn rt-btn--ghost rt-btn--sm" onClick={() => importRef.current?.click()} title="Zin backup, ChatGPT conversations.json or LibreChat export">
             ⬆ Import
           </button>
           <button type="button" className="rt-btn rt-btn--ghost rt-btn--sm" onClick={() => void backupAll()}>
             ⬇ Backup
           </button>
         </div>
-        <Link href="/router" className="rt-btn rt-btn--ghost" style={{ justifyContent: "flex-start" }}>
-          ⚙ Providers &amp; keys
-        </Link>
+        {isAdmin ? (
+          <Link href="/router" className="rt-btn rt-btn--ghost" style={{ justifyContent: "flex-start" }}>
+            ⚙ AI providers &amp; keys
+          </Link>
+        ) : null}
         <input
           ref={importRef}
           type="file"
@@ -1303,10 +1310,10 @@ export function ChatClient() {
               <div className="rt-empty">
                 {assistant.id === DEFAULT_ASSISTANT_ID ? (
                   <>
-                    <h1>Chno nsawbo lyoum? ✨</h1>
+                    <h1>What can I help you make? ✨</h1>
                     <p className="rt-muted">
-                      Sowel ay haja, wla tleb <b>site / app</b>, <b>tswira</b>, <b>video</b> wla <b>diagramme</b> — kolchi fabor. Zid <b>📎 tsawer wla PDF</b>, cha3el{" "}
-                      <b>🌐 Web</b> l l-akhbar, wla ktab <b>/</b> l les prompts. Darija, Français wla English.
+                      Ask anything, or ask for a <b>site / app</b>, an <b>image</b>, a <b>video</b> or a <b>diagram</b>. Attach <b>📎 pictures or PDFs</b> — send a screenshot and say “make one like this” — turn on{" "}
+                      <b>🌐 Web</b> for the latest news, or type <b>/</b> for saved prompts. Any language.
                     </p>
                   </>
                 ) : (
@@ -1320,7 +1327,13 @@ export function ChatClient() {
                 {catalogError ? <p className="rt-error">{catalogError}</p> : null}
                 {catalog && !providers.length ? (
                   <p className="rt-error">
-                    No provider is connected yet — <Link href="/router">add a key in the Router</Link>.
+                    {isAdmin ? (
+                      <>
+                        No provider is connected yet — <Link href="/router">add a key in AI providers</Link>.
+                      </>
+                    ) : (
+                      "The AI service is warming up — please try again in a minute."
+                    )}
                   </p>
                 ) : null}
                 <div className="rt-chips">

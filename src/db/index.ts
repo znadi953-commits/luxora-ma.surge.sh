@@ -1,0 +1,125 @@
+import { neon, type NeonQueryFunction } from "@neondatabase/serverless";
+
+/* The app's database: Neon Postgres (free plan, added from the Vercel Marketplace, which sets
+   DATABASE_URL). Accounts, token balances, the token ledger, payments and the admin settings
+   live here. Queries go over HTTPS (no connection pool to manage on serverless).
+   DB_SCHEMA keeps local tests apart from production ("dev" locally, "public" on Vercel). */
+
+let client: NeonQueryFunction<false, false> | null = null;
+
+export function dbConfigured(): boolean {
+  return Boolean(process.env.DATABASE_URL?.trim());
+}
+
+function db(): NeonQueryFunction<false, false> {
+  if (client) return client;
+  const url = process.env.DATABASE_URL?.trim();
+  if (!url) throw new Error("The database is not connected (DATABASE_URL is missing).");
+  client = neon(url);
+  return client;
+}
+
+const SCHEMA = (process.env.DB_SCHEMA?.trim() || "public").replace(/[^a-z0-9_]/gi, "") || "public";
+
+/** A table name qualified with the schema. */
+export function t(name: "users" | "ledger" | "payments" | "settings" | "attempts"): string {
+  return `"${SCHEMA}".${name}`;
+}
+
+const MIGRATIONS = [
+  `create schema if not exists "${SCHEMA}"`,
+  `create table if not exists ${t("users")} (
+     id text primary key,
+     email text not null unique,
+     name text not null default '',
+     password_hash text not null,
+     tokens bigint not null default 0,
+     plan text not null default 'free',
+     plan_status text,
+     plan_renews_at timestamptz,
+     billing_provider text,
+     billing_customer text,
+     subscription_id text,
+     portal_url text,
+     role text not null default 'user',
+     banned boolean not null default false,
+     session_version integer not null default 1,
+     signup_ip text,
+     signup_device text,
+     device_id text,
+     created_at timestamptz not null default now(),
+     last_seen_at timestamptz
+   )`,
+  `create index if not exists users_signup_ip on ${t("users")} (signup_ip, created_at)`,
+  `create table if not exists ${t("ledger")} (
+     id bigserial primary key,
+     user_id text not null references ${t("users")}(id) on delete cascade,
+     delta bigint not null,
+     balance_after bigint not null,
+     kind text not null,
+     feature text,
+     note text,
+     ref text,
+     created_at timestamptz not null default now()
+   )`,
+  `create index if not exists ledger_user on ${t("ledger")} (user_id, created_at desc)`,
+  `create table if not exists ${t("payments")} (
+     id text primary key,
+     user_id text references ${t("users")}(id) on delete set null,
+     provider text not null,
+     kind text not null,
+     product text,
+     amount_cents integer,
+     currency text,
+     tokens bigint not null default 0,
+     status text not null,
+     created_at timestamptz not null default now()
+   )`,
+  `create index if not exists payments_user on ${t("payments")} (user_id, created_at desc)`,
+  `create table if not exists ${t("settings")} (
+     key text primary key,
+     value jsonb not null,
+     updated_at timestamptz not null default now()
+   )`,
+  `create table if not exists ${t("attempts")} (
+     key text primary key,
+     count integer not null default 0,
+     reset_at timestamptz not null
+   )`,
+];
+
+let ready: Promise<void> | null = null;
+
+async function migrate(): Promise<void> {
+  const sql = db();
+  /* one HTTP round trip for all the "if not exists" statements */
+  await sql.transaction(MIGRATIONS.map((statement) => sql.query(statement)));
+}
+
+/** Creates the tables once per server instance (cheap "if not exists" statements). Two cold
+    instances racing on the very first run can collide on a CREATE: the second one just retries. */
+export function ensureSchema(): Promise<void> {
+  ready ??= (async () => {
+    try {
+      await migrate();
+    } catch {
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      await migrate();
+    }
+  })().catch((error) => {
+    ready = null;
+    throw error;
+  });
+  return ready;
+}
+
+/** Runs one parameterised statement ($1, $2…) after making sure the tables exist. */
+export async function query<Row = Record<string, unknown>>(text: string, params: unknown[] = []): Promise<Row[]> {
+  await ensureSchema();
+  return (await db().query(text, params)) as Row[];
+}
+
+export async function one<Row = Record<string, unknown>>(text: string, params: unknown[] = []): Promise<Row | null> {
+  const rows = await query<Row>(text, params);
+  return rows[0] ?? null;
+}
