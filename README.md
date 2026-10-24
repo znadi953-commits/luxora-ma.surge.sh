@@ -117,6 +117,33 @@ HF_API_BASE_URL=                      # generation API origin, server only
 OPEN_HIGGSFIELD_READ_WRITE_TOKEN=     # Vercel Blob read-write token
 ```
 
+### Free models (no platform key)
+
+| Model | Runs on | Limits |
+| --- | --- | --- |
+| Free Image · Pollinations | keyless `image.pollinations.ai` | ~1 image / 45 s per server IP, watermark |
+| Free Image HD · FLUX (Hugging Face) | FLUX.1 [schnell] ZeroGPU Space | a few seconds of the daily free GPU time per image |
+| Free Video · LTX (Hugging Face) | LTX-Video distilled ZeroGPU Space | ~10 short clips a day on a free HF account |
+
+```bash
+HF_TOKEN=                 # free Hugging Face read token → 5 min of ZeroGPU a day (2 min anonymous)
+GEMINI_API_KEY=           # optional: "Enhance prompt" rewrites any language into an English prompt
+GEMINI_PROMPT_MODEL=      # optional, default gemini-3.5-flash-lite
+APP_PASSWORD=             # optional: ask for a password before opening the studio
+FREE_SYNC=1               # optional: run free jobs inside the request (automatic on Vercel)
+```
+
+On a long-lived server free jobs are queued in memory and stored in `.free-media/`.
+On Vercel (serverless) they finish inside the server action (`maxDuration` 300 s) and
+the media goes to the connected Vercel Blob store, so nothing depends on memory.
+
+### Deploying on Vercel (Hobby, free)
+
+1. Create the project and connect a **public** Blob store to it (its
+   `BLOB_READ_WRITE_TOKEN` or `OPEN_HIGGSFIELD_READ_WRITE_TOKEN` is picked up).
+2. Add `HF_API_BASE_URL`, `HF_TOKEN`, and optionally `GEMINI_API_KEY` and `APP_PASSWORD`.
+3. Deploy (`vercel deploy --prod`).
+
 ### Commands
 
 | Command | What it does |

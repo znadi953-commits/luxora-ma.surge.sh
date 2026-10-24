@@ -17,6 +17,11 @@ export const metadata: Metadata = {
   alternates: { canonical: "/" },
 };
 
+/* Free runs on serverless hosts finish inside the server action (a video can
+   take a couple of minutes when the free GPU queue is busy). 300 s is the
+   Vercel Hobby ceiling. */
+export const maxDuration = 300;
+
 export default function OpenHiggsfieldPage() {
   return <OpenHiggsfieldApp fontClassName={inter.variable} />;
 }

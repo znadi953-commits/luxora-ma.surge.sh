@@ -6,6 +6,7 @@ import { hasPlatformCredentials, submitGeneration } from "@/generation/actions";
 import { MissingCredentialsError } from "@/generation/credentials";
 import { MODELS, getModel } from "@/generation/catalog";
 import type { Surface } from "@/generation/catalog";
+import { FREE_IMAGE_ID, FREE_VIDEO_ID } from "@/generation/catalog/free";
 import { assemblePlane } from "@/generation/plane";
 import type { GenerationStatus } from "@/generation/platform";
 import { POLL_DEADLINE_MS, stopWatching, watchRequest } from "@/generation/poll";
@@ -149,12 +150,19 @@ function failureText(status: GenerationStatus): string {
   return "the platform reported a failure";
 }
 
-function describeError(caught: unknown): string {
+function describeError(caught: unknown, free = false): string {
   const message = caught instanceof Error ? caught.message : String(caught);
   if (caught instanceof MissingCredentialsError || message.includes("Missing platform key")) {
     return "Add your platform key to generate.";
   }
-  return `Generation failed — ${message}. Try again; if it repeats, check the key in the sidebar.`;
+  /* The answer was not the server's (tunnel down, host asleep, signed out):
+     nothing to do with the key. */
+  if (/unexpected response was received from the server|failed to fetch|networkerror|load failed/i.test(message)) {
+    return "Lost the connection to the server — refresh the page and try again.";
+  }
+  return free
+    ? `Generation failed — ${message}. Try again.`
+    : `Generation failed — ${message}. Try again; if it repeats, check the key in the sidebar.`;
 }
 
 export function OpenHiggsfieldApp({ fontClassName = "" }: { fontClassName?: string }) {
@@ -223,7 +231,11 @@ export function OpenHiggsfieldApp({ fontClassName = "" }: { fontClassName?: stri
   useEffect(() => {
     void hasPlatformCredentials().then((ready) => {
       setKeyConfigured(ready);
-      if (!ready) setKeysOpen(true);
+      if (ready) return;
+      /* No key yet: start on the free model instead of a blocking modal. A
+         paid model still asks for the key when Generate is pressed. */
+      const active = useActive.getState();
+      if (!getModel(active.model).free) active.setModel(FREE_IMAGE_ID);
     });
   }, []);
 
@@ -273,7 +285,7 @@ export function OpenHiggsfieldApp({ fontClassName = "" }: { fontClassName?: stri
         }
       } catch (caught) {
         if (!alive.current) return;
-        const message = describeError(caught);
+        const message = describeError(caught, MODELS.some((entry) => entry.id === draft.modelId && entry.free));
         if (message.includes("platform key")) setKeysOpen(true);
         setHistory((prev) => {
           const next = replaceRequest(prev, requestId, failedRows(requestId, expected, draft, message));
@@ -324,15 +336,15 @@ export function OpenHiggsfieldApp({ fontClassName = "" }: { fontClassName?: stri
      its own skeletons and keeps its own watch, so the composer is free the
      moment the tiles appear and any number of runs can be in flight. */
   const generate = useCallback(async () => {
-    if (!keyConfigured) {
+    const plane = assemblePlane();
+    const entry = getModel(plane.model);
+    if (!keyConfigured && !entry.free) {
       setKeysOpen(true);
-      setError("Add your platform key to generate.");
+      setError("Add your platform key to generate — or pick a free model (Free Image / Free Video).");
       return;
     }
-    const plane = assemblePlane();
     if (!plane.prompt.text.trim()) return;
 
-    const entry = getModel(plane.model);
     const ratio = ratioToCss(
       plane.settings.aspectRatio,
       entry.surface === "image" ? "4 / 3" : "16 / 9",
@@ -389,7 +401,7 @@ export function OpenHiggsfieldApp({ fontClassName = "" }: { fontClassName?: stri
         await resume(queued.requestId, draft, slot.skeletons.length);
       } catch (caught) {
         if (!alive.current) return;
-        const message = describeError(caught);
+        const message = describeError(caught, entry.free === true);
         if (message.includes("platform key")) setKeysOpen(true);
         setError((prev) => prev ?? message);
       } finally {
@@ -708,6 +720,11 @@ export function OpenHiggsfieldApp({ fontClassName = "" }: { fontClassName?: stri
             }}
             onCleared={() => {
               setKeyConfigured(false);
+            }}
+            onUseFree={() => {
+              setModel(surface === "video" ? FREE_VIDEO_ID : FREE_IMAGE_ID);
+              setKeysOpen(false);
+              setError(null);
             }}
           />
         )}

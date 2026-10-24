@@ -2987,6 +2987,15 @@
 .ohf-keys-save:disabled {
   opacity: 0.45;
 }
+.ohf-keys-free {
+  display: grid;
+  gap: 8px;
+  padding: 14px 18px 18px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+.ohf-keys-free .ohf-keys-copy {
+  margin: 0;
+}
 
 /* ---------- viewer ---------- */
 

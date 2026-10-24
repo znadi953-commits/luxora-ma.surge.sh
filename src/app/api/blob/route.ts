@@ -8,6 +8,7 @@ import {
   blobPathname,
   resolveDeviceId,
 } from "@/generation/device";
+import { blobToken } from "@/generation/free/results";
 
 // Anyone who can hit this route can upload. Gate it when auth exists.
 
@@ -19,7 +20,7 @@ export async function POST(request: Request): Promise<NextResponse> {
   console.info("[blob] upload", summarizeBlobEvent(body));
 
   try {
-    const token = process.env.OPEN_HIGGSFIELD_READ_WRITE_TOKEN;
+    const token = blobToken();
     if (!token) throw new Error("Missing OPEN_HIGGSFIELD_READ_WRITE_TOKEN");
     const json = await handleUpload({
       body,

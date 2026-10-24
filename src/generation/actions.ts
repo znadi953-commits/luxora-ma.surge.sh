@@ -3,7 +3,30 @@
 import { cookies } from "next/headers";
 
 import { getModel, parseSettings } from "./catalog";
+import { FREE_IMAGE_HD_ID, freeDimensions, freeHdDimensions, freeVideoDimensions } from "./catalog/free";
 import type { GenerationPlane } from "./catalog/types";
+import { generateHdImageNow } from "./free/hf-image";
+import {
+  enqueueFreeVideo,
+  freeVideoStatus,
+  generateFreeVideoNow,
+  isFreeVideoRequestId,
+} from "./free/hf-video";
+import {
+  enqueueFreeImage,
+  freeJobStatus,
+  generateFreeImageNow,
+  isFreeRequestId,
+} from "./free/pollinations";
+import {
+  type FreeKind,
+  freeErrorId,
+  freeResultId,
+  freeResultStatus,
+  isFreeResultId,
+  runFreeInRequest,
+  storeFreeMedia,
+} from "./free/results";
 import {
   MissingCredentialsError,
   PLATFORM_KEY_COOKIE,
@@ -37,8 +60,55 @@ export async function submitGeneration(plane: GenerationPlane) {
     ...plane,
     settings: parseSettings(model, plane.settings),
   };
+  if (model.free) return { status: "queued", requestId: await submitFree(parsed), statusUrl: "", cancelUrl: "" };
   const { path, body } = toPlatform(parsed);
   return createPlatformClient(await readCredentials()).submit(path, body);
+}
+
+/* Free runs need no key. On a long-lived server the slow ones are queued and
+   polled; on serverless hosts (and for the quick HD image model) the run
+   happens right here and the returned id already carries the result — or the
+   reason it failed, which stays readable where thrown errors would not. */
+async function submitFree(plane: GenerationPlane): Promise<string> {
+  const prompt = plane.prompt.text;
+  const enhance = plane.settings.enhancePrompt === true;
+  const aspectRatio = plane.settings.aspectRatio;
+
+  if (plane.model === FREE_IMAGE_HD_ID) {
+    return finishFree("image", async (name) => {
+      const image = await generateHdImageNow({ prompt, enhance, ...freeHdDimensions(aspectRatio) });
+      return storeFreeMedia(`${name}.${image.ext}`, image.bytes, image.contentType);
+    });
+  }
+
+  const isVideo = getModel(plane.model).surface === "video";
+  const video = {
+    prompt,
+    enhance,
+    duration: Number(plane.settings.duration) || 3,
+    ...freeVideoDimensions(aspectRatio),
+  };
+  const image = { prompt, enhance, ...freeDimensions(aspectRatio) };
+
+  if (!runFreeInRequest()) return isVideo ? enqueueFreeVideo(video) : enqueueFreeImage(image);
+  return isVideo
+    ? finishFree("video", async (name) =>
+        storeFreeMedia(`${name}.mp4`, await generateFreeVideoNow(video), "video/mp4"),
+      )
+    : finishFree("image", async (name) =>
+        storeFreeMedia(`${name}.jpg`, await generateFreeImageNow(image), "image/jpeg"),
+      );
+}
+
+async function finishFree(kind: FreeKind, run: (name: string) => Promise<string>): Promise<string> {
+  const name = `free_${kind === "video" ? "v" : "h"}_${crypto.randomUUID()}`;
+  try {
+    return freeResultId(kind, await run(name));
+  } catch (caught) {
+    const message = caught instanceof Error ? caught.message : String(caught);
+    console.warn("[free] failed", { kind, error: message });
+    return freeErrorId(message);
+  }
 }
 
 /** Every request in flight, answered in one round trip. Next dispatches server
@@ -47,9 +117,22 @@ export async function submitGeneration(plane: GenerationPlane) {
     genuinely parallel. */
 export async function getGenerationStatuses(data: unknown): Promise<StatusResult[]> {
   const requestIds = parseRequestIds(data);
-  const client = createPlatformClient(await readCredentials());
+  /* Free runs answer from this server and need no key; only platform runs do. */
+  let client: ReturnType<typeof createPlatformClient> | null = null;
+  let clientError = "Missing platform key";
+  if (requestIds.some((requestId) => !isFreeRequestId(requestId))) {
+    try {
+      client = createPlatformClient(await readCredentials());
+    } catch (caught) {
+      clientError = caught instanceof Error ? caught.message : String(caught);
+    }
+  }
   return Promise.all(
     requestIds.map(async (requestId): Promise<StatusResult> => {
+      if (isFreeResultId(requestId)) return { requestId, status: freeResultStatus(requestId) };
+      if (isFreeVideoRequestId(requestId)) return { requestId, status: freeVideoStatus(requestId) };
+      if (isFreeRequestId(requestId)) return { requestId, status: freeJobStatus(requestId) };
+      if (!client) return { requestId, error: clientError };
       try {
         return { requestId, status: await client.status(requestId) };
       } catch (caught) {

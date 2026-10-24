@@ -11,11 +11,14 @@ export function KeyModal({
   onClose,
   onSaved,
   onCleared,
+  onUseFree,
 }: {
   configured: boolean;
   onClose: () => void;
   onSaved: () => void;
   onCleared: () => void;
+  /** Offered while no key is held: switch to the free image model instead. */
+  onUseFree?: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -113,6 +116,20 @@ export function KeyModal({
             </button>
           </div>
         </form>
+
+        {!configured && onUseFree && (
+          <div className="ohf-keys-free">
+            <p className="ohf-keys-copy">
+              No key? Use the free models instead — “Free Image · Pollinations” for images and
+              “Free Video · LTX” for short clips. No key, no payment.
+            </p>
+            <div className="ohf-keys-actions">
+              <button type="button" className="ohf-keys-save" onClick={onUseFree}>
+                Use the free model
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </dialog>
   );

@@ -1,0 +1,208 @@
+import { randomBytes } from "node:crypto";
+import https from "node:https";
+
+/* Minimal client for public Hugging Face Gradio Spaces (sse_v3 queue
+   protocol): join the queue, read the job's event stream until
+   process_completed, then download the produced file. ZeroGPU Spaces are free
+   within a daily GPU quota — about 2 minutes for anonymous callers (shared by
+   everything behind this server's IP) and 5 minutes with a free Hugging Face
+   token in HF_TOKEN. Server-only module.
+
+   The REST shortcut (/gradio_api/call) is avoided on purpose: it reports
+   failures as `data: null` and hides the reason (quota, bad input…). */
+
+const REQUEST_TIMEOUT_MS = 60_000;
+const JOB_TIMEOUT_MS = 4 * 60_000;
+
+type FnCache = Map<string, number>;
+const globalStore = globalThis as typeof globalThis & { __ohfGradioFns?: FnCache };
+const fnIndexes: FnCache = (globalStore.__ohfGradioFns ??= new Map());
+
+export type GradioCall = {
+  /** Space origin, e.g. https://owner-name.hf.space */
+  space: string;
+  /** api_name of the endpoint in the Space's /config */
+  apiName: string;
+  data: unknown[];
+  /** Used in error messages, e.g. "free video GPU". */
+  label: string;
+  timeoutMs?: number;
+};
+
+/** Runs one job on the Space and returns its output data array. */
+export async function runGradio(call: GradioCall): Promise<unknown[]> {
+  const space = call.space.replace(/\/+$/, "");
+  const fnIndex = await resolveFnIndex(space, call.apiName, call.label);
+  const sessionHash = randomBytes(6).toString("hex");
+  const join = await hfRequest(
+    "POST",
+    `${space}/gradio_api/queue/join`,
+    JSON.stringify({
+      data: call.data,
+      fn_index: fnIndex,
+      session_hash: sessionHash,
+      event_data: null,
+      trigger_id: null,
+    }),
+  );
+  if (join.status !== 200) throw new Error(`the ${call.label} refused the job (${join.status})`);
+  return waitForResult(
+    `${space}/gradio_api/queue/data?session_hash=${sessionHash}`,
+    call.label,
+    call.timeoutMs ?? JOB_TIMEOUT_MS,
+  );
+}
+
+/** Resolves a Gradio file value ({ url } or { path }) to a downloadable URL. */
+export function gradioFileUrl(space: string, value: unknown): string | null {
+  const outer = value as { video?: unknown; image?: unknown } | null;
+  const file = (outer?.video ?? outer?.image ?? outer) as { url?: unknown; path?: unknown } | null;
+  if (typeof file?.url === "string") return file.url;
+  if (typeof file?.path === "string") return `${space.replace(/\/+$/, "")}/gradio_api/file=${file.path}`;
+  return null;
+}
+
+export async function downloadGradioFile(url: string, label: string): Promise<Buffer> {
+  const file = await hfRequest("GET", url);
+  if (file.status !== 200 || file.body.length < 500) {
+    throw new Error(`could not download the result from the ${label} (${file.status})`);
+  }
+  return file.body;
+}
+
+async function resolveFnIndex(space: string, apiName: string, label: string): Promise<number> {
+  const key = `${space}#${apiName}`;
+  const cached = fnIndexes.get(key);
+  if (cached !== undefined) return cached;
+  const config = await hfRequest("GET", `${space}/config`);
+  if (config.status !== 200) {
+    throw new Error(`the ${label} is not available right now (${config.status})`);
+  }
+  const parsed = JSON.parse(config.body.toString("utf8")) as {
+    dependencies?: Array<{ id?: number; api_name?: string | false }>;
+  };
+  const index = parsed.dependencies?.findIndex((dep) => dep.api_name === apiName) ?? -1;
+  if (index < 0) throw new Error(`the ${label} changed its API`);
+  const fnIndex = parsed.dependencies![index]!.id ?? index;
+  fnIndexes.set(key, fnIndex);
+  return fnIndex;
+}
+
+function headers(extra: Record<string, string | number> = {}): Record<string, string | number> {
+  const token = process.env.HF_TOKEN?.trim();
+  return {
+    "user-agent": "OpenHiggsfield-free/1.0",
+    ...(token ? { authorization: `Bearer ${token}` } : {}),
+    ...extra,
+  };
+}
+
+/* node:https rather than fetch: jobs may run after the server action that
+   queued them has answered, outside anything Next should be tracking. */
+export function hfRequest(
+  method: "GET" | "POST",
+  url: string,
+  body?: string,
+  redirects = 3,
+): Promise<{ status: number; type: string; body: Buffer }> {
+  return new Promise((resolve, reject) => {
+    const req = https.request(
+      url,
+      {
+        method,
+        headers: headers(
+          body === undefined
+            ? {}
+            : { "content-type": "application/json", "content-length": Buffer.byteLength(body) },
+        ),
+      },
+      (res) => {
+        const status = res.statusCode ?? 0;
+        const location = res.headers.location;
+        if (method === "GET" && status >= 300 && status < 400 && location && redirects > 0) {
+          res.resume();
+          resolve(hfRequest(method, new URL(location, url).toString(), undefined, redirects - 1));
+          return;
+        }
+        const chunks: Buffer[] = [];
+        res.on("data", (chunk: Buffer) => chunks.push(chunk));
+        res.on("end", () =>
+          resolve({ status, type: String(res.headers["content-type"] ?? ""), body: Buffer.concat(chunks) }),
+        );
+        res.on("error", reject);
+      },
+    );
+    req.setTimeout(REQUEST_TIMEOUT_MS, () => req.destroy(new Error("the free GPU timed out")));
+    req.on("error", reject);
+    req.end(body);
+  });
+}
+
+/* Gradio's queue stream (sse_v3): read until the job's process_completed. */
+function waitForResult(url: string, label: string, timeoutMs: number): Promise<unknown[]> {
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const finish = (error: Error | null, data?: unknown[]) => {
+      if (settled) return;
+      settled = true;
+      req.destroy();
+      if (error) reject(error);
+      else resolve(data ?? []);
+    };
+    const req = https.get(url, { headers: headers({ accept: "text/event-stream" }) }, (res) => {
+      if (res.statusCode !== 200) {
+        res.resume();
+        finish(new Error(`the ${label} queue answered ${res.statusCode}`));
+        return;
+      }
+      let buffer = "";
+      res.setEncoding("utf8");
+      res.on("data", (chunk: string) => {
+        buffer += chunk;
+        for (let cut = buffer.indexOf("\n\n"); cut >= 0; cut = buffer.indexOf("\n\n")) {
+          const block = buffer.slice(0, cut);
+          buffer = buffer.slice(cut + 2);
+          for (const line of block.split("\n")) {
+            if (!line.startsWith("data:")) continue;
+            let message: {
+              msg?: string;
+              success?: boolean;
+              title?: string;
+              message?: string;
+              output?: { data?: unknown[]; error?: string | null };
+            };
+            try {
+              message = JSON.parse(line.slice(5).trim());
+            } catch {
+              continue;
+            }
+            if (message.msg === "process_completed") {
+              if (message.success && Array.isArray(message.output?.data)) finish(null, message.output.data);
+              else finish(new Error(describeGradioFailure(message.output?.error ?? message.title, label)));
+              return;
+            }
+            if (message.msg === "unexpected_error") {
+              finish(new Error(describeGradioFailure(message.message, label)));
+              return;
+            }
+          }
+        }
+      });
+      res.on("end", () => finish(new Error(`the ${label} queue closed without a result`)));
+      res.on("error", (error) => finish(error));
+    });
+    req.setTimeout(timeoutMs, () => finish(new Error(`the ${label} timed out`)));
+    req.on("error", (error) => finish(error));
+  });
+}
+
+export function describeGradioFailure(raw: unknown, label: string): string {
+  const text = typeof raw === "string" && raw.trim() ? raw.trim() : `the ${label} failed`;
+  if (/zerogpu quota/i.test(text)) {
+    const wait = /try again in ([0-9:]+)/i.exec(text)?.[1];
+    return process.env.HF_TOKEN?.trim()
+      ? `the free daily GPU time is used up${wait ? ` — try again in ${wait}` : ""}`
+      : `the shared free GPU time is used up${wait ? ` (try again in ${wait})` : ""} — add a free Hugging Face token for 5 minutes of GPU a day`;
+  }
+  return `${label}: ${text}`;
+}

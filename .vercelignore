@@ -1,0 +1,7 @@
+node_modules
+.next
+.free-media
+.env
+.env.*
+tsconfig.tsbuildinfo
+.git
