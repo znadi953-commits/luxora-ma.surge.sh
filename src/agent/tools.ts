@@ -13,6 +13,8 @@ import { searchGoogleMaps, searchOpenStreetMap, type Place } from "@/leads/maps"
 import { chatSystemPrompt } from "@/router/creator";
 import { routeChatComplete, type ChatMessage } from "@/router/engine";
 import { gatherWeb } from "@/router/web";
+import { runShell } from "@/tools/run";
+import type { Line } from "@/tools/types";
 import { speakGemini } from "@/voice/tts-gemini";
 
 /* The agent's tools: the same free engines the rest of the site uses (web search, page reader,
@@ -51,6 +53,20 @@ export type Tool = {
   needs: number;
   run: (args: Record<string, unknown>, context: ToolContext) => Promise<ToolResult>;
 };
+
+/* The Linux Tools terminal prints styled lines; the model reads them as plain text. */
+function linesToText(lines: Line[]): string {
+  return lines
+    .map((line) => {
+      if (line.k === "sep") return "---";
+      if (line.k === "kv") return `${line.key.trim()}: ${line.value}`;
+      if (line.k === "link") return `${line.text} ${line.href}`;
+      if (line.k === "image") return `[image] ${line.src}`;
+      return line.text;
+    })
+    .join("\n")
+    .slice(0, 6000);
+}
 
 const str = (value: unknown, max = 2000) => (typeof value === "string" ? value.trim().slice(0, max) : "");
 const IMAGE_RATIOS = ["1:1", "16:9", "9:16", "4:3", "3:4"];
@@ -321,6 +337,29 @@ export const TOOLS: Tool[] = [
       );
       const text = answer.content.trim();
       return { ok: true, forModel: text.slice(0, 8000), summary: skill.id, artifact: { kind: "text", title: skill.id, text } };
+    },
+  },
+  {
+    name: "linux_tools",
+    label: "Running a Linux tool",
+    signature: '{"cmd": "sherlock nadihot | domain example.com | crawl https://site.com | http https://site.com | media <video url> | host example.com | kit comfyui"}',
+    description:
+      "Linux Tools, free and keyless: sherlock <username> (where a handle exists), domain <domain> (DNS, certificate-log subdomains, mail, web, robots, archive), crawl <url> (links, images, contacts of one page), http <url> (redirects, headers, cookies, security audit, certificate), media <url> (title, author, duration, thumbnail of a video link), host <host> (DNS and web ports), kit <name> (install notes for ComfyUI, LocalAI, Metasploit, nmap and 10 more). Only public, passive checks — never scan a network the user does not own.",
+    cost: () => [],
+    needs: 40,
+    run: async (args) => {
+      const cmd = str(args.cmd, 300);
+      if (!cmd) return { ok: false, forModel: "Error: give a command, e.g. domain example.com", summary: "No command" };
+      const run = await runShell(cmd);
+      if (run.needsClient) return { ok: false, forModel: "That tool runs in the browser (the /tools page). Ask the user to open /tools and press Run.", summary: "Browser tool" };
+      const text = linesToText(run.lines);
+      const failed = run.lines.some((line) => line.k === "err");
+      return {
+        ok: !failed,
+        forModel: `${run.title} (${(run.ms / 1000).toFixed(1)} s)\n${text}`,
+        summary: run.title,
+        artifact: { kind: "text", title: run.title, text },
+      };
     },
   },
 ];

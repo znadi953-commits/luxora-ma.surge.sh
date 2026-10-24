@@ -180,6 +180,12 @@ export const Icons = {
       <path d="M21 11.5 12.5 20a5.5 5.5 0 0 1-7.8-7.8l8.9-8.9a3.7 3.7 0 0 1 5.2 5.2l-8.9 8.9a1.8 1.8 0 0 1-2.6-2.6l8.2-8.2" />
     </Icon>
   ),
+  terminal: () => (
+    <Icon>
+      <rect x="2.5" y="4" width="19" height="16" rx="2.6" />
+      <path d="m6.5 10 2.5 2.5-2.5 2.5M12.5 15h5" />
+    </Icon>
+  ),
   search: () => (
     <Icon>
       <circle cx="11" cy="11" r="7" />

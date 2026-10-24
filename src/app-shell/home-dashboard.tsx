@@ -203,6 +203,38 @@ export function HomeDashboard({ name }: { name: string }) {
         ))}
       </div>
 
+      <div className="zn-group-title">Utilities</div>
+      <Link href="/tools" className="zn-films-banner">
+        <span className="zn-films-text">
+          <span className="zn-row" style={{ gap: 8 }}>
+            <span className="zn-badge zn-badge-accent">New</span>
+            <span className="zn-badge">Free</span>
+          </span>
+          <strong>Linux Tools</strong>
+          <small>
+            sherlock, spiderfoot, scrapy, yt-dlp, nmap, wireshark and open-interpreter — one terminal, nothing to install — plus the local kit
+            of 14 projects with what each one needs.
+          </small>
+          <span className="zn-films-cta">
+            Open the toolbox <Icons.arrow />
+          </span>
+        </span>
+        <span className="zn-linux-term" aria-hidden>
+          <span className="zn-linux-line">
+            <b>zin@tools</b>:~$ sherlock nadihot
+          </span>
+          <span className="zn-linux-line zn-linux-ok">✓ 2 profiles found — github, huggingface</span>
+          <span className="zn-linux-line">
+            <b>zin@tools</b>:~$ domain vercel.com
+          </span>
+          <span className="zn-linux-line zn-linux-ok">✓ 76.76.21.21 · 41 subdomains · certificate 2026</span>
+          <span className="zn-linux-line">
+            <b>zin@tools</b>:~$ nmap example.com
+          </span>
+          <span className="zn-linux-line zn-linux-ok">✓ 443 open · 29 ms · server: cloudflare</span>
+        </span>
+      </Link>
+
       <div className="zn-group-title">Recent activity</div>
       <div className="zn-card" style={{ padding: "8px 20px" }}>
         {activity === null ? (

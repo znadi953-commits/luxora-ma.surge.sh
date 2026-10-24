@@ -17,6 +17,7 @@ const FEATURES: { icon: IconName; title: string; text: string }[] = [
   { icon: "insta", title: "Instagram growth kit", text: "Reel scripts, captions, carousels, stories, replies and a 30-day plan that sound like you." },
   { icon: "leads", title: "Leads finder", text: "Businesses from Google Maps with phones, websites, e-mails and socials — export or pitch them a site." },
   { icon: "flow", title: "Workflows", text: "Chain AI, web search, documents and images into automations you can run again and again." },
+  { icon: "terminal", title: "Linux Tools", text: "sherlock, spiderfoot, scrapy, yt-dlp, nmap, wireshark and open-interpreter as one free terminal — plus the local kit of 14 projects." },
 ];
 
 const FAQ: { q: string; a: string }[] = [
