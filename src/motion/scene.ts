@@ -151,10 +151,11 @@ function place(ctx: CanvasRenderingContext2D, lines: string[], cx: number, top: 
 }
 
 function drawWord(ctx: CanvasRenderingContext2D, item: Placed, color: string) {
+  /* "left" is absolute in canvas, whatever the direction: x is the word's left edge */
   ctx.direction = ARABIC.test(item.word) ? "rtl" : "ltr";
   ctx.textAlign = "left";
   ctx.fillStyle = color;
-  ctx.fillText(item.word, ctx.direction === "rtl" ? item.x + item.w : item.x, item.y);
+  ctx.fillText(item.word, item.x, item.y);
 }
 
 function centered(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, color: string) {
@@ -306,14 +307,14 @@ export function drawFrame(ctx: CanvasRenderingContext2D, doc: MotionDoc, t: numb
       const barW = Math.min(max, 220 * unit) * barK;
       ctx.globalAlpha = fadeOut;
       ctx.fillStyle = p.accent;
-      roundRect(ctx, cx - barW / 2, top + (rows.length - 1) * lh + 34 * unit, Math.max(1, barW), 8 * unit, 4 * unit);
+      roundRect(ctx, cx - barW / 2, top + (rows.length - 1) * lh + size * 0.42 + 14 * unit, Math.max(1, barW), 8 * unit, 4 * unit);
       ctx.fill();
       if (sub) {
         const fitted = fit(ctx, fonts, sub, 500, 40 * unit, max * 0.92, 3);
         ctx.font = font(fonts, 500, fitted.size);
         const k = outCubic(span(t, 1.0 / s, 1.5 / s));
         ctx.globalAlpha = k * fadeOut;
-        fitted.lines.forEach((row, i) => centered(ctx, row, cx, top + (rows.length - 1) * lh + 100 * unit + i * fitted.size * 1.25 + (1 - k) * 20 * unit, p.dim));
+        fitted.lines.forEach((row, i) => centered(ctx, row, cx, top + (rows.length - 1) * lh + size * 0.42 + 80 * unit + i * fitted.size * 1.25 + (1 - k) * 20 * unit, p.dim));
       }
       footer(outCubic(span(t, 1.3 / s, 1.8 / s)), h * 0.88);
       break;
