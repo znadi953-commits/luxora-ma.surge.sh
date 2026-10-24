@@ -404,6 +404,8 @@ async function* attempt(
   };
 
   let emitted = false;
+  /* the finish_reason of the last choice: every OpenAI-style API sends one at the end */
+  let finish: string | null = null;
   try {
     let response: Response;
     try {
@@ -480,7 +482,7 @@ async function* attempt(
         let chunk: {
           error?: unknown;
           model?: unknown;
-          choices?: { delta?: Record<string, unknown>; message?: Record<string, unknown> }[];
+          choices?: { delta?: Record<string, unknown>; message?: Record<string, unknown>; finish_reason?: unknown }[];
         };
         try {
           chunk = JSON.parse(payload);
@@ -496,6 +498,7 @@ async function* attempt(
           return { ok: false, emitted, error: hint ? `${code ? `${code} — ` : ""}${detail.replace(/[.\s]+$/, "")}. ${hint}` : detail };
         }
         yield* noteModel(chunk.model);
+        if (typeof chunk.choices?.[0]?.finish_reason === "string") finish = chunk.choices[0].finish_reason as string;
         const delta = chunk.choices?.[0]?.delta ?? chunk.choices?.[0]?.message;
         if (!delta) continue;
         const reasoning = textOf(delta.reasoning_content ?? delta.reasoning ?? delta.thinking);
@@ -510,6 +513,19 @@ async function* attempt(
     if (!emitted) {
       cool(target, 20_000, "empty answer");
       return { ok: false, emitted: false, error: "empty answer" };
+    }
+    /* A stream that stops without saying why was cut off — Gemini does that
+       when its safety filter blocks an answer halfway (it misfires on some
+       Darija and Arabic). Better to say so than to pass half an answer on. */
+    if ((finish === null && target.provider !== "custom") || finish === "content_filter") {
+      return {
+        ok: false,
+        emitted: true,
+        error:
+          target.provider === "gemini"
+            ? "Gemini's safety filter cut the answer off (it sometimes misfires on Darija and Arabic) — send it again or pick another model"
+            : "the answer was cut off before the end",
+      };
     }
     return { ok: true, model: answered };
   } catch (error) {

@@ -124,6 +124,7 @@ OPEN_HIGGSFIELD_READ_WRITE_TOKEN=     # Vercel Blob read-write token
 | Free Image · Pollinations | keyless `image.pollinations.ai` | ~1 image / 45 s per server IP, watermark |
 | Free Image HD · FLUX (Hugging Face) | FLUX.1 [schnell] ZeroGPU Space | a few seconds of the daily free GPU time per image |
 | Free Video · LTX (Hugging Face) | LTX-Video distilled ZeroGPU Space | ~10 short clips a day on a free HF account |
+| Free Video · Wan 2.2 (Hugging Face) | [Wan 2.2](https://github.com/Wan-Video/Wan2.2) 14B image-to-video (Lightning, FP8) ZeroGPU Space | ~30 s of the daily GPU time per 3 s clip |
 
 ```bash
 HF_TOKEN=                 # free Hugging Face read token → 5 min of ZeroGPU a day (2 min anonymous)
@@ -131,7 +132,13 @@ GEMINI_API_KEY=           # optional: "Enhance prompt" rewrites any language int
 GEMINI_PROMPT_MODEL=      # optional, default gemini-3.5-flash-lite
 APP_PASSWORD=             # optional: ask for a password before opening the studio
 FREE_SYNC=1               # optional: run free jobs inside the request (automatic on Vercel)
+FREE_WAN_STEPS=           # optional: Wan 2.2 steps, 1–8 (default 4)
 ```
+
+Wan 2.2 animates the image put in the composer's start slot (an upload or a picture from the
+gallery). Without one it draws the first frame from the prompt — with FLUX when the GPU time
+allows, otherwise with Pollinations — and then animates it. Clips are 2 to 5 seconds, up to
+832 px a side.
 
 On a long-lived server free jobs are queued in memory and stored in `.free-media/`.
 On Vercel (serverless) they finish inside the server action (`maxDuration` 300 s) and
@@ -194,6 +201,33 @@ Ask for it in plain words (or pick 🌐 Site / App, 🖼️ Image or 🎬 Video 
 
 ```bash
 SITES_ORIGIN=             # optional: e.g. https://my-sites.vercel.app (a second domain of this project)
+```
+
+### Voice tools (`/voice`)
+
+Behind the studio password, all free:
+
+- **Speech → text** — [OpenAI Whisper](https://github.com/openai/whisper) large-v3 (or
+  large-v3 turbo), served by Groq with the Groq key saved in the Router. Its free plan allows
+  2,000 requests and 8 hours of audio a day. Record with the microphone, or pick an audio or
+  video file of up to 30 minutes. The browser decodes the file and sends it as 16 kHz mono WAV,
+  in pieces of under two minutes. The result comes with timings, a `.txt` and `.srt` download,
+  conversion of Darija between Latin and Arabic letters, and translation to English or French.
+  The chat's message box has a microphone too.
+- **Text → speech** — 20 Gemini TTS voices on the free tier of the Gemini key (about 3 clips a
+  minute per model, four models in turn). Darija typed in Latin letters can be rewritten in
+  Arabic letters first, which gives a much better accent.
+- **Voice lab** — voice design (gender, age, pitch, whisper) and voice cloning from a 3–20 s
+  recording, with the OmniVoice engine of [VoiceStudio](https://github.com/debpalash/VoiceStudio)
+  (600+ languages). It runs on public ZeroGPU Spaces: the official `k2-fsa/OmniVoice` and
+  Lahgtna, a fine-tune for Arabic dialects that includes Moroccan Darija. It shares the daily
+  free GPU time with FLUX, LTX and Wan.
+
+The text jobs (Latin ⇄ Arabic letters, translations) use the router's free providers only, never a paid one.
+
+```bash
+OMNIVOICE_SPACE_URL=          # optional: another OmniVoice Space
+OMNIVOICE_DIALECT_SPACE_URL=  # optional: another Space for the Arabic dialects
 ```
 
 ### Commands

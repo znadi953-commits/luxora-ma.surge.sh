@@ -3,9 +3,17 @@
 import { cookies } from "next/headers";
 
 import { getModel, parseSettings } from "./catalog";
-import { FREE_IMAGE_HD_ID, freeDimensions, freeHdDimensions, freeVideoDimensions } from "./catalog/free";
+import {
+  FREE_IMAGE_HD_ID,
+  FREE_VIDEO_WAN_ID,
+  freeDimensions,
+  freeHdDimensions,
+  freeVideoDimensions,
+  freeWanDimensions,
+} from "./catalog/free";
 import type { GenerationPlane } from "./catalog/types";
 import { generateHdImageNow } from "./free/hf-image";
+import { generateWanVideoNow } from "./free/hf-wan";
 import {
   enqueueFreeVideo,
   freeVideoStatus,
@@ -78,6 +86,22 @@ async function submitFree(plane: GenerationPlane): Promise<string> {
     return finishFree("image", async (name) => {
       const image = await generateHdImageNow({ prompt, enhance, ...freeHdDimensions(aspectRatio) });
       return storeFreeMedia(`${name}.${image.ext}`, image.bytes, image.contentType);
+    });
+  }
+
+  /* Wan 2.2 always runs in the request: a clip takes about a minute, well
+     inside the function's time on every host. */
+  if (plane.model === FREE_VIDEO_WAN_ID) {
+    const image = plane.media.start?.[0]?.url;
+    return finishFree("video", async (name) => {
+      const bytes = await generateWanVideoNow({
+        prompt,
+        enhance,
+        duration: Number(plane.settings.duration) || 3,
+        image,
+        ...freeWanDimensions(aspectRatio),
+      });
+      return storeFreeMedia(`${name}.mp4`, bytes, "video/mp4");
     });
   }
 

@@ -53,6 +53,51 @@ export async function runGradio(call: GradioCall): Promise<unknown[]> {
   );
 }
 
+/** The value a Gradio file input (Image, Audio, File…) takes. */
+export type GradioFileData = {
+  path: string;
+  url?: string;
+  orig_name?: string;
+  mime_type?: string;
+  size?: number;
+  meta: { _type: "gradio.FileData" };
+};
+
+/** A public https file: the Space downloads it itself. */
+export function gradioUrlFile(url: string, name: string): GradioFileData {
+  return { path: url, url, orig_name: name, meta: { _type: "gradio.FileData" } };
+}
+
+/** Sends bytes to the Space's upload endpoint and returns the value its file inputs take. */
+export async function uploadGradioFile(
+  space: string,
+  bytes: Buffer,
+  name: string,
+  mime: string,
+  label: string,
+): Promise<GradioFileData> {
+  const origin = space.replace(/\/+$/, "");
+  const boundary = `----ohf${randomBytes(10).toString("hex")}`;
+  const safeName = name.replace(/[^\w.-]/g, "_");
+  const body = Buffer.concat([
+    Buffer.from(
+      `--${boundary}\r\nContent-Disposition: form-data; name="files"; filename="${safeName}"\r\nContent-Type: ${mime}\r\n\r\n`,
+    ),
+    bytes,
+    Buffer.from(`\r\n--${boundary}--\r\n`),
+  ]);
+  const res = await hfRequest("POST", `${origin}/gradio_api/upload`, body, 3, `multipart/form-data; boundary=${boundary}`);
+  if (res.status !== 200) throw new Error(`could not send the file to the ${label} (${res.status})`);
+  let path: unknown;
+  try {
+    path = (JSON.parse(res.body.toString("utf8")) as unknown[])[0];
+  } catch {
+    path = undefined;
+  }
+  if (typeof path !== "string") throw new Error(`the ${label} did not accept the file`);
+  return { path, orig_name: safeName, mime_type: mime, size: bytes.length, meta: { _type: "gradio.FileData" } };
+}
+
 /** Resolves a Gradio file value ({ url } or { path }) to a downloadable URL. */
 export function gradioFileUrl(space: string, value: unknown): string | null {
   const outer = value as { video?: unknown; image?: unknown } | null;
@@ -68,6 +113,36 @@ export async function downloadGradioFile(url: string, label: string): Promise<Bu
     throw new Error(`could not download the result from the ${label} (${file.status})`);
   }
   return file.body;
+}
+
+type SpaceConfig = {
+  dependencies?: Array<{ id?: number; api_name?: string | false; inputs?: number[] }>;
+  components?: Array<{ id: number; props?: { choices?: unknown } }>;
+};
+const configCache = ((globalThis as typeof globalThis & { __ohfGradioConfigs?: Map<string, { at: number; config: SpaceConfig }> }).__ohfGradioConfigs ??=
+  new Map());
+
+async function spaceConfig(space: string, label: string): Promise<SpaceConfig> {
+  const cached = configCache.get(space);
+  if (cached && Date.now() - cached.at < 10 * 60_000) return cached.config;
+  const response = await hfRequest("GET", `${space}/config`);
+  if (response.status !== 200) throw new Error(`the ${label} is not available right now (${response.status})`);
+  const config = JSON.parse(response.body.toString("utf8")) as SpaceConfig;
+  configCache.set(space, { at: Date.now(), config });
+  return config;
+}
+
+/** For each input of an endpoint, the values its dropdown accepts (null for other inputs). */
+export async function gradioChoices(space: string, apiName: string, label: string): Promise<Array<string[] | null>> {
+  const origin = space.replace(/\/+$/, "");
+  const config = await spaceConfig(origin, label);
+  const dependency = config.dependencies?.find((dep) => dep.api_name === apiName);
+  if (!dependency) throw new Error(`the ${label} changed its API`);
+  return (dependency.inputs ?? []).map((id) => {
+    const choices = config.components?.find((component) => component.id === id)?.props?.choices;
+    if (!Array.isArray(choices)) return null;
+    return choices.map((choice) => String(Array.isArray(choice) ? choice[1] : choice));
+  });
 }
 
 async function resolveFnIndex(space: string, apiName: string, label: string): Promise<number> {
@@ -102,8 +177,9 @@ function headers(extra: Record<string, string | number> = {}): Record<string, st
 export function hfRequest(
   method: "GET" | "POST",
   url: string,
-  body?: string,
+  body?: string | Buffer,
   redirects = 3,
+  contentType = "application/json",
 ): Promise<{ status: number; type: string; body: Buffer }> {
   return new Promise((resolve, reject) => {
     const req = https.request(
@@ -111,9 +187,7 @@ export function hfRequest(
       {
         method,
         headers: headers(
-          body === undefined
-            ? {}
-            : { "content-type": "application/json", "content-length": Buffer.byteLength(body) },
+          body === undefined ? {} : { "content-type": contentType, "content-length": Buffer.byteLength(body) },
         ),
       },
       (res) => {
@@ -204,8 +278,14 @@ export function describeGradioFailure(raw: unknown, label: string): string {
     const found = /try again in ([0-9:]+)/i.exec(text)?.[1];
     const wait = found && /[1-9]/.test(found) ? found : null;
     const when = wait ? `try again in ${wait}` : "it comes back within 24 hours of the first run of the day";
+    /* what still works without the GPU, for this tool */
+    const meanwhile = /voice/i.test(label)
+      ? " The ready voices in Text → speech still work meanwhile"
+      : /image/i.test(label)
+        ? " Free Image · Pollinations still works meanwhile"
+        : "";
     return process.env.HF_TOKEN?.trim()
-      ? `the free daily GPU time is used up — ${when}. Free Image · Pollinations still works meanwhile`
+      ? `the free daily GPU time is used up — ${when}.${meanwhile}`
       : `the shared free GPU time is used up — ${when}. Add a free Hugging Face token for more`;
   }
   return `${label}: ${text}`;

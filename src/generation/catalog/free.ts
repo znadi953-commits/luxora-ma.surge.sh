@@ -111,3 +111,36 @@ export function freeVideoDimensions(aspectRatio: unknown): { width: number; heig
   const [width, height] = FREE_VIDEO_SIZES[aspectRatio as FreeVideoAspect] ?? FREE_VIDEO_SIZES["16:9"];
   return { width, height };
 }
+
+/* Free video model — Wan 2.2 14B image-to-video (Lightning, FP8) on a public
+   Hugging Face ZeroGPU Space (see src/generation/free/hf-wan.ts). It animates
+   the start image; without one it draws the first frame from the prompt at
+   these sizes, which the Space keeps (at most 832 px a side). */
+
+const FREE_WAN_SIZES = {
+  "16:9": [832, 480],
+  "9:16": [480, 832],
+  "1:1": [640, 640],
+} as const satisfies Record<string, readonly [number, number]>;
+
+type FreeWanAspect = keyof typeof FREE_WAN_SIZES;
+
+export const FREE_VIDEO_WAN_ID = "free-video-wan";
+
+export const freeVideoWan: ModelEntry = {
+  id: FREE_VIDEO_WAN_ID,
+  surface: "video",
+  label: "Free Video · Wan 2.2 (Hugging Face)",
+  roles: { start: 1 },
+  settings: {
+    aspectRatio: { type: "enum", values: Object.keys(FREE_WAN_SIZES) as FreeWanAspect[], default: "16:9" },
+    duration: { type: "range", min: 2, max: 5, default: 3 },
+    enhancePrompt: { type: "boolean", default: true },
+  },
+  free: true,
+};
+
+export function freeWanDimensions(aspectRatio: unknown): { width: number; height: number } {
+  const [width, height] = FREE_WAN_SIZES[aspectRatio as FreeWanAspect] ?? FREE_WAN_SIZES["16:9"];
+  return { width, height };
+}

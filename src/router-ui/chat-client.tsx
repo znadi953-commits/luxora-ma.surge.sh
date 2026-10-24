@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 
+import { ChatMic } from "@/voice-ui/chat-mic";
+
 import { MediaBlock, SiteBlock, type MediaKind, type MediaResult } from "./creator-blocks";
 import { RichText, type BlockRenderer } from "./rich-text";
 
@@ -608,6 +610,13 @@ export function ChatClient() {
                   </optgroup>
                 ))}
               </select>
+              <ChatMic
+                disabled={busy}
+                onText={(text) => {
+                  setInput((current) => (current.trim() ? `${current.trimEnd()} ${text}` : text));
+                  setTimeout(() => textareaRef.current?.focus(), 0);
+                }}
+              />
               {busy ? (
                 <button type="button" className="rt-btn rt-send" onClick={() => abortRef.current?.abort()} aria-label="Stop">
                   <StopIcon />

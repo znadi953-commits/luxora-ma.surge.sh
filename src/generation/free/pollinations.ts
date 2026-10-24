@@ -95,6 +95,8 @@ export async function generateFreeImageNow(input: {
   width: number;
   height: number;
   enhance: boolean;
+  /** give up after this long (default 230 s, inside the 300 s function cap) */
+  budgetMs?: number;
 }): Promise<Buffer> {
   const prompt = input.prompt.trim().slice(0, MAX_PROMPT);
   if (!prompt) throw new Error("Enter a prompt");
@@ -108,7 +110,7 @@ export async function generateFreeImageNow(input: {
       seed: Math.floor(Math.random() * 2_147_483_647),
       status: "in_progress",
     },
-    Date.now() + 230_000,
+    Date.now() + (input.budgetMs ?? 230_000),
   );
 }
 

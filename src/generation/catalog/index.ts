@@ -1,7 +1,7 @@
 import { dop } from "./dop";
 import { flux2 } from "./flux-2";
 import { flux3 } from "./flux-3";
-import { freeImage, freeImageHd, freeVideo } from "./free";
+import { freeImage, freeImageHd, freeVideo, freeVideoWan } from "./free";
 import { grokImagine2 } from "./grok-imagine-2";
 import { grokImagineVideo15 } from "./grok-imagine-video-1.5";
 import { happyHorse1 } from "./happy-horse-1";
@@ -41,6 +41,7 @@ export const MODELS: readonly ModelEntry[] = [
   freeImage,
   freeImageHd,
   freeVideo,
+  freeVideoWan,
   soul2,
   soulCinema,
   seedance25,
