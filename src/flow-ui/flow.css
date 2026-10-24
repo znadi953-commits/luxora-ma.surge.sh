@@ -3,6 +3,8 @@
   max-width: 1240px;
 }
 .fl-tabs {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-width: 560px;
   margin: 4px 0 12px;
 }
 .fl-notice {
@@ -10,6 +12,7 @@
 }
 .fl-bar {
   display: flex;
+  flex-direction: row;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
@@ -76,6 +79,7 @@
   display: grid;
   grid-template-columns: 52px minmax(0, 1fr);
   gap: 8px;
+  margin-bottom: 12px;
   padding: 10px;
 }
 .fl-emoji {
