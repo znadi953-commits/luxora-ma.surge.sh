@@ -38,7 +38,7 @@ export type RouterEvent =
   | { type: "error"; error: string };
 
 type GlobalState = typeof globalThis & {
-  __ohfRouterModels?: Map<string, { at: number; models: string[] }>;
+  __ohfRouterModels?: Map<string, { at: number; models: string[]; error?: string }>;
   __ohfRouterCooldown?: Map<string, { until: number; reason: string }>;
 };
 const state = globalThis as GlobalState;
@@ -46,6 +46,8 @@ const modelCache = (state.__ohfRouterModels ??= new Map());
 const cooldowns = (state.__ohfRouterCooldown ??= new Map());
 
 const MODELS_TTL = 10 * 60_000;
+/** A model list that failed to load is retried after this long, not on every request. */
+const MODELS_FAIL_TTL = 2 * 60_000;
 const FIRST_BYTE_MS = 45_000;
 const IDLE_MS = 60_000;
 
@@ -69,6 +71,21 @@ function extractIds(json: unknown): string[] {
   return ids.map((id) => id.replace(/^models\//, ""));
 }
 
+function modelCacheKey(config: RouterConfig, id: ProviderId): string | null {
+  const base = baseUrlFor(config, id);
+  if (!base) return null;
+  const { key } = resolveKey(config, id);
+  return `${id}|${base}|${createHash("sha256").update(key).digest("hex").slice(0, 10)}`;
+}
+
+function cachedList(config: RouterConfig, id: ProviderId) {
+  const cacheKey = modelCacheKey(config, id);
+  const cached = cacheKey ? modelCache.get(cacheKey) : undefined;
+  if (!cached) return undefined;
+  const ttl = cached.error ? MODELS_FAIL_TTL : MODELS_TTL;
+  return Date.now() - cached.at < ttl ? cached : undefined;
+}
+
 export async function listModels(
   config: RouterConfig,
   id: ProviderId,
@@ -81,9 +98,9 @@ export async function listModels(
   const fallback = provider.fallbackModels ?? provider.preferred;
   if (!base) return { models: fallback, error: "Set the endpoint URL first" };
 
-  const cacheKey = `${id}|${base}|${createHash("sha256").update(key).digest("hex").slice(0, 10)}`;
-  const cached = modelCache.get(cacheKey);
-  if (!options.fresh && cached && Date.now() - cached.at < MODELS_TTL) return { models: cached.models };
+  const cacheKey = modelCacheKey(config, id)!;
+  const cached = cachedList(config, id);
+  if (!options.fresh && cached) return cached.error ? { models: cached.models, error: cached.error } : { models: cached.models };
 
   try {
     const response = await fetch(provider.modelsUrl ?? `${base}/models`, {
@@ -104,8 +121,27 @@ export async function listModels(
     modelCache.set(cacheKey, { at: Date.now(), models });
     return { models };
   } catch (error) {
-    return { models: fallback, error: error instanceof Error ? error.message : String(error) };
+    const message = error instanceof Error ? error.message : String(error);
+    modelCache.set(cacheKey, { at: Date.now(), models: fallback, error: message });
+    return { models: fallback, error: message };
   }
+}
+
+/** Load (or reuse) the model lists default models are picked from, so a renamed
+    model never stays the default. Bounded, so a slow provider cannot hold up a chat. */
+export async function warmModels(config: RouterConfig, ids?: ProviderId[], budgetMs = 3_000): Promise<void> {
+  const pending = (ids ?? connectedProviders(config)).filter(
+    (id) => id !== "custom" && isConnected(config, id) && !config.providers[id]?.model?.trim() && !cachedList(config, id),
+  );
+  if (!pending.length) return;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  await Promise.race([
+    Promise.all(pending.map((id) => listModels(config, id))),
+    new Promise((resolve) => {
+      timer = setTimeout(resolve, budgetMs);
+    }),
+  ]);
+  clearTimeout(timer);
 }
 
 /** The model a provider answers with when it is picked without one. */
@@ -114,7 +150,9 @@ export function defaultModel(config: RouterConfig, id: ProviderId, listed?: stri
   if (chosen) return chosen;
   const provider = getProvider(id);
   if (!provider) return "";
-  if (listed?.length) return provider.preferred.find((model) => listed.includes(model)) ?? listed[0];
+  const cached = cachedList(config, id);
+  const models = listed?.length ? listed : cached && !cached.error ? cached.models : undefined;
+  if (models?.length) return provider.preferred.find((model) => models.includes(model)) ?? models[0];
   return provider.preferred[0] ?? provider.fallbackModels?.[0] ?? "";
 }
 
@@ -181,12 +219,31 @@ export function coolingInfo(entry: AutoEntry): { seconds: number; reason: string
   return { seconds: Math.ceil((hit.until - Date.now()) / 1000), reason: hit.reason };
 }
 
-function cooldownFor(status: number, retryAfter: string | null): number {
-  const seconds = Number(retryAfter);
-  if (status === 429) return Math.min(Number.isFinite(seconds) && seconds > 0 ? seconds * 1000 : 60_000, 10 * 60_000);
+/** "No credit on this account" (DeepSeek 402, OpenAI insufficient_quota, Anthropic credit balance…). */
+const BILLING = /insufficient[ _-]?(balance|quota|credits?|funds)|payment required|credit balance is too low|out of credits|exceeded your (monthly )?(spending|credit)/i;
+
+export function isBillingProblem(status: number, body: string): boolean {
+  return status === 402 || BILLING.test(body);
+}
+
+function cooldownFor(status: number, retryAfter: string | null, body: string): number {
+  if (isBillingProblem(status, body)) return 30 * 60_000; // retrying will not add credit
+  const header = Number(retryAfter);
+  const hinted = Number(/"retryDelay"\s*:\s*"(\d+(?:\.\d+)?)s"/.exec(body)?.[1]); // Google sends this in the body
+  if (status === 429) {
+    const seconds = header > 0 ? header : hinted > 0 ? hinted : 60;
+    return Math.min(seconds * 1000, 30 * 60_000);
+  }
   if (status === 401 || status === 403) return 10 * 60_000;
   if (status === 404 || status === 400) return 5 * 60_000;
   return 20_000;
+}
+
+function billingHint(provider: ProviderId): string {
+  return (
+    getProvider(provider)?.billingHint ??
+    "This account has no credit left — it is a paid API. Add credit, or use a free provider."
+  );
 }
 
 /* ─────────────── streaming ─────────────── */
@@ -201,7 +258,10 @@ export function shortError(text: string): string {
   } catch {
     /* not JSON */
   }
-  message = message.replace(/\s+/g, " ").trim();
+  message = message
+    .replace(/\s*\(?\brequest[ _-]?id\s*[:=]\s*[\w-]+\)?/gi, "") // noise for the user
+    .replace(/\s+/g, " ")
+    .trim();
   return message.length > 220 ? `${message.slice(0, 217)}…` : message || "no details";
 }
 
@@ -263,9 +323,11 @@ async function* attempt(
     }
 
     if (!response.ok) {
-      const detail = shortError(await response.text().catch(() => ""));
-      cool(target, cooldownFor(response.status, response.headers.get("retry-after")), `${response.status}`);
-      return { ok: false, emitted: false, error: `${response.status} — ${detail}` };
+      const body = await response.text().catch(() => "");
+      const detail = shortError(body);
+      const billing = isBillingProblem(response.status, body);
+      cool(target, cooldownFor(response.status, response.headers.get("retry-after"), body), billing ? "no credit" : `${response.status}`);
+      return { ok: false, emitted: false, error: `${response.status} — ${detail}${billing ? `. ${billingHint(target.provider)}` : ""}` };
     }
     rearm();
 
@@ -347,6 +409,7 @@ export async function* routeChat(
   options: ChatOptions = {},
 ): AsyncGenerator<RouterEvent> {
   const config = await loadConfig();
+  await warmModels(config);
   let targets: AutoEntry[];
   try {
     targets = resolveTargets(config, requested);

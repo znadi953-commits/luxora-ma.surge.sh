@@ -50,6 +50,8 @@ export interface ProviderDef {
   fallbackModels?: string[];
   /** Models that work but that the provider's /models listing leaves out. */
   alwaysModels?: string[];
+  /** Shown when the account has no credit (HTTP 402 and the like). */
+  billingHint?: string;
   /** Extra headers for the model list (Anthropic wants its own). */
   modelHeaders?: (key: string) => Record<string, string>;
 }
@@ -101,14 +103,14 @@ export const PROVIDERS: ProviderDef[] = [
     envKeys: ["OPENROUTER_API_KEY"],
     tier: "free",
     keyUrl: "https://openrouter.ai/keys",
-    note: "Free key; only the “:free” models are listed (DeepSeek, Llama, Qwen, GLM…), ~50 requests a day.",
+    note: "Free key; only the “:free” models are listed (Nemotron, Gemma 4, Inkling…), ~50 requests a day.",
     preferred: [
+      "nvidia/nemotron-3-super-120b-a12b:free",
+      "google/gemma-4-31b-it:free",
+      "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "thinkingmachines/inkling:free",
       "deepseek/deepseek-chat-v3.1:free",
-      "deepseek/deepseek-r1:free",
       "openai/gpt-oss-120b:free",
-      "meta-llama/llama-3.3-70b-instruct:free",
-      "qwen/qwen3-235b-a22b:free",
-      "z-ai/glm-4.5-air:free",
     ],
     keep: (id) => id.endsWith(":free"),
   },
@@ -140,8 +142,15 @@ export const PROVIDERS: ProviderDef[] = [
     envKeys: ["NVIDIA_API_KEY"],
     tier: "free",
     keyUrl: "https://build.nvidia.com/settings/api-keys",
-    note: "Free developer key; large open models (DeepSeek, Kimi, Qwen, Llama) at ~40 requests a minute.",
-    preferred: ["deepseek-ai/deepseek-v3.1", "moonshotai/kimi-k2-instruct", "qwen/qwen3-235b-a22b", "meta/llama-3.3-70b-instruct"],
+    note: "Free developer key; big open models — DeepSeek V4.1 Flash, Kimi K2.6, GLM 5.3, Nemotron — at ~40 requests a minute.",
+    preferred: [
+      "deepseek-ai/deepseek-v4.1-flash",
+      "moonshotai/kimi-k2.6",
+      "z-ai/glm-5.3",
+      "nvidia/nemotron-3-ultra-550b-a55b",
+      "minimaxai/minimax-m3.1-flash",
+      "openai/gpt-oss-20b",
+    ],
     keep: (id) => !NOT_CHAT.test(id) && !/nemoretriever|nv-embed|parakeet|canary|fastpitch|kosmos|vila|neva|deplot|paligemma|clip/i.test(id),
   },
   {
@@ -163,8 +172,8 @@ export const PROVIDERS: ProviderDef[] = [
     envKeys: ["SAMBANOVA_API_KEY"],
     tier: "free",
     keyUrl: "https://cloud.sambanova.ai/apis",
-    note: "Free key with rate limits; DeepSeek and Llama at high speed.",
-    preferred: ["DeepSeek-V3.1", "DeepSeek-V3-0324", "Meta-Llama-3.3-70B-Instruct", "Llama-4-Maverick-17B-128E-Instruct"],
+    note: "Free key with rate limits; DeepSeek V3.2, gpt-oss and Llama at high speed.",
+    preferred: ["DeepSeek-V3.2", "DeepSeek-V3.1", "gpt-oss-120b", "Meta-Llama-3.3-70B-Instruct", "MiniMax-M3.1-Flash"],
     keep: (id) => !NOT_CHAT.test(id),
   },
   {
@@ -185,9 +194,11 @@ export const PROVIDERS: ProviderDef[] = [
     envKeys: ["DEEPSEEK_API_KEY"],
     tier: "paid",
     keyUrl: "https://platform.deepseek.com/api_keys",
-    note: "Very cheap pay-as-you-go.",
-    preferred: ["deepseek-chat", "deepseek-reasoner"],
-    fallbackModels: ["deepseek-chat", "deepseek-reasoner"],
+    note: "Paid: prepaid balance (top up from $2). With an empty balance it answers “402 Insufficient Balance”. DeepSeek for free: NVIDIA NIM or SambaNova.",
+    preferred: ["deepseek-flash", "deepseek-chat", "deepseek-pro", "deepseek-reasoner"],
+    fallbackModels: ["deepseek-flash", "deepseek-chat"],
+    billingHint:
+      "Your DeepSeek balance is empty — the DeepSeek API is prepaid. Top up (from $2) at platform.deepseek.com, or use DeepSeek for free with an NVIDIA NIM key (deepseek-v4.1-flash) or a SambaNova key (DeepSeek-V3.2).",
   },
   {
     id: "openai",

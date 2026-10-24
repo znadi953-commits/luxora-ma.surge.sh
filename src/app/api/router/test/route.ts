@@ -1,5 +1,5 @@
 import { loadConfig } from "@/router/config";
-import { clearCooldowns, defaultModel, routeChatComplete } from "@/router/engine";
+import { clearCooldowns, defaultModel, routeChatComplete, warmModels } from "@/router/engine";
 import { getProvider } from "@/router/providers";
 
 /* One tiny completion against one provider, for the dashboard's Test button. */
@@ -12,6 +12,7 @@ export async function POST(request: Request) {
   const provider = body.provider ? getProvider(body.provider) : undefined;
   if (!provider) return Response.json({ ok: false, error: "Unknown provider" }, { status: 404 });
   const config = await loadConfig();
+  await warmModels(config, [provider.id], 8_000);
   const model = body.model?.trim() || defaultModel(config, provider.id);
   clearCooldowns(provider.id);
   const started = Date.now();

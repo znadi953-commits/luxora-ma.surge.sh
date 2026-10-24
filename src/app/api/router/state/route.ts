@@ -9,7 +9,7 @@ import {
   updateConfig,
   type RouterConfig,
 } from "@/router/config";
-import { autoChain, clearCooldowns, coolingInfo, defaultAutoChain, defaultModel } from "@/router/engine";
+import { autoChain, clearCooldowns, coolingInfo, defaultAutoChain, defaultModel, warmModels } from "@/router/engine";
 import { getProvider, PROVIDERS, type ProviderId } from "@/router/providers";
 
 /* Dashboard state and settings (behind the studio password). Keys never leave
@@ -49,7 +49,9 @@ function publicState(config: RouterConfig) {
 }
 
 export async function GET() {
-  return Response.json(publicState(await loadConfig(true)));
+  const config = await loadConfig(true);
+  await warmModels(config); // so the defaults shown are models the provider really has
+  return Response.json(publicState(config));
 }
 
 function providerId(value: unknown): ProviderId {

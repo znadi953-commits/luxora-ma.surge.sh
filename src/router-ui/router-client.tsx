@@ -301,7 +301,12 @@ function ChainEditor({ state, onState, toast }: { state: State; onState: (state:
                 <span className={`rt-dot ${entry.cooling ? "rt-dot--cool" : "rt-dot--on"}`} />
                 <span className="rt-chain-name">
                   <b>{names[entry.provider] ?? entry.provider}</b> <span className="rt-muted">· {entry.model}</span>
-                  {entry.cooling ? <span className="rt-faint"> · resting {entry.cooling.seconds}s ({entry.cooling.reason})</span> : null}
+                  {entry.cooling ? (
+                    <span className="rt-faint">
+                      {" "}
+                      · skipped for {entry.cooling.seconds >= 120 ? `${Math.ceil(entry.cooling.seconds / 60)} min` : `${entry.cooling.seconds}s`} ({entry.cooling.reason})
+                    </span>
+                  ) : null}
                 </span>
                 <span className="rt-chain-actions">
                   <button type="button" className="rt-btn rt-btn--ghost rt-btn--sm" onClick={() => move(index, -1)} aria-label="Move up" disabled={index === 0}>
