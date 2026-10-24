@@ -2,16 +2,16 @@ import { createCipheriv, createDecipheriv, createHash, randomBytes, timingSafeEq
 import { promises as fs } from "node:fs";
 import path from "node:path";
 
-import { head, put } from "@vercel/blob";
+import { BlobError, BlobNotFoundError, BlobPreconditionFailedError, del, head, put } from "@vercel/blob";
 
 import { blobToken } from "@/generation/free/results";
 
 import { getProvider, PROVIDERS, type ProviderId } from "./providers";
 
 /* Router settings saved from the dashboard: provider keys, chosen models, the
-   Auto chain and the API keys of the public endpoint. Stored as one
-   AES-256-GCM encrypted file — in the connected Vercel Blob store on Vercel
-   (serverless functions keep no disk), or in .router/ on a normal server. */
+   Auto chain and the API keys of the public endpoint. Stored AES-256-GCM
+   encrypted — in the connected Vercel Blob store on Vercel (serverless
+   functions keep no disk), or in .router/ on a normal server. */
 
 export interface ProviderSettings {
   key?: string;
@@ -48,7 +48,8 @@ const EMPTY: RouterConfig = { version: 1, providers: {}, auto: null, apiKeys: []
 const CACHE_MS = 60_000;
 const LOCAL_FILE = path.join(process.cwd(), ".router", "config.bin");
 
-type Cache = { config: RouterConfig; loadedAt: number; url?: string };
+type Stored = { config: RouterConfig; etag?: string; version?: string; prev?: string };
+type Cache = Stored & { loadedAt: number };
 const globalState = globalThis as typeof globalThis & { __ohfRouterConfig?: Cache };
 
 function secret(): string {
@@ -64,9 +65,9 @@ function cipherKey(): Buffer {
   return createHash("sha256").update(`openhiggsfield-router:${secret()}`).digest();
 }
 
-/** Stable, unguessable Blob pathname derived from the secret (no listing needed). */
-function blobPath(): string {
-  return `router/${createHash("sha256").update(`router-path:${secret()}`).digest("hex").slice(0, 32)}.bin`;
+/** Stable, unguessable Blob folder derived from the secret (no listing needed). */
+function blobFolder(): string {
+  return `router/${createHash("sha256").update(`router-path:${secret()}`).digest("hex").slice(0, 32)}`;
 }
 
 function encrypt(config: RouterConfig): Buffer {
@@ -100,64 +101,125 @@ export function storageKind(): "blob" | "local" {
   return blobToken() || process.env.BLOB_STORE_ID?.trim() ? "blob" : "local";
 }
 
-async function readStored(cache?: Cache): Promise<{ config: RouterConfig; url?: string }> {
-  try {
-    if (storageKind() === "blob") {
-      const token = blobToken();
-      let url = cache?.url;
-      if (!url) {
-        const meta = await head(blobPath(), token ? { token } : undefined).catch(() => null);
-        if (!meta) return { config: structuredClone(EMPTY) };
-        url = meta.url;
-      }
-      const response = await fetch(`${url}?v=${Date.now()}`, { cache: "no-store" });
-      if (response.status === 404) return { config: structuredClone(EMPTY), url };
-      if (!response.ok) throw new Error(`blob read ${response.status}`);
-      return { config: decrypt(Buffer.from(await response.arrayBuffer())), url };
+/* Blob layout. Public Blob URLs sit behind a CDN that serves an overwritten
+   file for up to a minute, so the settings are never overwritten in place:
+   - <folder>/v/<version>.bin  one immutable encrypted copy per save (the two
+                               newest are kept, so a reader that just saw the
+                               old pointer can still fetch its copy)
+   - <folder>/current          a tiny pointer whose content type names the
+                               current and previous version. head() reads it
+                               from the Blob API (always fresh) and its ETag
+                               makes two saves at the same moment safe
+                               (ifMatch → re-read and retry). */
+
+function blobAuth(): { token?: string } {
+  const token = blobToken();
+  return token ? { token } : {};
+}
+
+const param = (contentType: string, name: string) => contentType.match(new RegExp(`${name}=([A-Za-z0-9-]+)`))?.[1];
+
+async function readBlob(): Promise<Stored> {
+  for (let attempt = 1; ; attempt++) {
+    let meta;
+    try {
+      meta = await head(`${blobFolder()}/current`, blobAuth());
+    } catch (error) {
+      if (error instanceof BlobNotFoundError) return { config: structuredClone(EMPTY) };
+      throw error;
     }
-    const data = await fs.readFile(LOCAL_FILE).catch(() => null);
-    return { config: data ? decrypt(data) : structuredClone(EMPTY) };
-  } catch (error) {
-    console.warn("[router] could not read settings — starting empty:", error instanceof Error ? error.message : error);
-    return { config: structuredClone(EMPTY), url: cache?.url };
+    const version = param(meta.contentType, "ohf-version");
+    if (!version) throw new Error("The saved settings pointer has no version");
+    const response = await fetch(meta.url.replace(/current$/, `v/${version}.bin`), { cache: "no-store" });
+    if (response.ok) {
+      const config = decrypt(Buffer.from(await response.arrayBuffer()));
+      return { config, etag: meta.etag, version, prev: param(meta.contentType, "ohf-prev") };
+    }
+    // a save replaced this version between head() and the fetch — look again
+    if (response.status !== 404 || attempt >= 3) throw new Error(`Could not read the saved settings (${response.status})`);
   }
+}
+
+async function writeBlob(config: RouterConfig, previous: Stored): Promise<Stored> {
+  const auth = blobAuth();
+  const folder = blobFolder();
+  const version = `${Date.now().toString(36)}-${randomBytes(4).toString("hex")}`;
+  const copy = await put(`${folder}/v/${version}.bin`, encrypt(config), {
+    access: "public",
+    ...auth,
+    addRandomSuffix: false,
+    contentType: "application/octet-stream",
+    cacheControlMaxAge: 31_536_000,
+  });
+  let pointer;
+  try {
+    pointer = await put(`${folder}/current`, version, {
+      access: "public",
+      ...auth,
+      addRandomSuffix: false,
+      contentType: `text/plain; ohf-version=${version}${previous.version ? `; ohf-prev=${previous.version}` : ""}`,
+      cacheControlMaxAge: 60,
+      // only replace the version this save started from
+      ...(previous.etag ? { ifMatch: previous.etag } : {}),
+    });
+  } catch (error) {
+    await del(copy.url, auth).catch(() => undefined);
+    throw error;
+  }
+  if (previous.prev) {
+    await del(copy.url.replace(/[^/]+\.bin$/, `${previous.prev}.bin`), auth).catch(() => undefined);
+  }
+  return { config, etag: pointer.etag, version, prev: previous.version };
+}
+
+async function readStored(): Promise<Stored> {
+  if (storageKind() === "blob") return readBlob();
+  const data = await fs.readFile(LOCAL_FILE).catch(() => null);
+  return { config: data ? decrypt(data) : structuredClone(EMPTY) };
+}
+
+async function writeStored(config: RouterConfig, previous: Stored): Promise<Stored> {
+  if (storageKind() === "blob") return writeBlob(config, previous);
+  await fs.mkdir(path.dirname(LOCAL_FILE), { recursive: true });
+  await fs.writeFile(LOCAL_FILE, encrypt(config), { mode: 0o600 });
+  return { config };
+}
+
+function remember(stored: Stored) {
+  globalState.__ohfRouterConfig = { ...stored, loadedAt: Date.now() };
 }
 
 export async function loadConfig(fresh = false): Promise<RouterConfig> {
   const cache = globalState.__ohfRouterConfig;
   if (!fresh && cache && Date.now() - cache.loadedAt < CACHE_MS) return cache.config;
-  const { config, url } = await readStored(cache);
-  globalState.__ohfRouterConfig = { config, loadedAt: Date.now(), url: url ?? cache?.url };
-  return config;
-}
-
-export async function saveConfig(config: RouterConfig): Promise<RouterConfig> {
-  const next = { ...normalize(config), updatedAt: Date.now() };
-  const data = encrypt(next);
-  let url = globalState.__ohfRouterConfig?.url;
-  if (storageKind() === "blob") {
-    const token = blobToken();
-    const blob = await put(blobPath(), data, {
-      access: "public",
-      ...(token ? { token } : {}),
-      addRandomSuffix: false,
-      allowOverwrite: true,
-      contentType: "application/octet-stream",
-      cacheControlMaxAge: 60,
-    });
-    url = blob.url;
-  } else {
-    await fs.mkdir(path.dirname(LOCAL_FILE), { recursive: true });
-    await fs.writeFile(LOCAL_FILE, data, { mode: 0o600 });
+  try {
+    const stored = await readStored();
+    remember(stored);
+    return stored.config;
+  } catch (error) {
+    console.warn("[router] could not read settings:", error instanceof Error ? error.message : error);
+    return cache?.config ?? structuredClone(EMPTY);
   }
-  globalState.__ohfRouterConfig = { config: next, loadedAt: Date.now(), url };
-  return next;
 }
 
+/** Read the latest settings, apply `mutate`, save. Retries when another save won the race. */
 export async function updateConfig(mutate: (config: RouterConfig) => void): Promise<RouterConfig> {
-  const config = structuredClone(await loadConfig(true));
-  mutate(config);
-  return saveConfig(config);
+  for (let attempt = 1; ; attempt++) {
+    // errors propagate here on purpose: never save over settings that could not be read
+    const stored = await readStored();
+    const draft = structuredClone(stored.config);
+    mutate(draft);
+    try {
+      const saved = await writeStored({ ...normalize(draft), updatedAt: Date.now() }, stored);
+      remember(saved);
+      return saved.config;
+    } catch (error) {
+      const raced =
+        error instanceof BlobPreconditionFailedError || (error instanceof BlobError && /already exists/i.test(error.message));
+      if (!raced || attempt >= 5) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 80 + Math.random() * 320));
+    }
+  }
 }
 
 /* ─────────────── keys ─────────────── */
