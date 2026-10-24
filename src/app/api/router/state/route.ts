@@ -1,0 +1,153 @@
+import {
+  hashApiKey,
+  isConnected,
+  loadConfig,
+  maskKey,
+  newApiKey,
+  resolveKey,
+  storageKind,
+  updateConfig,
+  type RouterConfig,
+} from "@/router/config";
+import { autoChain, clearCooldowns, coolingInfo, defaultAutoChain, defaultModel } from "@/router/engine";
+import { getProvider, PROVIDERS, type ProviderId } from "@/router/providers";
+
+/* Dashboard state and settings (behind the studio password). Keys never leave
+   the server: the page only ever sees a masked form. */
+
+export const dynamic = "force-dynamic";
+
+function publicState(config: RouterConfig) {
+  return {
+    storage: storageKind(),
+    providers: PROVIDERS.map((provider) => {
+      const { key, source } = resolveKey(config, provider.id);
+      const settings = config.providers[provider.id] ?? {};
+      return {
+        id: provider.id,
+        name: provider.name,
+        tier: provider.tier,
+        note: provider.note,
+        keyUrl: provider.keyUrl ?? null,
+        envKeys: provider.envKeys,
+        source,
+        keyMask: source === "dashboard" || source === "env" ? maskKey(key) : "",
+        model: settings.model ?? "",
+        defaultModel: defaultModel(config, provider.id),
+        disabled: Boolean(settings.disabled),
+        connected: isConnected(config, provider.id),
+        baseUrl: provider.id === "custom" ? settings.baseUrl ?? process.env.CUSTOM_OPENAI_BASE_URL ?? "" : provider.baseUrl,
+      };
+    }),
+    auto: {
+      custom: Boolean(config.auto?.length),
+      entries: autoChain(config).map((entry) => ({ ...entry, cooling: coolingInfo(entry) })),
+      defaultEntries: defaultAutoChain(config),
+    },
+    apiKeys: config.apiKeys.map(({ id, name, prefix, createdAt }) => ({ id, name, prefix, createdAt })),
+  };
+}
+
+export async function GET() {
+  return Response.json(publicState(await loadConfig(true)));
+}
+
+function providerId(value: unknown): ProviderId {
+  const provider = typeof value === "string" ? getProvider(value) : undefined;
+  if (!provider) throw new Error("Unknown provider");
+  return provider.id;
+}
+
+function text(value: unknown, max: number): string {
+  if (typeof value !== "string") return "";
+  const trimmed = value.trim();
+  if (trimmed.length > max) throw new Error("Value too long");
+  return trimmed;
+}
+
+export async function POST(request: Request) {
+  let body: Record<string, unknown>;
+  try {
+    body = await request.json();
+  } catch {
+    return Response.json({ error: "Invalid JSON" }, { status: 400 });
+  }
+  try {
+    let createdKey: string | undefined;
+    const action = body.action;
+    const config = await updateConfig((draft) => {
+      switch (action) {
+        case "setKey": {
+          const id = providerId(body.provider);
+          const key = text(body.key, 600);
+          if (!key) throw new Error("Paste a key first");
+          draft.providers[id] = { ...draft.providers[id], key, disabled: false };
+          clearCooldowns(id);
+          break;
+        }
+        case "removeKey": {
+          const id = providerId(body.provider);
+          if (draft.providers[id]) delete draft.providers[id]!.key;
+          clearCooldowns(id);
+          break;
+        }
+        case "setModel": {
+          const id = providerId(body.provider);
+          draft.providers[id] = { ...draft.providers[id], model: text(body.model, 200) || undefined };
+          break;
+        }
+        case "setDisabled": {
+          const id = providerId(body.provider);
+          draft.providers[id] = { ...draft.providers[id], disabled: Boolean(body.disabled) };
+          break;
+        }
+        case "setCustom": {
+          const baseUrl = text(body.baseUrl, 300).replace(/\/+$/, "");
+          if (baseUrl && !/^https?:\/\/[^\s/]+/i.test(baseUrl)) throw new Error("The endpoint must start with https://");
+          const key = text(body.key, 600);
+          draft.providers.custom = {
+            ...draft.providers.custom,
+            baseUrl: baseUrl || undefined,
+            ...(key ? { key } : {}),
+            model: text(body.model, 200) || draft.providers.custom?.model,
+          };
+          clearCooldowns("custom");
+          break;
+        }
+        case "setAuto": {
+          if (!Array.isArray(body.entries)) throw new Error("entries must be a list");
+          const entries = body.entries.slice(0, 24).map((entry) => ({
+            provider: providerId((entry as { provider?: unknown })?.provider),
+            model: text((entry as { model?: unknown })?.model, 200),
+          }));
+          if (entries.some((entry) => !entry.model)) throw new Error("Every Auto step needs a model");
+          draft.auto = entries.length ? entries : null;
+          break;
+        }
+        case "resetAuto":
+          draft.auto = null;
+          break;
+        case "createApiKey": {
+          if (draft.apiKeys.length >= 20) throw new Error("Revoke an old key first (20 max)");
+          createdKey = newApiKey();
+          draft.apiKeys.push({
+            id: crypto.randomUUID(),
+            name: text(body.name, 60) || "API key",
+            prefix: `${createdKey.slice(0, 11)}…${createdKey.slice(-4)}`,
+            hash: hashApiKey(createdKey),
+            createdAt: Date.now(),
+          });
+          break;
+        }
+        case "revokeApiKey":
+          draft.apiKeys = draft.apiKeys.filter((record) => record.id !== body.id);
+          break;
+        default:
+          throw new Error("Unknown action");
+      }
+    });
+    return Response.json({ ...publicState(config), ...(createdKey ? { createdKey } : {}) });
+  } catch (error) {
+    return Response.json({ error: error instanceof Error ? error.message : "Could not save" }, { status: 400 });
+  }
+}

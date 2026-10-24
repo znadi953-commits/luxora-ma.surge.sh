@@ -141,8 +141,31 @@ the media goes to the connected Vercel Blob store, so nothing depends on memory.
 
 1. Create the project and connect a **public** Blob store to it (its
    `BLOB_READ_WRITE_TOKEN` or `OPEN_HIGGSFIELD_READ_WRITE_TOKEN` is picked up).
-2. Add `HF_API_BASE_URL`, `HF_TOKEN`, and optionally `GEMINI_API_KEY` and `APP_PASSWORD`.
+2. Add `HF_API_BASE_URL`, `HF_TOKEN`, `ROUTER_SECRET`, and optionally `GEMINI_API_KEY` and `APP_PASSWORD`.
 3. Deploy (`vercel deploy --prod`).
+
+### AI Router — chat with free models (`/chat`, `/router`)
+
+A small built-in take on [OmniRoute](https://github.com/cheaper-inference/OmniRoute) (MIT) that
+runs inside the same Next.js app, so it is free on Vercel too:
+
+- **`/chat`** — a chat page. Pick one model or **Auto**, which tries the providers in order and
+  switches to the next one when a provider is rate limited, out of quota, or down.
+- **`/router`** — connect providers (keys are AES-GCM encrypted and saved in the Blob store, or
+  in `.router/` on a normal server), choose default models, reorder the Auto chain, test a
+  provider, and create API keys.
+- **`/api/v1`** — an OpenAI-compatible endpoint (`/chat/completions` with streaming,
+  `/models`) for other apps, authorised with the `sk-ohf-…` keys made in `/router`.
+
+Works out of the box with Pollinations (no key) and Gemini (`GEMINI_API_KEY`). Free keys from
+Groq, OpenRouter, Cerebras, Mistral, NVIDIA NIM, GitHub Models and SambaNova can be pasted in
+`/router` or set as env vars (`GROQ_API_KEY`, `OPENROUTER_API_KEY`, `CEREBRAS_API_KEY`, …).
+Any other OpenAI-compatible server — such as a self-hosted OmniRoute — can be added as the
+custom endpoint.
+
+```bash
+ROUTER_SECRET=            # recommended: random string that encrypts the saved provider keys
+```
 
 ### Commands
 

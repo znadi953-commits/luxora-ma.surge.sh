@@ -15,3 +15,6 @@ tsconfig.tsbuildinfo
 
 # images made by the free model (stored on the server)
 .free-media
+
+# AI Router settings saved on a normal server (encrypted)
+.router

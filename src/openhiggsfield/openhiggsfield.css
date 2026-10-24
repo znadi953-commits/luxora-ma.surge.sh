@@ -481,6 +481,12 @@
     color 0.22s ease,
     background 0.15s ease;
 }
+.ohf-navlink {
+  text-decoration: none;
+}
+.ohf-navlink svg {
+  flex: none;
+}
 .ohf-key:hover {
   color: var(--tx);
   background: rgba(255, 255, 255, 0.035);

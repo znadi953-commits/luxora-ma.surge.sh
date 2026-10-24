@@ -1,0 +1,58 @@
+import Link from "next/link";
+
+type Page = "studio" | "chat" | "router";
+
+function StudioIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <rect x="3" y="4" width="18" height="16" rx="3" />
+      <circle cx="9" cy="10" r="1.6" />
+      <path d="m21 16-5-5-8 9" />
+    </svg>
+  );
+}
+
+export function ChatIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z" />
+    </svg>
+  );
+}
+
+function RouterIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <circle cx="5" cy="12" r="2" />
+      <circle cx="19" cy="5" r="2" />
+      <circle cx="19" cy="12" r="2" />
+      <circle cx="19" cy="19" r="2" />
+      <path d="M7 12h10M7 11l10-5M7 13l10 5" />
+    </svg>
+  );
+}
+
+export function RouterNav({ current }: { current: Page }) {
+  return (
+    <header className="rt-nav">
+      <Link href="/" className="rt-brand" aria-label="OpenHiggsfield studio">
+        <span className="rt-brand-mark" aria-hidden />
+        <span className="rt-brand-text">OpenHiggsfield</span>
+      </Link>
+      <nav className="rt-links" aria-label="Sections">
+        <Link className="rt-link" href="/" aria-current={current === "studio" ? "page" : undefined}>
+          <StudioIcon />
+          Studio
+        </Link>
+        <Link className="rt-link" href="/chat" aria-current={current === "chat" ? "page" : undefined}>
+          <ChatIcon />
+          Chat
+        </Link>
+        <Link className="rt-link" href="/router" aria-current={current === "router" ? "page" : undefined}>
+          <RouterIcon />
+          Router
+        </Link>
+      </nav>
+    </header>
+  );
+}

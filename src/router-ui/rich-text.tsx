@@ -1,0 +1,132 @@
+"use client";
+
+import { Fragment, useState, type ReactNode } from "react";
+
+/* A small, safe Markdown subset for chat answers: fenced code, inline code,
+   bold, italics, links, headings and lists. Everything is built as React
+   nodes — no HTML from the model is ever injected. */
+
+function CodeBlock({ lang, code }: { lang: string; code: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className="rt-pre">
+      <div className="rt-pre-bar">
+        <span>{lang || "text"}</span>
+        <button
+          type="button"
+          className="rt-btn rt-btn--ghost rt-btn--sm"
+          onClick={() => {
+            void navigator.clipboard?.writeText(code).then(() => {
+              setCopied(true);
+              setTimeout(() => setCopied(false), 1400);
+            });
+          }}
+        >
+          {copied ? "Copied" : "Copy"}
+        </button>
+      </div>
+      <pre>
+        <code>{code}</code>
+      </pre>
+    </div>
+  );
+}
+
+const INLINE = /(`[^`\n]+`|\*\*[^*\n]+\*\*|__[^_\n]+__|\*[^*\s][^*\n]*\*|\[[^\]\n]+\]\((https?:\/\/[^\s)]+)\)|https?:\/\/[^\s<>()]+[^\s<>().,;:!?'"])/g;
+
+function inline(text: string, keyBase: string): ReactNode[] {
+  const out: ReactNode[] = [];
+  let last = 0;
+  let index = 0;
+  for (const match of text.matchAll(INLINE)) {
+    const start = match.index ?? 0;
+    if (start > last) out.push(text.slice(last, start));
+    const token = match[0];
+    const key = `${keyBase}-${index++}`;
+    if (token.startsWith("`")) out.push(<code key={key}>{token.slice(1, -1)}</code>);
+    else if (token.startsWith("**") || token.startsWith("__")) out.push(<strong key={key}>{token.slice(2, -2)}</strong>);
+    else if (token.startsWith("*")) out.push(<em key={key}>{token.slice(1, -1)}</em>);
+    else if (token.startsWith("[")) {
+      const label = token.slice(1, token.indexOf("]("));
+      out.push(
+        <a key={key} href={match[2]} target="_blank" rel="noreferrer noopener">
+          {label}
+        </a>,
+      );
+    } else
+      out.push(
+        <a key={key} href={token} target="_blank" rel="noreferrer noopener">
+          {token}
+        </a>,
+      );
+    last = start + token.length;
+  }
+  if (last < text.length) out.push(text.slice(last));
+  return out;
+}
+
+function withBreaks(lines: string[], keyBase: string): ReactNode[] {
+  return lines.flatMap((line, index) => [
+    ...(index ? [<br key={`${keyBase}-br-${index}`} />] : []),
+    <Fragment key={`${keyBase}-l-${index}`}>{inline(line, `${keyBase}-${index}`)}</Fragment>,
+  ]);
+}
+
+function blocks(text: string, keyBase: string): ReactNode[] {
+  const out: ReactNode[] = [];
+  const lines = text.split("\n");
+  let paragraph: string[] = [];
+  let list: { ordered: boolean; items: string[] } | null = null;
+  const flushParagraph = () => {
+    if (paragraph.length) out.push(<p key={`${keyBase}-p-${out.length}`}>{withBreaks(paragraph, `${keyBase}-p-${out.length}`)}</p>);
+    paragraph = [];
+  };
+  const flushList = () => {
+    if (!list) return;
+    const items = list.items.map((item, index) => <li key={index}>{inline(item, `${keyBase}-li-${out.length}-${index}`)}</li>);
+    out.push(list.ordered ? <ol key={`${keyBase}-ol-${out.length}`}>{items}</ol> : <ul key={`${keyBase}-ul-${out.length}`}>{items}</ul>);
+    list = null;
+  };
+  for (const raw of lines) {
+    const line = raw.replace(/\s+$/, "");
+    const bullet = /^\s*[-*•]\s+(.*)$/.exec(line);
+    const numbered = /^\s*\d+[.)]\s+(.*)$/.exec(line);
+    const heading = /^\s*#{1,6}\s+(.*)$/.exec(line);
+    if (!line.trim()) {
+      flushParagraph();
+      flushList();
+    } else if (heading) {
+      flushParagraph();
+      flushList();
+      out.push(<h3 key={`${keyBase}-h-${out.length}`}>{inline(heading[1], `${keyBase}-h-${out.length}`)}</h3>);
+    } else if (bullet || numbered) {
+      flushParagraph();
+      const ordered = Boolean(numbered);
+      if (list && list.ordered !== ordered) flushList();
+      list ??= { ordered, items: [] };
+      list.items.push((bullet ?? numbered)![1]);
+    } else {
+      flushList();
+      paragraph.push(line);
+    }
+  }
+  flushParagraph();
+  flushList();
+  return out;
+}
+
+export function RichText({ text }: { text: string }) {
+  const parts: ReactNode[] = [];
+  const fence = /```([\w+-]*)[^\n]*\n([\s\S]*?)(?:```|$)/g;
+  let last = 0;
+  let index = 0;
+  for (const match of text.matchAll(fence)) {
+    const start = match.index ?? 0;
+    if (start > last) parts.push(...blocks(text.slice(last, start), `b${index}`));
+    parts.push(<CodeBlock key={`code-${index}`} lang={match[1]} code={match[2].replace(/\n$/, "")} />);
+    last = start + match[0].length;
+    index++;
+  }
+  if (last < text.length) parts.push(...blocks(text.slice(last), `b${index}`));
+  return <div className="rt-rich">{parts}</div>;
+}

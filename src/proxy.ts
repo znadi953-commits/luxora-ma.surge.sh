@@ -7,6 +7,11 @@ import { DEVICE_COOKIE, DEVICE_COOKIE_OPTIONS, resolveDeviceId } from "./generat
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
+  /* The AI Router's OpenAI-compatible endpoint is called by other apps, not
+     browsers: it checks its own API keys (created in /router) instead of the
+     password cookie. */
+  if (pathname === "/api/v1" || pathname.startsWith("/api/v1/")) return NextResponse.next();
+
   /* Password gate (only when APP_PASSWORD is set). Pages send the visitor to
      the sign-in page; actions and API calls just answer 401. */
   if (!GATE_OPEN_PATHS.has(pathname) && !(await gateAccepts(request.cookies.get(GATE_COOKIE)?.value))) {

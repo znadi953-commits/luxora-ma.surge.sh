@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { VIEWS, VIEW_LABELS, type GalleryView } from "./data";
@@ -137,6 +138,16 @@ export function Topbar({
           <span className="ohf-key-text">{keyConfigured ? "Your key" : "Add key"}</span>
           <span className="ohf-lamp" />
         </button>
+      </div>
+
+      {/* The AI Router: chat with free models and manage provider keys. */}
+      <div className="ohf-bar ohf-enter-1">
+        <Link href="/chat" className="ohf-key ohf-navlink" aria-label="AI chat and router" title="AI chat (free models) and router">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z" />
+          </svg>
+          <span className="ohf-key-text">Chat</span>
+        </Link>
       </div>
     </div>
   );
