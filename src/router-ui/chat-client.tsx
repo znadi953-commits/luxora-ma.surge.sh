@@ -35,7 +35,7 @@ import { CitationContext, replaceFence, RichText, type BlockRenderer } from "./r
    images, videos), search, export / import and share links. Everything is
    kept in this browser. */
 
-type Mode = "auto" | "site" | "image" | "video";
+type Mode = "auto" | "site" | "image" | "video" | "film";
 type Catalog = {
   auto: { provider: string; model: string; cooling: { seconds: number; reason: string } | null }[];
   providers: CatalogProvider[];
@@ -55,11 +55,12 @@ const MODES: { id: Mode; label: string; placeholder: string }[] = [
   { id: "site", label: "🌐 Site / App", placeholder: "Describe the site or app you want… or attach a screenshot and say “make one like this”" },
   { id: "image", label: "🖼️ Image", placeholder: "Describe the image… (e.g. a camel in the Sahara at sunset, cinematic)" },
   { id: "video", label: "🎬 Video", placeholder: "Describe the video… (e.g. waves in Essaouira, slow motion)" },
+  { id: "film", label: "🎞️ Film", placeholder: "Describe a short film drawn in code (topic, 9:16 or 16:9, 15–45 s)… or pick one of 157 styles on the Films page" },
 ];
 
 const SUGGESTIONS: { text: string; mode: Mode; web?: boolean }[] = [
   { text: "🌐 Build a website for a Moroccan restaurant in Casablanca: menu, photos and table booking", mode: "site" },
-  { text: "📱 Make a beautiful to-do list app that saves my tasks", mode: "site" },
+  { text: "🎞️ Film: 15 seconds, vertical — Chefchaouen, the blue city, painted in watercolor", mode: "film" },
   { text: "🖼️ Image: camels in the Merzouga desert at sunset, cinematic style", mode: "image" },
   { text: "🎬 Video: ocean waves in Essaouira, slow motion, golden hour", mode: "video" },
   { text: "📊 Draw a diagram of the steps to open a snack bar in Casablanca", mode: "auto" },
@@ -599,6 +600,17 @@ export function ChatClient() {
           setCurrentId(null);
           setInput(data.text);
           if (data.mode && MODES.some((item) => item.id === data.mode)) setMode(data.mode as Mode);
+          /* documents handed over with the message (a film style prompt…) become file chips */
+          const handed = (Array.isArray(data.files) ? data.files : [])
+            .filter((file) => file && typeof file.name === "string" && typeof file.text === "string" && file.text.trim())
+            .slice(0, MAX_FILES)
+            .map(
+              (file): Prepared => ({
+                meta: { id: uid(), kind: "file", name: file.name.slice(0, 120), type: "text/plain", size: new Blob([file.text]).size, chars: file.text.length },
+                data: file.text,
+              }),
+            );
+          if (handed.length) setFiles(handed);
           prefill.current = data;
         }
       }

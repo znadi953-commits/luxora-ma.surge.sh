@@ -21,6 +21,7 @@ export type NavPage =
   | "voice"
   | "montage"
   | "motion"
+  | "films"
   | "insta"
   | "leads"
   | "flow"
@@ -45,6 +46,7 @@ export const GROUPS: { id: string; label: string; items: Item[] }[] = [
       { id: "studio", href: "/studio", label: "Image & Video", desc: "Text to image, image to video", icon: "image" },
       { id: "voice", href: "/voice", label: "Voice", desc: "Voice-overs, transcription, cloning", icon: "voice" },
       { id: "montage", href: "/montage", label: "Video editor", desc: "Join clips, add voice and subtitles", icon: "montage" },
+      { id: "films", href: "/films", label: "Films", desc: "157 film styles, drawn in code", icon: "film" },
       { id: "motion", href: "/motion", label: "Motion", desc: "Animated text and code videos", icon: "motion" },
     ],
   },

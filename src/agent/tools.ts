@@ -5,6 +5,7 @@ import { generateLtx2VideoNow, soundAspect } from "@/generation/free/hf-sound";
 import { generateWanVideoNow } from "@/generation/free/hf-wan";
 import { generateFreeImageNow } from "@/generation/free/pollinations";
 import { storeFreeMedia } from "@/generation/free/results";
+import { FILM_FORMATS, filmBrief, libraryStyleText, type FilmFormat, type LibraryStyle } from "@/films/films";
 import { cleanVoice, instaSystemPrompt } from "@/insta/prompt";
 import { getSkill } from "@/insta/skills";
 import { siteContacts } from "@/leads/enrich";
@@ -29,6 +30,8 @@ export type Artifact =
 
 export type ToolContext = {
   signal?: AbortSignal;
+  /** the site's own address, to read its public files (the film styles) */
+  origin: string;
   /** the pictures the user attached to the latest message (data: URLs) */
   images: string[];
   /** seconds left before the function's time runs out */
@@ -56,6 +59,15 @@ const VIDEO_RATIOS = ["16:9", "9:16", "1:1"];
 function newName(kind: "v" | "h"): string {
   return `free_${kind}_${crypto.randomUUID()}`;
 }
+
+/* The film styles the agent can choose from (public/films/library.json, grouped like the Films page). */
+const FILM_STYLE_IDS =
+  "painting: watercolor, ink-wash, impasto, crayon-book, one-line, whiteboard, urban-sketch · East Asian: ukiyoe, papercut-red, shadow-puppet, paper-lantern · " +
+  "print: risograph, woodcut, engraving, silkscreen-poster, halftone-dossier · graphic: swiss-motion, spy-titles, art-deco, blueprint, stained-glass, pictogram-motion, ascii-crt · " +
+  "keynote & data: dataviz, iso-infographic, dark-keynote, living-screencast, hologram-hud · cartoon: rubber-hose, cel-anime-80s, scifi-toon, midcentury-toon · " +
+  "games: pixel-rpg, hd-2d, microgame, game-show · cinema: silent-film, backrooms · 3D & materials: brick-toy, paper-popup, tilt-shift, lowpoly-island, glass-product · " +
+  "evidence: satellite-briefing, briefing-board, lidar-survey, white-model, data-physical, teardown, microscope, archive-lighttable · " +
+  "news & documentary: caption-news, newsreel, countdown, city-symphony, visual-investigation, kino-montage, telestrator, news-package";
 
 export const TOOLS: Tool[] = [
   {
@@ -164,6 +176,53 @@ export const TOOLS: Tool[] = [
         forModel: `Website "${title}" built (${Math.round(html.length / 1024)} KB) and shown to the user with a live preview and a Publish button. Do not paste its code.`,
         summary: title,
         artifact: { kind: "site", html, brief },
+      };
+    },
+  },
+  {
+    name: "make_film",
+    label: "Making a film",
+    signature: '{"topic": "what the film tells: names, numbers, slogan, language", "style": "watercolor", "shape": "9:16", "seconds": 30}',
+    description: `A short film drawn entirely in code (no camera, no video model) in one of 59 film styles, shown with a live preview and a 🎥 Record button that saves it as an MP4 — for reels, ads, explainers and stories. shape: 9:16 (reels), 16:9 or 1:1; seconds: 15, 30 or 45. style: the id that fits the topic — ${FILM_STYLE_IDS}.`,
+    cost: () => [{ feature: "site" }],
+    needs: 120,
+    run: async (args, context) => {
+      const topic = str(args.topic, 1500);
+      if (!topic) return { ok: false, forModel: "Error: say what the film is about.", summary: "No topic" };
+      const slug = str(args.style, 40).toLowerCase();
+      const shape: FilmFormat = FILM_FORMATS.some((item) => item.id === args.shape) ? (args.shape as FilmFormat) : "9:16";
+      const seconds = [15, 30, 45].includes(Number(args.seconds)) ? Number(args.seconds) : 30;
+      let style: LibraryStyle | undefined;
+      let styleText = "";
+      try {
+        const library = (await (await fetch(`${context.origin}/films/library.json`, { signal: context.signal })).json()) as LibraryStyle[];
+        style = library.find((item) => item.slug === slug) ?? library.find((item) => item.slug === "watercolor");
+        if (style) {
+          const response = await fetch(`${context.origin}/films/styles/${style.slug}.txt`, { signal: context.signal });
+          if (response.ok) styleText = libraryStyleText(style, await response.text());
+        }
+      } catch {
+        style = undefined;
+      }
+      if (!style || !styleText) return { ok: false, forModel: "The film styles could not be loaded. Try again.", summary: "Styles unavailable" };
+      const attachment = filmBrief(style.name, shape, seconds, `Lemo-Opuscar style library, No. ${style.num}`, "the language of the topic") + styleText;
+      const messages: ChatMessage[] = [
+        { role: "system", content: chatSystemPrompt("film", null) },
+        {
+          role: "user",
+          content: `🎬 Make a ${seconds}-second film (${shape}) in the “${style.name}” film style about:\n${topic}\n\n[Attached file: ${style.slug}-film-style.txt]\n<<<\n${attachment}\n>>>`,
+        },
+      ];
+      const answer = await routeChatComplete("auto", messages, { signal: context.signal });
+      const match = /```html[^\n]*\n([\s\S]*?)(?:```|$)/i.exec(answer.content);
+      const html = match?.[1]?.trim() ?? "";
+      if (!/<canvas/i.test(html)) return { ok: false, forModel: "The film maker did not return a film. Try again with a clearer topic.", summary: "No film" };
+      const title = /<title>([^<]{1,120})<\/title>/i.exec(html)?.[1]?.trim() ?? "Film";
+      return {
+        ok: true,
+        forModel: `Film "${title}" (${style.name}, ${shape}, ${seconds} s) made and shown to the user with a live preview, a 🎥 Record button for the MP4 and a Publish button. Do not paste its code. More styles with demo films: /films.`,
+        summary: `${title} · ${style.name}`,
+        artifact: { kind: "site", html, brief: topic },
       };
     },
   },

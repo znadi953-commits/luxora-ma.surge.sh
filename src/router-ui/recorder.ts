@@ -3,7 +3,8 @@
    ratio forced to 1, and a small script records its biggest <canvas> with MediaRecorder
    (MP4 where the browser can — Chrome, Edge, Safari —, WebM otherwise) and posts the file
    back to the chat. Only the canvas is recorded: pages made for video draw everything on
-   one canvas (see the "video page" rules in src/router/creator.ts). */
+   one canvas (see the "video page" rules in src/router/creator.ts). When recording starts the
+   page gets a "zin-rec" event, so films that listen to it restart at t = 0 (src/films/films.ts). */
 
 export type RecordFormat = "9:16" | "16:9" | "1:1";
 
@@ -13,7 +14,19 @@ export const RECORD_FORMATS: { id: RecordFormat; label: string }[] = [
   { id: "1:1", label: "1:1" },
 ];
 
-export const RECORD_SECONDS = [5, 10, 15, 30] as const;
+export const RECORD_SECONDS = [5, 10, 15, 20, 30, 45, 60] as const;
+
+/** The shape and length a page asks to be recorded at: <meta name="zin-video" content="9:16;30">
+    (the Films page asks the model for it), so the 🎥 Video row starts on the right settings. */
+export function videoHint(code: string): { format: RecordFormat; seconds: number } | null {
+  const tag = /<meta\s[^>]*name=["']zin-video["'][^>]*>/i.exec(code)?.[0];
+  const content = tag ? /content=["']([^"']+)["']/i.exec(tag)?.[1] : undefined;
+  const match = content ? /^\s*(9:16|16:9|1:1)\s*[;,]\s*(\d{1,3})/.exec(content) : null;
+  if (!match) return null;
+  const wanted = Number(match[2]);
+  const seconds = RECORD_SECONDS.reduce((best, value) => (Math.abs(value - wanted) < Math.abs(best - wanted) ? value : best), RECORD_SECONDS[0] as number);
+  return { format: match[1] as RecordFormat, seconds };
+}
 
 /** The video's size in pixels: the short side is 720 (or 1080 in HD). */
 export function recordSize(format: RecordFormat, hd: boolean): { width: number; height: number } {
@@ -75,6 +88,7 @@ rec.onerror=function(e){failed=true;post({phase:"error",reason:"recorder",messag
 var frames=0,counting=true;function count(){if(!counting)return;frames++;requestAnimationFrame(count);}
 rec.onstop=function(){counting=false;if(failed)return;var t=String(rec.mimeType||type||"video/webm").split(";")[0];var blob=new Blob(parts,{type:t});if(!blob.size){post({phase:"error",reason:"empty"});return;}post({phase:"done",blob:blob,mime:t,width:f.c.width,height:f.c.height,seconds:S,fps:Math.round(frames/S)});};
 try{rec.start(1000);}catch(e){post({phase:"error",reason:"recorder",message:String(e&&e.message||e)});return;}
+try{window.dispatchEvent(new Event("zin-rec"));}catch(e){}
 requestAnimationFrame(count);
 post({phase:"started",width:f.c.width,height:f.c.height,share:f.share,overlay:overlay(f.c)});
 setTimeout(function(){try{if(rec.state!=="inactive")rec.stop();}catch(e){}stream.getTracks().forEach(function(k){k.stop();});},S*1000);

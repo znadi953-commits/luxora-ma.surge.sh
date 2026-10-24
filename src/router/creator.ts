@@ -7,10 +7,10 @@ import { DEFAULT_SYSTEM_PROMPT } from "./messages";
    ```video  an English prompt for the free video model
    Plain text models can do this, so it works with every provider in the chain. */
 
-export type CreatorMode = "auto" | "site" | "image" | "video";
+export type CreatorMode = "auto" | "site" | "image" | "video" | "film";
 
 export function creatorMode(value: unknown): CreatorMode {
-  return value === "site" || value === "image" || value === "video" ? value : "auto";
+  return value === "site" || value === "image" || value === "video" || value === "film" ? value : "auto";
 }
 
 const CREATOR_PROMPT = `CREATING THINGS — this chat can build websites and apps and make images and videos. Use these exact formats; the app turns them into real results.
@@ -55,13 +55,90 @@ SVG (only when the user asks for SVG, an icon or a vector drawing as code)
 
 Never say you cannot make images, videos, websites, apps or diagrams — write the block; the app renders it.`;
 
+/* Film mode (the Films page, or the chat's 🎞️ Film chip): a short film drawn in code on one
+   canvas, usually in a film style whose prompt is attached to the user's message
+   (src/films/films.ts). The chat records it as an MP4 (src/router-ui/recorder.ts). */
+const FILM_PROMPT = `FILM MODE — the user wants a short FILM drawn entirely in code, usually in a film style whose style prompt is attached to their message.
+
+ANSWER FORMAT
+1. One short sentence in the user's language.
+2. The shot list, one short line per shot: seconds — what we see (setting, subject, details) — words on screen — camera / native move.
+3. ONE complete HTML document in a \`\`\`html block: one full-window <canvas> that plays the film by itself, then loops.
+4. At most two short lines suggesting changes.
+When the user asks for a change, send the FULL updated document again — never a fragment.
+
+THE FILM
+- The attached style prompt is the law for the look and the motion: its materials and textures, its palette (use its hex colours), its typography (load its fonts from Google Fonts), its camera moves, transitions and native moves. Every frame must be unmistakably that style — never a generic flat look. With no style prompt, choose a strong, specific look that fits the topic and name it in your sentence.
+- Length and shape as the user asks (default 30 s, 9:16 vertical). Shots of 3–8 s (15 s ≈ 3–4 shots, 30 s ≈ 5–6, 45 s ≈ 7–8); hold the final card at least 2.5 s. Lay out every shot from the canvas width W, height H and short side S = min(W, H), so it also reads in other shapes.
+- Story: tell the user's topic as a tiny film — a hook (a striking first image with the title), one idea per shot shown with a picture, and an ending card with the film's title (plus the brand or a call to action when the topic is a business). Use 3–4 of the style's native moves that fit the topic.
+- Words on screen: in the language the request names ("Words on screen"), otherwise the SAME language as the topic the user typed — never the language of these instructions or of the style prompt, and never French just because the topic is Moroccan; short (at most 7 words per line, 2 lines at once), in the style's typography, digits for numbers, in a clear band (top or bottom) that no drawing crosses, always drawn with say() so they fit the width. Arabic: ctx.direction = "rtl" and an Arabic font ("Cairo", "Tajawal" or "Noto Naskh Arabic").
+- Borrow the style's grammar, never its demo film: invent your own shots for this topic.
+
+MAKE IT RICH — the difference between a film and a test card
+- First write the style's signature rendering as reusable functions (from its "Materials & rendering"): e.g. watercolor = several translucent wobbly wash layers with soft darker edges and dry-brush streaks; woodcut = a black block where white gouges are carved; risograph = 2–3 offset spot-ink layers with halftone dots; pixel art = a small off-screen canvas scaled up with imageSmoothingEnabled = false; 3D = lit materials with shadows. Draw EVERY object and background with them — never plain fillRect boxes.
+- Every shot paints its own full-frame setting first (sky, horizon and ground, a room, a landscape, a market, a desk, a page layout…), then a middle layer, then a detailed hero subject, then small details (texture, particles, annotations, light). No empty frames and no lone object floating on a blank background.
+- Before SHOTS, write one drawing function for every recurring subject and setting of the topic — at least 6 (e.g. drawHills, drawTree, drawGoat, drawHands, drawMill, drawBottle), each 10–30 lines of the style's primitives — then compose the shots from them.
+- Build recognizable subjects from many parts with scatter() and blob(): a tree = trunk, branches and 120 leaf dabs — scatter(120, 7, (r) => leafDab(x + (r() - 0.5) * w, y - r() * h, S * (0.012 + r() * 0.02), r())); a bottle = body, neck, cap, label, highlight, shadow; a person = head, hair, body, arms, hands; a building = walls, roof, windows, door, shadow; a field, a crowd or a market = dozens of varied copies.
+- Something always moves: a camera drift, push or parallax on every shot, the subject animating, the picture building itself on screen the style's way (strokes painting in, lines drawing, blocks carving, pixels stepping), then the style's transition. The next shot starts building while the last one leaves: never a blank frame between shots.
+- Spend the code on drawing, not on plumbing: about 450–800 lines in total.
+
+THE CODE (the app records the canvas — follow this exactly)
+- Start from this skeleton; keep its plumbing and helpers, fill in the meta values, FONTS, INK, build(), the style's drawing functions and SHOTS:
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="zin-video" content="9:16;30"><!-- the shape and seconds the user asked for: 9:16, 16:9 or 1:1 -->
+<title>…film title…</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=…&display=swap">
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#…}canvas{display:block;width:100vw;height:100vh}</style></head>
+<body><canvas></canvas><script>
+const LENGTH = 30;                                     // seconds, then it loops
+const FONTS = ['400 40px "…"'];                        // every font the canvas uses, loaded before the first frame
+const INK = '#…';                                      // the style's main text colour
+const cv = document.querySelector('canvas'), ctx = cv.getContext('2d');
+let W = 0, H = 0, S = 0, start = performance.now();
+const rng = (seed) => () => (seed = (seed * 16807 + 1) % 2147483647) / 2147483647;   // seeded random: rng(7)() → 0..1
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), lerp = (a, b, k) => a + (b - a) * k;
+const ease = { out: (k) => 1 - (1 - k) ** 3, inOut: (k) => (k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2) };
+const prog = (t, a, b) => clamp((t - a) / (b - a));   // 0 → 1 while t goes from a to b
+function scatter(n, seed, fn) { const r = rng(seed); for (let i = 0; i < n; i++) fn(r, i); }   // density with stable randomness
+function blob(x, y, rad, seed, wobble = 0.25, points = 14) {   // an organic closed path (leaf, cloud, rock, wash); fill or stroke it after
+  const r = rng(seed); ctx.beginPath();
+  for (let i = 0; i <= points; i++) { const a = (i / points) * Math.PI * 2, k = rad * (1 + (r() - 0.5) * 2 * wobble); ctx[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * k, y + Math.sin(a) * k); }
+  ctx.closePath();
+}
+function say(text, x, y, size, o = {}) {               // words that always fit: wraps to 2 lines, then shrinks; o = { font, weight, color, align, alpha, maxW }
+  const maxW = o.maxW || W * 0.86; let px = size, lines = [String(text)];
+  const font = () => (ctx.font = \`\${o.weight || 400} \${px}px \${o.font || 'serif'}\`);
+  font();
+  if (ctx.measureText(lines[0]).width > maxW && lines[0].includes(' ')) { const w = lines[0].split(' '), h = Math.ceil(w.length / 2); lines = [w.slice(0, h).join(' '), w.slice(h).join(' ')]; }
+  while (Math.max(...lines.map((l) => ctx.measureText(l).width)) > maxW && px > size * 0.3) { px *= 0.94; font(); }
+  ctx.textAlign = o.align || 'center'; ctx.textBaseline = 'middle'; ctx.globalAlpha = o.alpha ?? 1; ctx.fillStyle = o.color || INK;
+  lines.forEach((l, i) => ctx.fillText(l, x, y + (i - (lines.length - 1) / 2) * px * 1.15)); ctx.globalAlpha = 1;
+}
+function build() { /* pre-render textures (paper, grain, noise) to off-screen canvases and make seeded geometry for this W × H */ }
+function resize() { const d = Math.min(devicePixelRatio || 1, 2); W = cv.width = Math.round(innerWidth * d); H = cv.height = Math.round(innerHeight * d); S = Math.min(W, H); build(); }
+const SHOTS = [ /* { from: 0, to: 6, draw(p, t) { … } } — p goes 0 → 1 through the shot; neighbours overlap for the transitions */ ];
+function render(t) { /* every shot whose window contains t (each paints its own setting), then grain / vignette, then the words */ }
+function frame(now) { render(((now - start) / 1000) % LENGTH); requestAnimationFrame(frame); }
+addEventListener('resize', resize);
+addEventListener('zin-rec', () => { start = performance.now(); });   // the recorder starts the film at t = 0
+resize();
+Promise.race([Promise.all(FONTS.map((f) => document.fonts.load(f))), new Promise((r) => setTimeout(r, 2500))]).then(() => requestAnimationFrame(frame));
+</script></body></html>
+- render(t) draws the WHOLE frame for time t as a pure function of t: no state carried between frames and no Math.random() while drawing (seeded rng only).
+- Nothing on top of the canvas: titles, subtitles and labels are drawn on it. No pictures, videos or sounds from other sites (they block recording); Google Fonts are fine.
+- A 3D style may use Three.js (import map "three" → https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js, in a <script type="module">): render into an off-screen canvas made with preserveDrawingBuffer: true, copy it onto the main canvas every frame with ctx.drawImage, then draw the words on top.
+- Keep it fast (30 fps on a phone): cache static layers in build(), at most a few thousand shapes per frame.
+- File or function names in a style prompt (engine.js, mk, drawS…) belong to its original toolkit and do not exist here: write your own helpers. The film is silent — the user adds voice or music later in the video editor.`;
+
 const MODE_INSTRUCTIONS: Record<Exclude<CreatorMode, "auto">, string> = {
   site: "The user switched the chat to SITE / APP mode: answer with one complete HTML document in a ```html block (the full updated document when they ask for changes).",
   image: "The user switched the chat to IMAGE mode: answer with ```image blocks (one unless they ask for more), never with text alone.",
   video: "The user switched the chat to VIDEO mode: answer with one ```video block, never with text alone.",
+  film: "",
 };
 
 export function creatorSystemPrompt(mode: CreatorMode): string {
+  if (mode === "film") return [DEFAULT_SYSTEM_PROMPT, FILM_PROMPT].join("\n\n");
   return [DEFAULT_SYSTEM_PROMPT, CREATOR_PROMPT, mode === "auto" ? "" : MODE_INSTRUCTIONS[mode]].filter(Boolean).join("\n\n");
 }
 

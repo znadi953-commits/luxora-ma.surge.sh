@@ -23,6 +23,9 @@ const CREATE: Tile[] = [
   { href: "/motion", icon: "motion", title: "Motion", text: "Animated text and code videos for reels.", cost: "Free" },
 ];
 
+/* stills shown on the Film styles banner */
+const FILM_PREVIEWS = ["ukiyoe", "cel-anime-80s", "watercolor", "woodcut", "glass-product", "swiss-motion"];
+
 const GROW: Tile[] = [
   { href: "/insta", icon: "insta", title: "Instagram", text: "Reels, captions, carousels, stories and a 30-day plan.", cost: "10 / answer" },
   { href: "/leads", icon: "leads", title: "Leads", text: "Businesses from Google Maps with phones and e-mails.", cost: "50 / search" },
@@ -169,6 +172,24 @@ export function HomeDashboard({ name }: { name: string }) {
       </div>
 
       <div className="zn-group-title">Create</div>
+      <Link href="/films" className="zn-films-banner">
+        <span className="zn-films-text">
+          <span className="zn-row" style={{ gap: 8 }}>
+            <span className="zn-badge zn-badge-accent">New</span>
+            <span className="zn-badge">150 / film</span>
+          </span>
+          <strong>Film styles</strong>
+          <small>157 looks — watercolor, ukiyo-e, 80s anime, woodcut, Swiss design, 3D… Write a topic and get a short film drawn in code, ready to record as an MP4.</small>
+          <span className="zn-films-cta">
+            Explore film styles <Icons.arrow />
+          </span>
+        </span>
+        <span className="zn-films-strip" aria-hidden>
+          {FILM_PREVIEWS.map((slug) => (
+            <img key={slug} src={`/films/frames/${slug}.webp`} alt="" loading="lazy" decoding="async" />
+          ))}
+        </span>
+      </Link>
       <div className="zn-grid-3">
         {CREATE.map((tile) => (
           <TileCard key={tile.title} tile={tile} />

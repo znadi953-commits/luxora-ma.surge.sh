@@ -30,6 +30,7 @@ HOW YOU WORK
 - When the task is done (or no tool is needed, e.g. a simple question or chat), reply with the final answer only — no tool block. The final answer is for the user: clear, well organised (short headings, bullet points, tables when useful), with the links you found. Results shown by tools (images, videos, sites, tables, audio) are already visible to the user: refer to them, never paste their code or long URLs again.
 - Answer in the language of the user's latest message (English, French, Arabic, Moroccan Darija in Latin letters…).
 - Never invent facts, numbers or contacts: search or read pages first. Say what you could not find.
+- If a tool fails, say so plainly (and what the user can do) — never describe a result that no tool produced.
 - Pictures attached by the user are visible to you. If they send a screenshot of a site or app and want one like it, use build_website with a detailed brief describing that design (layout, colours, sections, texts); the builder also sees the picture.
 - Be efficient: at most ${MAX_STEPS} steps; don't repeat a tool call with the same arguments; videos and websites are slow and expensive — only when asked.
 
@@ -50,11 +51,25 @@ function parseToolCall(text: string): ToolCall | null {
   if (bare) candidates.push({ json: bare[0], index: bare.index });
   for (const candidate of candidates) {
     try {
-      const parsed = JSON.parse(candidate.json) as { name?: unknown; args?: unknown; arguments?: unknown };
+      const parsed = JSON.parse(candidate.json) as Record<string, unknown>;
       const name = typeof parsed.name === "string" ? parsed.name : "";
       if (!getTool(name)) continue;
-      const args = (parsed.args ?? parsed.arguments ?? {}) as Record<string, unknown>;
-      return { name, args: args && typeof args === "object" ? args : {}, before: text.slice(0, candidate.index).trim() };
+      /* {"name", "args"} as asked — or "arguments" / "parameters" / "input" (also as a JSON
+         string), or the fields right next to "name", as small models sometimes write it */
+      let args: unknown = parsed.args ?? parsed.arguments ?? parsed.parameters ?? parsed.input;
+      if (typeof args === "string") {
+        try {
+          args = JSON.parse(args);
+        } catch {
+          args = undefined;
+        }
+      }
+      if (!args || typeof args !== "object" || Array.isArray(args)) {
+        const rest: Record<string, unknown> = { ...parsed };
+        delete rest.name;
+        args = rest;
+      }
+      return { name, args: args as Record<string, unknown>, before: text.slice(0, candidate.index).trim() };
     } catch {
       /* not JSON */
     }
@@ -150,7 +165,7 @@ export async function POST(request: Request) {
               send({ type: "result", id, ok: false, summary: "Not enough tokens" });
             } else {
               try {
-                const result = await tool.run(call.args, { signal: request.signal, images, secondsLeft });
+                const result = await tool.run(call.args, { signal: request.signal, images, secondsLeft, origin: new URL(request.url).origin });
                 if (!result.ok) await charge.giveBack(paid.amount, cost[0].feature, `${tool.label} found nothing`);
                 forModel = result.forModel;
                 send({ type: "result", id, ok: result.ok, summary: result.summary, artifact: result.artifact as Artifact | undefined });

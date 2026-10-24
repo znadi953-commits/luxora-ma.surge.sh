@@ -13,7 +13,7 @@ const FEATURES: { icon: IconName; title: string; text: string }[] = [
   { icon: "site", title: "Websites & apps", text: "Professional, phone-ready sites and small apps from one message. Preview live, edit by chatting, publish with a link." },
   { icon: "image", title: "Image & video studio", text: "Text to image, HD images, image to video and clips with sound — all in one gallery." },
   { icon: "voice", title: "Voice studio", text: "Natural voice-overs in many languages, transcription of long audio, and voice cloning." },
-  { icon: "montage", title: "Video editor & motion", text: "Join clips, add voice, music and subtitles, or make animated text videos for reels." },
+  { icon: "film", title: "Films, editor & motion", text: "Short films drawn in code in 157 styles — watercolor, anime, woodcut, 3D — plus a video editor for clips, voice, music and subtitles." },
   { icon: "insta", title: "Instagram growth kit", text: "Reel scripts, captions, carousels, stories, replies and a 30-day plan that sound like you." },
   { icon: "leads", title: "Leads finder", text: "Businesses from Google Maps with phones, websites, e-mails and socials — export or pitch them a site." },
   { icon: "flow", title: "Workflows", text: "Chain AI, web search, documents and images into automations you can run again and again." },

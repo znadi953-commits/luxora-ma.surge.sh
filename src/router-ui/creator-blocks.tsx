@@ -6,7 +6,8 @@ import { createPortal } from "react-dom";
 import { sendClipToMontage } from "@/montage/inbox";
 import { withStorageShim } from "@/router/storage-shim";
 
-import { MAKE_RECORDABLE, RECORD_FORMATS, RECORD_SECONDS, looksRecordable, recordErrorText, recordSize, withRecorder, type RecordFormat, type RecordMessage } from "./recorder";
+import { repairFilm } from "./film-runtime";
+import { MAKE_RECORDABLE, RECORD_FORMATS, RECORD_SECONDS, looksRecordable, recordErrorText, recordSize, videoHint, withRecorder, type RecordFormat, type RecordMessage } from "./recorder";
 import { phoneFixRequest, stockPhotos, swapPhotos, withPhoneChecker, type PhoneIssue } from "./site-tools";
 
 /* What the chat makes, rendered in place of the model's fenced blocks:
@@ -396,7 +397,7 @@ function PhoneCheck({ doc, onResult }: { doc: string; onResult: (issues: PhoneIs
 type PhotoJob = { done: number; total: number; failed: number };
 
 export function SiteBlock({
-  code,
+  code: rawCode,
   closed,
   pending,
   published,
@@ -414,6 +415,8 @@ export function SiteBlock({
   /** replaces this page's code in the message (after the photo swap) */
   onCode?: (code: string) => void;
 }) {
+  /* a film that calls a skeleton helper it forgot to define still plays (film-runtime.ts) */
+  const code = useMemo(() => repairFilm(rawCode), [rawCode]);
   const [view, setView] = useState<"preview" | "code">("preview");
   const [device, setDevice] = useState<"desktop" | "phone">("desktop");
   const [full, setFull] = useState(false);
@@ -434,6 +437,14 @@ export function SiteBlock({
   const [recFormat, setRecFormat] = useState<RecordFormat>("9:16");
   const [recSeconds, setRecSeconds] = useState<number>(10);
   const [recHd, setRecHd] = useState(false);
+  /* a film made on the Films page says its shape and length (<meta name="zin-video">) */
+  useEffect(() => {
+    if (!done) return;
+    const hint = videoHint(code);
+    if (!hint) return;
+    setRecFormat(hint.format);
+    setRecSeconds(hint.seconds);
+  }, [done, code]);
   const [rec, setRec] = useState<Recording | null>(null);
   const [, setTick] = useState(0);
   const recording = rec?.phase === "loading" || rec?.phase === "recording";

@@ -10,7 +10,7 @@ import { gatherWeb, linksIn } from "@/router/web";
    the router's own — route, fallback, reasoning, delta, done, error, notice —
    plus status (what is happening before the answer) and sources (the web
    pages the answer may cite), one JSON object per SSE frame.
-   "mode" (auto / site / image / video) steers the creative answers,
+   "mode" (auto / site / image / video / film) steers the creative answers,
    "assistant" carries a custom assistant's instructions, "web" turns on the
    news + Wikipedia search, and user turns may carry pictures. */
 
@@ -43,11 +43,14 @@ export async function POST(request: Request) {
   const links = linksIn(lastUser);
   const mode = creatorMode(body.mode);
 
-  /* Price: a message (or a website in Site mode) + web search + pictures. */
-  const parts: { feature: Feature }[] = [{ feature: mode === "site" ? "site" : "chat" }];
+  /* Price: a message (or a website in Site mode, a film in Film mode — both priced as a site)
+     + web search + pictures. */
+  const builds = mode === "site" || mode === "film";
+  const parts: { feature: Feature }[] = [{ feature: builds ? "site" : "chat" }];
   if (search) parts.push({ feature: "chat_web" });
   if (lastTurn?.images?.length) parts.push({ feature: "chat_picture" });
-  const charge = await chargeRequest(request, parts, mode === "site" ? `Website: ${lastUser.slice(0, 80)}` : `Chat: ${lastUser.slice(0, 80)}`);
+  const title = lastUser.replace(/\[Attached file:[\s\S]*$/, "").trim().slice(0, 80);
+  const charge = await chargeRequest(request, parts, mode === "film" ? `Film: ${title}` : mode === "site" ? `Website: ${title}` : `Chat: ${title}`);
   if (charge instanceof Response) return charge;
 
   const encoder = new TextEncoder();
@@ -73,8 +76,8 @@ export async function POST(request: Request) {
         if (!answer.trim() && (failed || request.signal.aborted)) {
           await charge.refund("no answer");
           if (charge.balance !== null) send({ type: "tokens", balance: charge.balance + charge.amount });
-        } else if (mode !== "site" && /```html/i.test(answer)) {
-          const balance = await charge.extra("site", 1, `Website: ${lastUser.slice(0, 80)}`);
+        } else if (!builds && /```html/i.test(answer)) {
+          const balance = await charge.extra("site", 1, `Website: ${title}`);
           if (balance !== null) send({ type: "tokens", balance });
         } else if (charge.balance !== null) {
           send({ type: "tokens", balance: charge.balance });

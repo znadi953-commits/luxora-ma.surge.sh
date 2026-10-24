@@ -110,6 +110,9 @@ export function CodeVideos() {
             </a>
             , each credited to its creator. Press <b>✨ Make it</b>: the chat builds it with the free models, then <b>🎥 Record</b> saves it as an MP4 for Reels.
           </p>
+          <a className="cv-films-link" href="/films">
+            🎬 New — <b>Film styles</b>: 157 looks (watercolor, anime, woodcut, 3D…) with demo films. Pick one and write your topic →
+          </a>
         </div>
       </div>
 
