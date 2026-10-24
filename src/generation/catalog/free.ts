@@ -144,3 +144,42 @@ export function freeWanDimensions(aspectRatio: unknown): { width: number; height
   const [width, height] = FREE_WAN_SIZES[aspectRatio as FreeWanAspect] ?? FREE_WAN_SIZES["16:9"];
   return { width, height };
 }
+
+/* Free video WITH SOUND — LTX-2 (2.3 distilled, 2.5 as a backup) and MiniMax H3
+   (4-step FlashGen) on public Hugging Face ZeroGPU Spaces (see
+   src/generation/free/hf-sound.ts). Text to video, or from a first frame (and
+   a last frame for H3); the soundtrack — ambience, effects, music, spoken
+   lines — comes out with the picture. Each clip takes about 1–2 minutes of the
+   free daily GPU time, so these are for the clips that matter. */
+
+const SOUND_ASPECTS = ["16:9", "9:16", "1:1"] as const;
+
+export const FREE_VIDEO_LTX2_ID = "free-video-ltx2";
+
+export const freeVideoLtx2: ModelEntry = {
+  id: FREE_VIDEO_LTX2_ID,
+  surface: "video",
+  label: "Free Video + Sound · LTX-2 (Hugging Face)",
+  roles: { start: 1 },
+  settings: {
+    aspectRatio: { type: "enum", values: SOUND_ASPECTS, default: "9:16" },
+    duration: { type: "range", min: 2, max: 6, default: 4 },
+    enhancePrompt: { type: "boolean", default: true },
+  },
+  free: true,
+};
+
+export const FREE_VIDEO_H3_ID = "free-video-h3";
+
+export const freeVideoH3: ModelEntry = {
+  id: FREE_VIDEO_H3_ID,
+  surface: "video",
+  label: "Free Video + Sound · MiniMax H3 (Hugging Face)",
+  roles: { start: 1, end: 1 },
+  settings: {
+    aspectRatio: { type: "enum", values: SOUND_ASPECTS, default: "9:16" },
+    duration: { type: "range", min: 2, max: 6, default: 4 },
+    enhancePrompt: { type: "boolean", default: true },
+  },
+  free: true,
+};

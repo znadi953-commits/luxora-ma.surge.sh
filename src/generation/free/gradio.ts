@@ -252,7 +252,7 @@ function waitForResult(url: string, label: string, timeoutMs: number): Promise<u
             }
             if (message.msg === "process_completed") {
               if (message.success && Array.isArray(message.output?.data)) finish(null, message.output.data);
-              else finish(new Error(describeGradioFailure(message.output?.error ?? message.title, label)));
+              else finish(new Error(describeGradioFailure(failureText(message.title, message.output?.error), label)));
               return;
             }
             if (message.msg === "unexpected_error") {
@@ -270,14 +270,24 @@ function waitForResult(url: string, label: string, timeoutMs: number): Promise<u
   });
 }
 
+/* Gradio puts the reason in the error and a heading in the title ("ZeroGPU
+   quota exceeded"); either may be missing. */
+function failureText(title: unknown, error: unknown): string | undefined {
+  const parts = [title, error].filter((part): part is string => typeof part === "string" && part.trim() !== "");
+  if (parts.length === 2 && parts[1]!.includes(parts[0]!)) return parts[1];
+  return parts.length ? parts.join(": ") : undefined;
+}
+
 export function describeGradioFailure(raw: unknown, label: string): string {
   const text = typeof raw === "string" && raw.trim() ? raw.trim() : `the ${label} failed`;
-  if (/zerogpu quota/i.test(text)) {
+  if (/zerogpu quota|gpu quota|runs limit/i.test(text)) {
     /* Hugging Face answers "Try again in 0:00:00" when the daily run limit
        (rather than the GPU minutes) is reached: no useful countdown then. */
     const found = /try again in ([0-9:]+)/i.exec(text)?.[1];
     const wait = found && /[1-9]/.test(found) ? found : null;
     const when = wait ? `try again in ${wait}` : "it comes back within 24 hours of the first run of the day";
+    /* free accounts also have a daily number of GPU runs, besides the minutes */
+    const what = /runs limit/i.test(text) ? "GPU runs are used up" : "GPU time is used up";
     /* what still works without the GPU, for this tool */
     const meanwhile = /voice/i.test(label)
       ? " The ready voices in Text → speech still work meanwhile"
@@ -285,8 +295,8 @@ export function describeGradioFailure(raw: unknown, label: string): string {
         ? " Free Image · Pollinations still works meanwhile"
         : "";
     return process.env.HF_TOKEN?.trim()
-      ? `the free daily GPU time is used up — ${when}.${meanwhile}`
-      : `the shared free GPU time is used up — ${when}. Add a free Hugging Face token for more`;
+      ? `today's free ${what} (a free Hugging Face account gets 5 GPU minutes and a few runs a day, shared by every GPU tool here) — ${when}.${meanwhile}`
+      : `the shared free ${what} — ${when}. Add a free Hugging Face token for more`;
   }
   return `${label}: ${text}`;
 }

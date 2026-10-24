@@ -93,7 +93,16 @@ export function MontageClient() {
 
   /* a voice or subtitles sent from the voice tools */
   useEffect(() => {
-    void takeInbox().then(async ({ audio, cues: sent }) => {
+    void takeInbox().then(async ({ audio, cues: sent, clip }) => {
+      if (clip) {
+        const src = URL.createObjectURL(clip.blob);
+        const length = (await mediaLength(src, "video")) || clip.seconds;
+        setClips((current) => [
+          ...current,
+          { id: uid(), kind: "video", name: clip.name, src, file: clip.blob, length, start: 0, end: length, text: "" },
+        ]);
+        toast("The clip from Motion is in the timeline");
+      }
       if (audio) {
         const src = URL.createObjectURL(audio.blob);
         setTrack({ name: audio.name, file: audio.blob, src, length: await mediaLength(src, "audio") });

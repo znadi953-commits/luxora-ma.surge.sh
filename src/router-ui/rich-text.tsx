@@ -92,7 +92,12 @@ function blocks(text: string, keyBase: string): ReactNode[] {
     const bullet = /^\s*[-*•]\s+(.*)$/.exec(line);
     const numbered = /^\s*\d+[.)]\s+(.*)$/.exec(line);
     const heading = /^\s*#{1,6}\s+(.*)$/.exec(line);
-    if (!line.trim()) {
+    const rule = /^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/.test(line);
+    if (rule) {
+      flushParagraph();
+      flushList();
+      out.push(<hr key={`${keyBase}-hr-${out.length}`} />);
+    } else if (!line.trim()) {
       flushParagraph();
       flushList();
     } else if (heading) {

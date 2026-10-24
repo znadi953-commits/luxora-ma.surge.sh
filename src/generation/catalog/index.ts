@@ -1,7 +1,7 @@
 import { dop } from "./dop";
 import { flux2 } from "./flux-2";
 import { flux3 } from "./flux-3";
-import { freeImage, freeImageHd, freeVideo, freeVideoWan } from "./free";
+import { freeImage, freeImageHd, freeVideo, freeVideoH3, freeVideoLtx2, freeVideoWan } from "./free";
 import { grokImagine2 } from "./grok-imagine-2";
 import { grokImagineVideo15 } from "./grok-imagine-video-1.5";
 import { happyHorse1 } from "./happy-horse-1";
@@ -42,6 +42,8 @@ export const MODELS: readonly ModelEntry[] = [
   freeImageHd,
   /* first video model = the one the Video tab opens on */
   freeVideoWan,
+  freeVideoLtx2,
+  freeVideoH3,
   freeVideo,
   soul2,
   soulCinema,

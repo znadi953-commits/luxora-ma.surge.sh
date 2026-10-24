@@ -24,6 +24,13 @@ const INSTRUCTIONS = {
     LANGUAGES +
     "Reply with ONE detailed English prompt of at most 70 words describing the subject, what moves " +
     "and how, the camera movement, the setting, the lighting and the style. " + RULES,
+  /* LTX-2 and MiniMax H3 make the soundtrack together with the picture */
+  sound:
+    "You turn video ideas into prompts for a model that makes a clip of a few seconds together with its own " +
+    "soundtrack. " + LANGUAGES +
+    "Reply with ONE English prompt of at most 90 words: the shot, the subject and what moves, the camera, the " +
+    "setting, the lighting and the style, then what we hear — ambience, sound effects, music. When someone " +
+    "speaks, write their exact short line in double quotes, kept in the language the user wrote it in. " + RULES,
 } as const;
 
 export function geminiConfigured(): boolean {

@@ -79,6 +79,13 @@ async function firstFrame(prompt: string, width: number, height: number): Promis
 }
 
 async function imageFromUrl(source: string): Promise<GradioFileData> {
+  const image = await readSourceImage(source);
+  return uploadGradioFile(SPACE, image.bytes, `start.${image.ext}`, image.type, LABEL);
+}
+
+/** Reads a start/end image given as an https URL or one of this server's
+    /api/free-media/ files, for any of the free GPU Spaces. */
+export async function readSourceImage(source: string): Promise<{ bytes: Buffer; type: string; ext: string }> {
   const local = /^\/api\/free-media\/([A-Za-z0-9_.-]+)$/.exec(source)?.[1];
   let bytes: Buffer;
   let type = "image/jpeg";
@@ -103,5 +110,5 @@ async function imageFromUrl(source: string): Promise<GradioFileData> {
   }
   if (bytes.length > MAX_IMAGE_BYTES) throw new Error("the image to animate is too big (15 MB at most)");
   const ext = type === "image/png" ? "png" : type === "image/webp" ? "webp" : "jpg";
-  return uploadGradioFile(SPACE, bytes, `start.${ext}`, type, LABEL);
+  return { bytes, type, ext };
 }

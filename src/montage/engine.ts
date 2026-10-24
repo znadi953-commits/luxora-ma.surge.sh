@@ -335,3 +335,36 @@ export async function renderSound(project: Project, onProgress: OnProgress): Pro
     await cleanup(ffmpeg, files);
   }
 }
+
+/* ───────── frames → MP4, for the Motion page ───────── */
+
+/** Encodes still frames (JPEG, drawn by the caller) into an H.264 MP4. */
+export async function encodeFrames(
+  frameCount: number,
+  getFrame: (index: number) => Promise<Blob>,
+  fps: number,
+  onProgress: OnProgress,
+): Promise<Blob> {
+  const ffmpeg = await loadEngine((fraction) => onProgress("engine", fraction));
+  const files: string[] = [];
+  const out = "/work/motion.mp4";
+  try {
+    for (let index = 0; index < frameCount; index++) {
+      const blob = await getFrame(index);
+      const name = `/work/m${String(index).padStart(5, "0")}.jpg`;
+      await ffmpeg.writeFile(name, new Uint8Array(await blob.arrayBuffer()));
+      files.push(name);
+      onProgress("files", (index + 1) / frameCount);
+    }
+    await run(
+      ffmpeg,
+      ["-framerate", String(fps), "-i", "/work/m%05d.jpg", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-y", out],
+      (seconds) => onProgress("render", Math.min(1, seconds / (frameCount / fps))),
+    );
+    const data = await ffmpeg.readFile(out);
+    if (typeof data === "string" || data.length < 1000) throw new Error("The video engine made an empty file");
+    return new Blob([data as BlobPart], { type: "video/mp4" });
+  } finally {
+    await cleanup(ffmpeg, [...files, out]);
+  }
+}

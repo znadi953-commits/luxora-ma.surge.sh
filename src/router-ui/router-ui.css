@@ -1405,10 +1405,23 @@
     font-size: 12.5px;
   }
 }
-/* five sections: the brand gives up its name, then the links their icons */
-@media (max-width: 720px) {
+/* many sections: the brand gives up its name, then the links their icons,
+   and the links scroll sideways when they still do not fit */
+@media (max-width: 900px) {
   .rt-brand-text {
     display: none;
+  }
+  .rt-links {
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .rt-links::-webkit-scrollbar {
+    display: none;
+  }
+  .rt-link {
+    flex: none;
   }
 }
 @media (max-width: 520px) {
@@ -1780,4 +1793,12 @@
     grid-template-columns: 1fr;
     gap: 4px;
   }
+}
+
+/* a "---" line in an answer */
+.rt-rich hr {
+  height: 1px;
+  margin: 14px 0;
+  border: 0;
+  background: var(--line-2);
 }

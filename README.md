@@ -125,6 +125,8 @@ OPEN_HIGGSFIELD_READ_WRITE_TOKEN=     # Vercel Blob read-write token
 | Free Image HD · FLUX (Hugging Face) | FLUX.1 [schnell] ZeroGPU Space | a few seconds of the daily free GPU time per image |
 | Free Video · LTX (Hugging Face) | LTX-Video distilled ZeroGPU Space | ~10 short clips a day on a free HF account |
 | Free Video · Wan 2.2 (Hugging Face) | [Wan 2.2](https://github.com/Wan-Video/Wan2.2) 14B image-to-video (Lightning, FP8) ZeroGPU Space | ~30 s of the daily GPU time per 3 s clip |
+| Free Video + Sound · LTX-2 (Hugging Face) | [LTX-2](https://github.com/Lightricks/LTX-2): the official LTX-2.3 distilled Space (LTX-2.5 as a backup) — the soundtrack comes with the picture | 75 s of the daily GPU time per clip (2.5: at least 2 min) |
+| Free Video + Sound · MiniMax H3 (Hugging Face) | [MiniMax H3](https://github.com/MiniMax-AI/MiniMax-H3) open weights, 4-step FlashGen Space: text or first/last frame → video with stereo sound and speech | about 2 min of the daily GPU time per clip |
 
 ```bash
 HF_TOKEN=                 # free Hugging Face read token → 5 min of ZeroGPU a day (2 min anonymous)
@@ -133,7 +135,15 @@ GEMINI_PROMPT_MODEL=      # optional, default gemini-3.5-flash-lite
 APP_PASSWORD=             # optional: ask for a password before opening the studio
 FREE_SYNC=1               # optional: run free jobs inside the request (automatic on Vercel)
 FREE_WAN_STEPS=           # optional: Wan 2.2 steps, 1–8 (default 4)
+FREE_LTX23_SPACE_URL=     # optional: other Spaces for the video-with-sound models
+FREE_LTX25_SPACE_URL=
+FREE_H3_SPACE_URL=
 ```
+
+A free Hugging Face account gets 5 GPU minutes **and a few runs** a day on ZeroGPU, shared by every
+GPU tool here (FLUX, LTX, Wan, the sound models, OmniVoice). The video-with-sound models are
+therefore one or two clips a day; when the day's runs are used up the studio says so and when
+they come back.
 
 Wan 2.2 animates the image put in the composer's start slot (an upload or a picture from the
 gallery). Without one it draws the first frame from the prompt — with FLUX when the GPU time
@@ -197,7 +207,12 @@ Ask for it in plain words (or pick 🌐 Site / App, 🖼️ Image or 🎬 Video 
   keep their own `localStorage`. Without `SITES_ORIGIN`, pages are served sandboxed.
 - **Images and videos.** The model writes an English prompt. The chat sends it to the free
   models (`/api/router/media`), one job at a time: Pollinations for images, FLUX for ✨ HD, and
-  Wan 2.2 for clips (LTX-Video as a backup). The results stay in the conversation.
+  Wan 2.2 for clips (LTX-Video as a backup), and **🔊 With sound** remakes a clip with LTX-2 and
+  its soundtrack. The results stay in the conversation.
+- **Motion.** Landing pages, portfolios and shops get smooth scrolling with
+  [Lenis](https://github.com/darkroomengineering/lenis) (MIT) and scroll animations with
+  [GSAP](https://github.com/greensock/GSAP) + ScrollTrigger from jsDelivr (GSAP's free license
+  allows AI-generated GSAP code), with `prefers-reduced-motion` respected.
 
 ```bash
 SITES_ORIGIN=             # optional: e.g. https://my-sites.vercel.app (a second domain of this project)
@@ -229,6 +244,29 @@ The text jobs (Latin ⇄ Arabic letters, translations) use the router's free pro
 OMNIVOICE_SPACE_URL=          # optional: another OmniVoice Space
 OMNIVOICE_DIALECT_SPACE_URL=  # optional: another Space for the Arabic dialects
 ```
+
+### Insta Studio (`/insta`)
+
+The 13 skills and 6 tools of [instagram-agent-skill](https://github.com/Jakeschincariol/instagram-agent-skill)
+(MIT, see `src/insta/NOTICE.md`), adapted to the web: Reel script, caption, carousel, stories, viral
+finder, profile score, week plan, humanize, comment, replies, DM, repurpose, audit. Each skill's
+`SKILL.md` is the system prompt (through the AI Router's free chain), written in Darija (Latin or
+Arabic letters), French, Arabic or English and in the voice saved under **My voice** (`voice.md`).
+The pack's Python checks are ported to TypeScript and run in the browser on every answer —
+`hookscore` (5 checks, the 26 hook formulas), `beats` (timed beat sheet), `caption` (the 125
+characters before "… more", 5-hashtag cap, one ask), `humanize` + `detect` (slop lexicon, em
+dashes, invisible characters, a 5-check panel) and `swipe` (views ÷ the account's usual views) —
+with French and Darija vocabulary added. Nothing is ever posted. Scripts go to **Voice** (read
+aloud) or **Motion** (animated on-screen text).
+
+### Motion (`/motion`)
+
+Animated text videos for Reels and Stories — kinetic words, title cards, lists, quotes, promos with a
+price, outros — in the spirit of [HyperFrames](https://github.com/heygen-com/hyperframes): each scene
+is drawn on a canvas from the time alone, previewed live, then rendered frame by frame to an H.264
+MP4 with the montage's in-browser FFmpeg (nothing uploaded). Six palettes, 9:16 / 1:1 / 16:9,
+Arabic shaped right-to-left, and the AI Router can write the words. **Use in Montage** sends the
+clip to `/montage` to add a voice, music and other clips.
 
 ### Commands
 

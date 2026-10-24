@@ -1,5 +1,6 @@
 import { freeDimensions, freeHdDimensions, freeVideoDimensions, freeWanDimensions } from "@/generation/catalog/free";
 import { generateHdImageNow } from "@/generation/free/hf-image";
+import { generateLtx2VideoNow, soundAspect } from "@/generation/free/hf-sound";
 import { generateFreeVideoNow } from "@/generation/free/hf-video";
 import { generateWanVideoNow } from "@/generation/free/hf-wan";
 import { generateFreeImageNow } from "@/generation/free/pollinations";
@@ -29,6 +30,12 @@ export async function POST(request: Request) {
   const started = Date.now();
 
   try {
+    if (kind === "video" && body.hd === true) {
+      /* "With sound": LTX-2 makes the soundtrack together with the picture */
+      const bytes = await generateLtx2VideoNow({ prompt, enhance: false, duration: 4, aspectRatio: soundAspect(ratio) });
+      const url = await storeFreeMedia(`${name}.mp4`, bytes, "video/mp4");
+      return Response.json({ url, kind, ratio, model: "LTX-2 with sound · Hugging Face", ms: Date.now() - started });
+    }
     if (kind === "video") {
       /* Wan 2.2 first (far better motion); LTX-Video when Wan's Space fails for
          another reason than the daily GPU time, which both share. */
@@ -38,7 +45,7 @@ export async function POST(request: Request) {
         bytes = await generateWanVideoNow({ prompt, enhance: false, duration: 3, ...freeWanDimensions(ratio) });
       } catch (caught) {
         const message = caught instanceof Error ? caught.message : String(caught);
-        if (/GPU time is used up/i.test(message) || Date.now() - started > 120_000) throw caught;
+        if (/GPU (time|runs) (is|are) used up/i.test(message) || Date.now() - started > 120_000) throw caught;
         console.warn("[chat-media] Wan 2.2 failed, trying LTX-Video", message);
         bytes = await generateFreeVideoNow({ prompt, enhance: false, duration: 3, ...freeVideoDimensions(ratio) });
         model = "LTX-Video · Hugging Face";

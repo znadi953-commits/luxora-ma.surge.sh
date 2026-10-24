@@ -175,7 +175,9 @@ export function MediaBlock({
   const elapsed = job?.startedAt ? Math.max(0, Math.round((Date.now() - job.startedAt) / 1000)) : 0;
   const hint =
     kind === "video"
-      ? "A short clip usually takes 30 s – 2 min."
+      ? job?.hd
+        ? "With sound usually takes 1 – 3 min (LTX-2 on the free GPU)."
+        : "A short clip usually takes 30 s – 2 min."
       : job?.hd
         ? "HD usually takes 15 – 60 s."
         : "Usually 10 – 50 s (the free service makes one picture at a time).";
@@ -192,7 +194,7 @@ export function MediaBlock({
     stage = (
       <div className="rt-media-wait">
         <Spinner />
-        <b>{job?.startedAt ? `Generating${job.hd ? " HD" : ""}… ${elapsed}s` : "Waiting for the previous one…"}</b>
+        <b>{job?.startedAt ? `Generating${job.hd ? (kind === "video" ? " with sound" : " HD") : ""}… ${elapsed}s` : "Waiting for the previous one…"}</b>
         <small>{hint}</small>
       </div>
     );
@@ -219,7 +221,7 @@ export function MediaBlock({
       <div className="rt-media-head">
         <span>
           {label} · {ratio}
-          {result?.hd && result.url && !busy ? " · HD" : ""}
+          {result?.hd && result.url && !busy ? (kind === "video" ? " · 🔊" : " · HD") : ""}
         </span>
         {result?.url && !busy && result.model ? (
           <span className="rt-faint">
@@ -249,6 +251,11 @@ export function MediaBlock({
                   ✨ HD
                 </button>
               ) : null}
+              {kind === "video" && !result.hd ? (
+                <button type="button" className="rt-btn rt-btn--sm" onClick={() => start(true)} title="LTX-2 on Hugging Face — the clip comes with its own sound; uses about 1–2 min of the daily GPU time">
+                  🔊 With sound
+                </button>
+              ) : null}
             </>
           ) : null}
           {result?.error && !busy ? (
@@ -260,7 +267,11 @@ export function MediaBlock({
                 <button type="button" className="rt-btn rt-btn--sm" onClick={() => start(!result.hd)}>
                   {result.hd ? "Try the normal model" : "✨ Try HD instead"}
                 </button>
-              ) : null}
+              ) : (
+                <button type="button" className="rt-btn rt-btn--sm" onClick={() => start(!result.hd)}>
+                  {result.hd ? "Try without sound (Wan)" : "🔊 Try with sound (LTX-2)"}
+                </button>
+              )}
             </>
           ) : null}
           <button

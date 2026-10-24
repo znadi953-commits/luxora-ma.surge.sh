@@ -3786,3 +3786,11 @@ a.ohf-btn-solid {
     display: none;
   }
 }
+
+/* one-row top bar on small laptops: the five tool links keep their icons and
+   tooltips, their names come back with the room */
+@media (min-width: 901px) and (max-width: 1140px) {
+  .ohf-tools .ohf-key-text {
+    display: none;
+  }
+}

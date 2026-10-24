@@ -163,6 +163,21 @@ export function Topbar({
           </svg>
           <span className="ohf-key-text">Montage</span>
         </Link>
+        <Link href="/insta" className="ohf-key ohf-navlink" aria-label="Insta Studio" title="Insta: reel scripts, captions, carousels and stories, scored before you post">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <rect x="3" y="3" width="18" height="18" rx="5" />
+            <circle cx="12" cy="12" r="4" />
+            <circle cx="17.3" cy="6.7" r="0.6" fill="currentColor" />
+          </svg>
+          <span className="ohf-key-text">Insta</span>
+        </Link>
+        <Link href="/motion" className="ohf-key ohf-navlink" aria-label="Motion" title="Motion: animated text videos (titles, promos, kinetic words) saved as MP4">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M4 17c3-9 6-9 8-4s5 5 8-4" />
+            <path d="M4 7h4M16 17h4" />
+          </svg>
+          <span className="ohf-key-text">Motion</span>
+        </Link>
       </div>
     </div>
   );

@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { VOICE_PREFILL_KEY } from "./prefill";
+
 import { sendAudioToMontage, sendCuesToMontage } from "@/montage/inbox";
 
 import {
@@ -73,6 +75,21 @@ export function VoiceClient() {
       })
       .catch((reason: Error) => setError(reason.message));
   }, []);
+
+  /* text sent from another page (the Insta page's "Read it aloud") */
+  useEffect(() => {
+    if (!info) return;
+    let text: string | null = null;
+    try {
+      text = sessionStorage.getItem(VOICE_PREFILL_KEY);
+      sessionStorage.removeItem(VOICE_PREFILL_KEY);
+    } catch {
+      /* storage blocked */
+    }
+    if (!text) return;
+    setTtsText(text.slice(0, info.limits.geminiChars));
+    setTab("tts");
+  }, [info]);
 
   if (error)
     return (

@@ -5,6 +5,8 @@ import { cookies } from "next/headers";
 import { getModel, parseSettings } from "./catalog";
 import {
   FREE_IMAGE_HD_ID,
+  FREE_VIDEO_H3_ID,
+  FREE_VIDEO_LTX2_ID,
   FREE_VIDEO_WAN_ID,
   freeDimensions,
   freeHdDimensions,
@@ -13,6 +15,7 @@ import {
 } from "./catalog/free";
 import type { GenerationPlane } from "./catalog/types";
 import { generateHdImageNow } from "./free/hf-image";
+import { generateH3VideoNow, generateLtx2VideoNow, soundAspect } from "./free/hf-sound";
 import { generateWanVideoNow } from "./free/hf-wan";
 import {
   enqueueFreeVideo,
@@ -103,6 +106,21 @@ async function submitFree(plane: GenerationPlane): Promise<string> {
       });
       return storeFreeMedia(`${name}.mp4`, bytes, "video/mp4");
     });
+  }
+
+  /* Video with sound (LTX-2, MiniMax H3) runs in the request too: one or two
+     minutes on the GPU, inside the function's time. */
+  if (plane.model === FREE_VIDEO_LTX2_ID || plane.model === FREE_VIDEO_H3_ID) {
+    const input = {
+      prompt,
+      enhance,
+      duration: Number(plane.settings.duration) || 4,
+      aspectRatio: soundAspect(aspectRatio),
+      image: plane.media.start?.[0]?.url,
+      lastImage: plane.media.end?.[0]?.url,
+    };
+    const run = plane.model === FREE_VIDEO_H3_ID ? generateH3VideoNow : generateLtx2VideoNow;
+    return finishFree("video", async (name) => storeFreeMedia(`${name}.mp4`, await run(input), "video/mp4"));
   }
 
   const isVideo = getModel(plane.model).surface === "video";

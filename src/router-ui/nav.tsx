@@ -1,6 +1,8 @@
 import Link from "next/link";
 
-type Page = "studio" | "chat" | "voice" | "montage" | "router";
+import { NavScroll } from "./nav-scroll";
+
+type Page = "studio" | "chat" | "voice" | "montage" | "insta" | "motion" | "router";
 
 function StudioIcon() {
   return (
@@ -34,6 +36,25 @@ export function MontageIcon() {
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
       <rect x="3" y="5" width="18" height="14" rx="2.5" />
       <path d="M3 9h18M3 15h18M8 5v4M16 5v4M8 15v4M16 15v4" />
+    </svg>
+  );
+}
+
+export function InstaIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <rect x="3" y="3" width="18" height="18" rx="5" />
+      <circle cx="12" cy="12" r="4" />
+      <circle cx="17.3" cy="6.7" r="0.6" fill="currentColor" />
+    </svg>
+  );
+}
+
+export function MotionIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M4 17c3-9 6-9 8-4s5 5 8-4" />
+      <path d="M4 7h4M16 17h4" />
     </svg>
   );
 }
@@ -74,11 +95,20 @@ export function RouterNav({ current }: { current: Page }) {
           <MontageIcon />
           Montage
         </Link>
+        <Link className="rt-link" href="/insta" aria-current={current === "insta" ? "page" : undefined}>
+          <InstaIcon />
+          Insta
+        </Link>
+        <Link className="rt-link" href="/motion" aria-current={current === "motion" ? "page" : undefined}>
+          <MotionIcon />
+          Motion
+        </Link>
         <Link className="rt-link" href="/router" aria-current={current === "router" ? "page" : undefined}>
           <RouterIcon />
           Router
         </Link>
       </nav>
+      <NavScroll />
     </header>
   );
 }
