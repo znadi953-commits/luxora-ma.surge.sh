@@ -31,10 +31,13 @@ export function blobToken(): string {
 /** Stores finished media and returns the URL the gallery will keep. */
 export async function storeFreeMedia(name: string, bytes: Buffer, contentType: string): Promise<string> {
   const token = blobToken();
-  if (token) {
+  /* A store connected to a Vercel project gives either a read-write token or
+     (newer connections) BLOB_STORE_ID + the function's OIDC token, which the
+     SDK picks up by itself when no token is passed. */
+  if (token || process.env.BLOB_STORE_ID?.trim()) {
     const blob = await put(`free/${name}`, bytes, {
       access: "public",
-      token,
+      ...(token ? { token } : {}),
       contentType,
       addRandomSuffix: false,
       cacheControlMaxAge: 60 * 60 * 24 * 365,
