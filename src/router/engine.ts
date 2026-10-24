@@ -246,6 +246,18 @@ function billingHint(provider: ProviderId): string {
   );
 }
 
+/** Requests too big for a free plan (Groq's tokens-per-minute cap and the like). */
+const TOO_BIG = /tokens per minute|\bTPM\b|request too large|too many tokens|maximum context length|reduce (the length|your message)/i;
+
+/** What to do about a refusal, in plain words — appended to the provider's own message. */
+function errorHint(provider: ProviderId, status: number, body: string, billing: boolean): string {
+  const def = getProvider(provider);
+  if (billing) return billingHint(provider);
+  if (status === 401 || status === 403) return def?.authHint ?? "";
+  if (status === 413 || TOO_BIG.test(body)) return def?.limitHint ?? "";
+  return "";
+}
+
 /* ─────────────── streaming ─────────────── */
 
 export function shortError(text: string): string {
@@ -327,7 +339,8 @@ async function* attempt(
       const detail = shortError(body);
       const billing = isBillingProblem(response.status, body);
       cool(target, cooldownFor(response.status, response.headers.get("retry-after"), body), billing ? "no credit" : `${response.status}`);
-      return { ok: false, emitted: false, error: `${response.status} — ${detail}${billing ? `. ${billingHint(target.provider)}` : ""}` };
+      const hint = errorHint(target.provider, response.status, body, billing);
+      return { ok: false, emitted: false, error: `${response.status} — ${hint ? `${detail.replace(/[.\s]+$/, "")}. ${hint}` : detail}` };
     }
     rearm();
 

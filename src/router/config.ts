@@ -6,7 +6,7 @@ import { BlobError, BlobNotFoundError, BlobPreconditionFailedError, del, head, p
 
 import { blobToken } from "@/generation/free/results";
 
-import { getProvider, PROVIDERS, type ProviderId } from "./providers";
+import { getProvider, keyProblem, OWN_KEY_PREFIX, PROVIDERS, type ProviderId } from "./providers";
 
 /* Router settings saved from the dashboard: provider keys, chosen models, the
    Auto chain and the API keys of the public endpoint. Stored AES-256-GCM
@@ -90,7 +90,11 @@ function normalize(value: unknown): RouterConfig {
   const raw = (value && typeof value === "object" ? value : {}) as Partial<RouterConfig>;
   return {
     version: 1,
-    providers: raw.providers && typeof raw.providers === "object" ? raw.providers : {},
+    // providers that were removed (GitHub Models, retired in July 2026) are dropped
+    providers:
+      raw.providers && typeof raw.providers === "object"
+        ? (Object.fromEntries(Object.entries(raw.providers).filter(([id]) => getProvider(id))) as RouterConfig["providers"])
+        : {},
     auto: Array.isArray(raw.auto) ? raw.auto.filter((entry) => entry && getProvider(entry.provider) && entry.model) : null,
     apiKeys: Array.isArray(raw.apiKeys) ? raw.apiKeys : [],
     updatedAt: typeof raw.updatedAt === "number" ? raw.updatedAt : 0,
@@ -237,11 +241,19 @@ export function envKey(id: ProviderId): string {
 
 export function resolveKey(config: RouterConfig, id: ProviderId): { key: string; source: KeySource } {
   const saved = config.providers[id]?.key?.trim();
-  if (saved) return { key: saved, source: "dashboard" };
+  /* One of the router's own sk-ohf- keys saved as a provider key is never sent
+     anywhere: it cannot work, and it is a credential for this router. */
+  if (saved && (id === "custom" || !saved.startsWith(OWN_KEY_PREFIX))) return { key: saved, source: "dashboard" };
   const fromEnv = envKey(id);
   if (fromEnv) return { key: fromEnv, source: "env" };
   if (getProvider(id)?.tier === "keyless") return { key: "", source: "keyless" };
   return { key: "", source: null };
+}
+
+/** What is wrong with the key saved in the dashboard, if anything (shown on the provider's card). */
+export function savedKeyProblem(config: RouterConfig, id: ProviderId): string | null {
+  const saved = config.providers[id]?.key?.trim();
+  return saved ? keyProblem(id, saved) : null;
 }
 
 export function baseUrlFor(config: RouterConfig, id: ProviderId): string {

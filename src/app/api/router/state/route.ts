@@ -5,12 +5,13 @@ import {
   maskKey,
   newApiKey,
   resolveKey,
+  savedKeyProblem,
   storageKind,
   updateConfig,
   type RouterConfig,
 } from "@/router/config";
 import { autoChain, clearCooldowns, coolingInfo, defaultAutoChain, defaultModel, warmModels } from "@/router/engine";
-import { getProvider, PROVIDERS, type ProviderId } from "@/router/providers";
+import { cleanPastedKey, getProvider, keyProblem, PROVIDERS, type ProviderId } from "@/router/providers";
 
 /* Dashboard state and settings (behind the studio password). Keys never leave
    the server: the page only ever sees a masked form. */
@@ -29,6 +30,8 @@ function publicState(config: RouterConfig) {
         tier: provider.tier,
         note: provider.note,
         keyUrl: provider.keyUrl ?? null,
+        keyHint: provider.keyPrefixes?.[0] ?? "",
+        keyProblem: savedKeyProblem(config, provider.id),
         envKeys: provider.envKeys,
         source,
         keyMask: source === "dashboard" || source === "env" ? maskKey(key) : "",
@@ -81,8 +84,10 @@ export async function POST(request: Request) {
       switch (action) {
         case "setKey": {
           const id = providerId(body.provider);
-          const key = text(body.key, 600);
+          const key = cleanPastedKey(text(body.key, 600));
           if (!key) throw new Error("Paste a key first");
+          const problem = keyProblem(id, key); // e.g. a router sk-ohf- key, or a Groq key in the OpenRouter card
+          if (problem) throw new Error(problem);
           draft.providers[id] = { ...draft.providers[id], key, disabled: false };
           clearCooldowns(id);
           break;
@@ -106,7 +111,7 @@ export async function POST(request: Request) {
         case "setCustom": {
           const baseUrl = text(body.baseUrl, 300).replace(/\/+$/, "");
           if (baseUrl && !/^https?:\/\/[^\s/]+/i.test(baseUrl)) throw new Error("The endpoint must start with https://");
-          const key = text(body.key, 600);
+          const key = cleanPastedKey(text(body.key, 600));
           draft.providers.custom = {
             ...draft.providers.custom,
             baseUrl: baseUrl || undefined,

@@ -15,7 +15,6 @@ export type ProviderId =
   | "cerebras"
   | "mistral"
   | "nvidia"
-  | "github"
   | "sambanova"
   | "together"
   | "deepseek"
@@ -52,6 +51,14 @@ export interface ProviderDef {
   alwaysModels?: string[];
   /** Shown when the account has no credit (HTTP 402 and the like). */
   billingHint?: string;
+  /** How this provider's keys begin — shown in the key box, and used to catch keys pasted in the wrong card. */
+  keyPrefixes?: string[];
+  /** Refuse keys that do not start with one of keyPrefixes (formats that have been stable for years). */
+  strictPrefix?: boolean;
+  /** Shown when the provider refuses the key (HTTP 401/403). */
+  authHint?: string;
+  /** Shown when a request is too big for the free plan (HTTP 413, tokens-per-minute limits). */
+  limitHint?: string;
   /** Extra headers for the model list (Anthropic wants its own). */
   modelHeaders?: (key: string) => Record<string, string>;
 }
@@ -80,6 +87,8 @@ export const PROVIDERS: ProviderDef[] = [
     envKeys: ["GEMINI_API_KEY", "GOOGLE_API_KEY"],
     tier: "free",
     keyUrl: "https://aistudio.google.com/apikey",
+    keyPrefixes: ["AIza", "AQ."],
+    authHint: "Google refused the key — create a new one at aistudio.google.com/apikey.",
     note: "Free tier with a Google AI Studio key — Flash and Flash-Lite answer for free; Pro models need billing.",
     preferred: ["gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-2.5-flash"],
     keep: (id) => /gemini/i.test(id) && !NOT_CHAT.test(id),
@@ -92,8 +101,13 @@ export const PROVIDERS: ProviderDef[] = [
     envKeys: ["GROQ_API_KEY"],
     tier: "free",
     keyUrl: "https://console.groq.com/keys",
-    note: "Free key, very fast open models (GPT-OSS, Llama, Kimi, Qwen) with per-minute limits.",
-    preferred: ["openai/gpt-oss-120b", "llama-3.3-70b-versatile", "moonshotai/kimi-k2-instruct", "qwen/qwen3-32b"],
+    keyPrefixes: ["gsk_"],
+    strictPrefix: true,
+    authHint: "Groq refused the key — create a new one at console.groq.com/keys (it starts with gsk_).",
+    limitHint:
+      "Groq's free plan allows only a few thousand tokens a minute per model, so very long pages or chats do not fit — wait a minute, start a new chat, or let Auto use another provider.",
+    note: "Free key, very fast open models (GPT-OSS, Qwen) with per-minute limits — best for short answers.",
+    preferred: ["openai/gpt-oss-120b", "qwen/qwen3.8-27b", "openai/gpt-oss-20b", "llama-3.3-70b-versatile"],
     keep: (id) => !NOT_CHAT.test(id) && !/playai|orpheus|prompt-guard/i.test(id),
   },
   {
@@ -103,6 +117,10 @@ export const PROVIDERS: ProviderDef[] = [
     envKeys: ["OPENROUTER_API_KEY"],
     tier: "free",
     keyUrl: "https://openrouter.ai/keys",
+    keyPrefixes: ["sk-or-"],
+    strictPrefix: true,
+    authHint:
+      "OpenRouter refused the key. Create one at openrouter.ai/keys — it starts with sk-or-v1-. (The sk-ohf- keys made on this page are for other apps; they do not work as provider keys.)",
     note: "Free key; only the “:free” models are listed (Nemotron, Gemma 4, Inkling…), ~50 requests a day.",
     preferred: [
       "nvidia/nemotron-3-super-120b-a12b:free",
@@ -112,7 +130,7 @@ export const PROVIDERS: ProviderDef[] = [
       "deepseek/deepseek-chat-v3.1:free",
       "openai/gpt-oss-120b:free",
     ],
-    keep: (id) => id.endsWith(":free"),
+    keep: (id) => id.endsWith(":free") && !NOT_CHAT.test(id) && !/safety/i.test(id),
   },
   {
     id: "cerebras",
@@ -121,6 +139,8 @@ export const PROVIDERS: ProviderDef[] = [
     envKeys: ["CEREBRAS_API_KEY"],
     tier: "free",
     keyUrl: "https://cloud.cerebras.ai",
+    keyPrefixes: ["csk-"],
+    strictPrefix: true,
     note: "Free key with a generous daily token allowance; extremely fast.",
     preferred: ["gpt-oss-120b", "qwen-3-235b-a22b-instruct-2507", "llama-3.3-70b", "llama3.1-8b"],
   },
@@ -142,6 +162,10 @@ export const PROVIDERS: ProviderDef[] = [
     envKeys: ["NVIDIA_API_KEY"],
     tier: "free",
     keyUrl: "https://build.nvidia.com/settings/api-keys",
+    keyPrefixes: ["nvapi-"],
+    strictPrefix: true,
+    authHint:
+      "NVIDIA answers “403 Authorization failed” when the key lacks the “Public API Endpoints” permission (very common for new accounts). Create a new key at build.nvidia.com/settings/api-keys with “Public API Endpoints” ticked, from an account with a verified phone number. If every model still says 403, NVIDIA must enable it for your account (ask on forums.developer.nvidia.com).",
     note: "Free developer key; big open models — DeepSeek V4.1 Flash, Kimi K2.6, GLM 5.3, Nemotron — at ~40 requests a minute.",
     preferred: [
       "deepseek-ai/deepseek-v4.1-flash",
@@ -152,18 +176,6 @@ export const PROVIDERS: ProviderDef[] = [
       "openai/gpt-oss-20b",
     ],
     keep: (id) => !NOT_CHAT.test(id) && !/nemoretriever|nv-embed|parakeet|canary|fastpitch|kosmos|vila|neva|deplot|paligemma|clip/i.test(id),
-  },
-  {
-    id: "github",
-    name: "GitHub Models",
-    baseUrl: "https://models.github.ai/inference",
-    modelsUrl: "https://models.github.ai/catalog/models",
-    envKeys: ["GITHUB_MODELS_TOKEN"],
-    tier: "free",
-    keyUrl: "https://github.com/settings/personal-access-tokens/new",
-    note: "Free with a GitHub token that has the “Models: read” permission (GPT-4.1, Llama, DeepSeek…), daily limits.",
-    preferred: ["openai/gpt-4.1-mini", "openai/gpt-4.1", "deepseek/deepseek-v3-0324", "meta/llama-3.3-70b-instruct"],
-    keep: (id) => !NOT_CHAT.test(id),
   },
   {
     id: "sambanova",
@@ -194,6 +206,7 @@ export const PROVIDERS: ProviderDef[] = [
     envKeys: ["DEEPSEEK_API_KEY"],
     tier: "paid",
     keyUrl: "https://platform.deepseek.com/api_keys",
+    keyPrefixes: ["sk-"],
     note: "Paid: prepaid balance (top up from $2). With an empty balance it answers “402 Insufficient Balance”. DeepSeek for free: NVIDIA NIM or SambaNova.",
     preferred: ["deepseek-flash", "deepseek-chat", "deepseek-pro", "deepseek-reasoner"],
     fallbackModels: ["deepseek-flash", "deepseek-chat"],
@@ -207,6 +220,7 @@ export const PROVIDERS: ProviderDef[] = [
     envKeys: ["OPENAI_API_KEY"],
     tier: "paid",
     keyUrl: "https://platform.openai.com/api-keys",
+    keyPrefixes: ["sk-"],
     note: "Pay-as-you-go GPT models.",
     preferred: ["gpt-5-mini", "gpt-4.1-mini", "gpt-4o-mini"],
     keep: (id) => /^(gpt|o\d|chatgpt)/i.test(id) && !NOT_CHAT.test(id),
@@ -218,6 +232,8 @@ export const PROVIDERS: ProviderDef[] = [
     envKeys: ["ANTHROPIC_API_KEY"],
     tier: "paid",
     keyUrl: "https://console.anthropic.com/settings/keys",
+    keyPrefixes: ["sk-ant-"],
+    strictPrefix: true,
     note: "Pay-as-you-go Claude through Anthropic's OpenAI-compatible endpoint.",
     preferred: ["claude-sonnet-4-5", "claude-haiku-4-5"],
     modelHeaders: (key) => ({ "x-api-key": key, "anthropic-version": "2023-06-01" }),
@@ -229,6 +245,8 @@ export const PROVIDERS: ProviderDef[] = [
     envKeys: ["XAI_API_KEY"],
     tier: "paid",
     keyUrl: "https://console.x.ai",
+    keyPrefixes: ["xai-"],
+    strictPrefix: true,
     note: "Pay-as-you-go Grok models.",
     preferred: ["grok-4-fast", "grok-3-mini"],
     keep: (id) => !NOT_CHAT.test(id),
@@ -259,7 +277,6 @@ export const AUTO_PRIORITY: ProviderId[] = [
   "mistral",
   "sambanova",
   "nvidia",
-  "github",
   "custom",
   "deepseek",
   "together",
@@ -268,3 +285,46 @@ export const AUTO_PRIORITY: ProviderId[] = [
   "xai",
   "pollinations",
 ];
+
+/* ─────────────── pasted keys ─────────────── */
+
+/** The router's own endpoint keys (see config.ts newApiKey) — never valid at a provider. */
+export const OWN_KEY_PREFIX = "sk-ohf-";
+
+/** Cleans what people paste: quotes, "Bearer ", "NAME=" and stray spaces or line breaks. */
+export function cleanPastedKey(value: string): string {
+  let key = value.trim().replace(/^["'`]+|["'`]+$/g, "");
+  key = key.replace(/^[A-Z][A-Z0-9_]*\s*=\s*/, ""); // OPENROUTER_API_KEY=sk-or-…
+  key = key.replace(/^bearer\s+/i, "");
+  return key.replace(/\s+/g, "").replace(/^["'`]+|["'`]+$/g, "");
+}
+
+const article = (name: string) => (/^([AEIOU]|x[A-Z]|NVIDIA)/.test(name) ? "an" : "a");
+
+/** Why a key cannot belong to this provider, or null when it may. */
+export function keyProblem(id: ProviderId, key: string): string | null {
+  const provider = getProvider(id);
+  if (!provider || !key || id === "custom") return null; // a custom server may take any key
+  if (key.startsWith(OWN_KEY_PREFIX)) {
+    return `This is one of this router's own API keys (sk-ohf-…, for other apps to use your router) — it cannot work for ${provider.name}. Create ${article(provider.name)} ${provider.name} key${provider.keyUrl ? ` at ${provider.keyUrl.replace(/^https?:\/\//, "")}` : ""} and paste that.`;
+  }
+  /* The longest matching prefix names the key's real owner (sk-or- beats sk-). */
+  let best = 0;
+  let owners: ProviderDef[] = [];
+  for (const candidate of PROVIDERS) {
+    for (const prefix of candidate.keyPrefixes ?? []) {
+      if (!key.startsWith(prefix) || prefix.length < best) continue;
+      if (prefix.length > best) owners = [];
+      best = prefix.length;
+      if (!owners.includes(candidate)) owners.push(candidate);
+    }
+  }
+  if (owners.length && !owners.includes(provider)) {
+    const owner = owners[0];
+    return `This looks like ${article(owner.name)} ${owner.name} key — paste it in the ${owner.name} card. ${provider.name} keys${provider.keyPrefixes?.length ? ` start with ${provider.keyPrefixes.join(" or ")}` : " come from its own site"}.`;
+  }
+  if (provider.strictPrefix && provider.keyPrefixes?.length && !provider.keyPrefixes.some((prefix) => key.startsWith(prefix))) {
+    return `That does not look like ${article(provider.name)} ${provider.name} key — they start with ${provider.keyPrefixes.join(" or ")}. Create one${provider.keyUrl ? ` at ${provider.keyUrl.replace(/^https?:\/\//, "")}` : ""}.`;
+  }
+  return null;
+}

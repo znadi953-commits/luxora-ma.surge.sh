@@ -158,8 +158,12 @@ runs inside the same Next.js app, so it is free on Vercel too:
   `/models`) for other apps, authorised with the `sk-ohf-…` keys made in `/router`.
 
 Works out of the box with Pollinations (no key) and Gemini (`GEMINI_API_KEY`). Free keys from
-Groq, OpenRouter, Cerebras, Mistral, NVIDIA NIM, GitHub Models and SambaNova can be pasted in
-`/router` or set as env vars (`GROQ_API_KEY`, `OPENROUTER_API_KEY`, `CEREBRAS_API_KEY`, …).
+Groq, OpenRouter, Cerebras, Mistral, NVIDIA NIM and SambaNova can be pasted in `/router` or set
+as env vars (`GROQ_API_KEY`, `OPENROUTER_API_KEY`, `CEREBRAS_API_KEY`, …). Saving a key runs a test
+right away. Keys pasted in the wrong card are refused, and so are the router's own `sk-ohf-` keys.
+Refusals come with a hint, for example for NVIDIA's “403 Authorization failed”, which means the
+key lacks the “Public API Endpoints” permission. GitHub Models is not listed: GitHub retired it on
+30 July 2026.
 Any other OpenAI-compatible server — such as a self-hosted OmniRoute — can be added as the
 custom endpoint.
 

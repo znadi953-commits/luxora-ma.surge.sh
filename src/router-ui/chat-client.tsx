@@ -72,7 +72,6 @@ const PROVIDER_LABELS: Record<string, string> = {
   cerebras: "Cerebras",
   mistral: "Mistral",
   nvidia: "NVIDIA",
-  github: "GitHub Models",
   sambanova: "SambaNova",
   together: "Together",
   deepseek: "DeepSeek",

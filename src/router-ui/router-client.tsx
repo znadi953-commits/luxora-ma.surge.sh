@@ -11,6 +11,10 @@ type ProviderState = {
   tier: Tier;
   note: string;
   keyUrl: string | null;
+  /** how this provider's keys begin, e.g. "sk-or-" */
+  keyHint: string;
+  /** what is wrong with the saved key, if anything */
+  keyProblem: string | null;
   envKeys: string[];
   source: Source;
   keyMask: string;
@@ -78,6 +82,23 @@ function ProviderCard({ provider, onState, toast }: { provider: ProviderState; o
   const [testing, setTesting] = useState(false);
   const { models, error: modelsError, loading, reload } = useModels(provider.id, provider.connected && provider.id !== "custom");
 
+  const runTest = async () => {
+    setTesting(true);
+    setTest(null);
+    try {
+      const response = await fetch("/api/router/test", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ provider: provider.id }),
+      });
+      setTest(await response.json());
+    } catch {
+      setTest({ ok: false, error: "Request failed" });
+    } finally {
+      setTesting(false);
+    }
+  };
+
   const act = async (body: Record<string, unknown>, done?: string) => {
     setSaving(true);
     try {
@@ -113,6 +134,7 @@ function ProviderCard({ provider, onState, toast }: { provider: ProviderState; o
         {status}
       </div>
       <p className="rt-card-note">{provider.note}</p>
+      {provider.keyProblem ? <p className="rt-error rt-card-warn">⚠ {provider.keyProblem}</p> : null}
 
       {provider.id === "custom" ? (
         <>
@@ -137,7 +159,11 @@ function ProviderCard({ provider, onState, toast }: { provider: ProviderState; o
           <input
             className="rt-input"
             type="password"
-            placeholder={provider.source === "dashboard" ? "Paste a new key to replace" : "Paste API key"}
+            placeholder={
+              provider.source === "dashboard"
+                ? "Paste a new key to replace"
+                : `Paste your ${provider.name} key${provider.keyHint ? ` (${provider.keyHint}…)` : ""}`
+            }
             value={key}
             onChange={(event) => setKey(event.target.value)}
             autoComplete="off"
@@ -147,7 +173,10 @@ function ProviderCard({ provider, onState, toast }: { provider: ProviderState; o
             className="rt-btn rt-btn--primary"
             disabled={saving || !key.trim()}
             onClick={async () => {
-              if (await act({ action: "setKey", provider: provider.id, key }, `${provider.name} connected`)) setKey("");
+              if (await act({ action: "setKey", provider: provider.id, key }, `${provider.name} saved — testing…`)) {
+                setKey("");
+                void runTest(); // say right away whether the key works
+              }
             }}
           >
             Save
@@ -179,31 +208,11 @@ function ProviderCard({ provider, onState, toast }: { provider: ProviderState; o
 
       <div className="rt-row">
         {provider.connected ? (
-          <button
-            type="button"
-            className="rt-btn rt-btn--sm"
-            disabled={testing}
-            onClick={async () => {
-              setTesting(true);
-              setTest(null);
-              try {
-                const response = await fetch("/api/router/test", {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({ provider: provider.id }),
-                });
-                setTest(await response.json());
-              } catch {
-                setTest({ ok: false, error: "Request failed" });
-              } finally {
-                setTesting(false);
-              }
-            }}
-          >
+          <button type="button" className="rt-btn rt-btn--sm" disabled={testing} onClick={() => void runTest()}>
             {testing ? "Testing…" : "Test"}
           </button>
         ) : null}
-        {provider.source === "dashboard" ? (
+        {provider.source === "dashboard" || provider.keyProblem ? (
           <button type="button" className="rt-btn rt-btn--sm rt-btn--danger" disabled={saving} onClick={() => void act({ action: "removeKey", provider: provider.id }, "Key removed")}>
             Remove key
           </button>
@@ -385,6 +394,10 @@ function ApiKeys({ state, onState, toast }: { state: State; onState: (state: Sta
         <div>
           <h2>OpenAI-compatible endpoint</h2>
           <p>Use your router from other apps (Cursor, Cline, n8n, SillyTavern, any OpenAI SDK) with one of these keys.</p>
+          <p className="rt-faint">
+            These <b>sk-ohf-</b> keys open <b>your</b> router to other apps. They are not provider keys — never paste them in the provider cards
+            above; each provider gives its own key on its site (“Get free key ↗”).
+          </p>
         </div>
       </div>
       <div className="rt-section-body">
