@@ -1,0 +1,457 @@
+/* Zin Ops — the stage, the HUD and the menus. Tokens come from shell.css. */
+
+.ops-page {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 26px 28px 70px;
+}
+.ops-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.ops-head .zn-sub {
+  max-width: 780px;
+}
+.ops-head strong {
+  color: var(--tx);
+  font-weight: 600;
+}
+.ops-head-side {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 6px;
+}
+
+/* ── stage ── */
+.ops-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  min-height: 420px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 40%, #141a22, #080a0d 70%);
+  isolation: isolate;
+}
+.ops-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+}
+
+/* ── HUD ── */
+.ops-hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  color: #eef4ff;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.85);
+}
+.ops-hud-tl {
+  position: absolute;
+  top: 18px;
+  left: 20px;
+  display: grid;
+  gap: 8px;
+  min-width: 190px;
+}
+.ops-health-bar {
+  width: 190px;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+.ops-health-bar i {
+  display: block;
+  height: 100%;
+  transition: width 0.15s linear, background 0.3s;
+}
+.ops-health-row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-top: 4px;
+}
+.ops-health-row strong {
+  font-size: 26px;
+  letter-spacing: -0.02em;
+}
+.ops-health-row span {
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  opacity: 0.65;
+}
+.ops-meta {
+  display: flex;
+  gap: 16px;
+  font-size: 11.5px;
+  letter-spacing: 0.1em;
+  opacity: 0.85;
+}
+.ops-meta b {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.ops-hud-tr {
+  position: absolute;
+  top: 16px;
+  right: 18px;
+  display: grid;
+  justify-items: end;
+  gap: 8px;
+}
+.ops-map {
+  width: 116px;
+  height: 116px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 12px;
+  background: rgba(6, 9, 13, 0.62);
+  backdrop-filter: blur(3px);
+}
+.ops-map svg {
+  width: 100%;
+  height: 100%;
+}
+.ops-map-floor {
+  fill: rgba(209, 254, 23, 0.05);
+  stroke: rgba(209, 254, 23, 0.28);
+  stroke-width: 0.6;
+}
+.ops-map-player {
+  fill: var(--accent);
+}
+.ops-map-enemy {
+  fill: #ff5b5b;
+}
+.ops-map-beacon {
+  fill: rgba(209, 254, 23, 0.5);
+}
+.ops-score {
+  display: grid;
+  justify-items: end;
+}
+.ops-score strong {
+  font-size: 22px;
+  letter-spacing: -0.02em;
+}
+.ops-score span {
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  opacity: 0.6;
+}
+
+.ops-feed {
+  position: absolute;
+  left: 20px;
+  bottom: 96px;
+  display: grid;
+  gap: 3px;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+}
+.ops-feed div {
+  color: #cfe0ff;
+  opacity: 0.9;
+}
+.ops-feed div.is-head {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.ops-banner {
+  position: absolute;
+  top: 22%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: clamp(15px, 2.2vw, 24px);
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  color: var(--accent);
+  text-align: center;
+  white-space: nowrap;
+}
+
+.ops-cross {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 26px;
+  height: 26px;
+  transform: translate(-50%, -50%);
+  transition: transform 0.12s ease-out, opacity 0.12s;
+}
+.ops-cross i {
+  position: absolute;
+  background: #f4f8ff;
+  box-shadow: 0 0 4px rgba(0, 0, 0, 0.9);
+}
+.ops-cross i:nth-child(1),
+.ops-cross i:nth-child(2) {
+  width: 2px;
+  height: 8px;
+  left: 12px;
+}
+.ops-cross i:nth-child(1) {
+  top: 0;
+}
+.ops-cross i:nth-child(2) {
+  bottom: 0;
+}
+.ops-cross i:nth-child(3),
+.ops-cross i:nth-child(4) {
+  height: 2px;
+  width: 8px;
+  top: 12px;
+}
+.ops-cross i:nth-child(3) {
+  left: 0;
+}
+.ops-cross i:nth-child(4) {
+  right: 0;
+}
+.ops-cross.is-ads {
+  transform: translate(-50%, -50%) scale(0.62);
+}
+.ops-cross[data-hit="1"] i {
+  background: #ff5b5b;
+}
+
+.ops-hud-br {
+  position: absolute;
+  right: 20px;
+  bottom: 18px;
+  text-align: right;
+}
+.ops-ammo {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.ops-ammo strong {
+  font-size: 38px;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+.ops-ammo span {
+  font-size: 15px;
+  opacity: 0.6;
+}
+.ops-ammo-note {
+  font-size: 10.5px;
+  letter-spacing: 0.16em;
+  opacity: 0.6;
+  margin-top: 4px;
+}
+
+.ops-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 50%, transparent 42%, rgba(255, 40, 40, 0.55) 100%);
+  transition: opacity 0.12s linear;
+}
+
+/* ── phone controls ── */
+.ops-touch {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.ops-touch-btn {
+  position: absolute;
+  pointer-events: auto;
+  width: 82px;
+  height: 82px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(8, 12, 18, 0.55);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  backdrop-filter: blur(4px);
+}
+.ops-touch-btn.is-fire {
+  right: 22px;
+  bottom: 96px;
+  border-color: rgba(255, 91, 91, 0.6);
+  color: #ffb3b3;
+}
+.ops-touch-btn.is-ads {
+  right: 116px;
+  bottom: 56px;
+  width: 64px;
+  height: 64px;
+}
+
+/* ── menus ── */
+.ops-menu {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 12px;
+  padding: 30px 24px;
+  text-align: center;
+  background:
+    radial-gradient(circle at 50% 30%, rgba(209, 254, 23, 0.1), transparent 55%),
+    linear-gradient(180deg, rgba(6, 9, 13, 0.92), rgba(6, 9, 13, 0.98));
+  overflow: auto;
+}
+.ops-menu.is-overlay {
+  backdrop-filter: blur(6px);
+}
+.ops-menu-tag {
+  font-size: 11px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--accent);
+  font-weight: 700;
+}
+.ops-menu h2 {
+  margin: 0;
+  font-size: clamp(34px, 6vw, 62px);
+  letter-spacing: -0.03em;
+  line-height: 0.95;
+  font-weight: 800;
+}
+.ops-menu h2 em {
+  color: var(--accent);
+  font-style: normal;
+}
+.ops-menu p {
+  margin: 0;
+  max-width: 560px;
+  color: var(--tx2);
+  font-size: 14.5px;
+  line-height: 1.6;
+}
+.ops-menu-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  justify-content: center;
+  max-width: 720px;
+}
+.ops-menu-controls div {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  color: var(--tx2);
+}
+.ops-menu-controls kbd {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11.5px;
+  padding: 3px 7px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--s1);
+  color: var(--tx);
+}
+.ops-menu-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: 6px;
+}
+.ops-play {
+  min-width: 190px;
+  font-size: 15px;
+  padding: 13px 26px;
+}
+.ops-best {
+  font-size: 12.5px;
+  color: var(--tx3);
+}
+.ops-hint {
+  font-size: 12px;
+  color: var(--tx3);
+}
+.ops-result {
+  display: flex;
+  gap: 26px;
+  flex-wrap: wrap;
+  justify-content: center;
+  padding: 8px 0 4px;
+}
+.ops-result div {
+  display: grid;
+  gap: 2px;
+  justify-items: center;
+}
+.ops-result strong {
+  font-size: 26px;
+  letter-spacing: -0.02em;
+  color: var(--accent);
+}
+.ops-result span {
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--tx3);
+}
+
+/* ── foot notes ── */
+.ops-foot {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 14px;
+  margin-top: 16px;
+}
+.ops-foot > div {
+  padding: 15px 17px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--s1);
+}
+.ops-foot strong {
+  display: block;
+  font-size: 13.5px;
+  margin-bottom: 6px;
+}
+.ops-foot p {
+  margin: 0;
+  color: var(--tx2);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+@media (max-width: 760px) {
+  .ops-page {
+    padding: 18px 14px 60px;
+  }
+  .ops-stage {
+    aspect-ratio: auto;
+    height: 66vh;
+    min-height: 460px;
+  }
+  .ops-map {
+    width: 78px;
+    height: 78px;
+  }
+  .ops-health-bar {
+    width: 130px;
+  }
+  .ops-menu-controls {
+    display: none;
+  }
+  .ops-ammo strong {
+    font-size: 30px;
+  }
+}

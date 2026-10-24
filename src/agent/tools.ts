@@ -434,6 +434,7 @@ export const TOOLS: Tool[] = [
         { area: "grow", name: "workflows — chain steps and automate (/flow)", how: "the user: /flow saves flows in their browser; you can still do the same chain yourself with your tools" },
         { area: "all", name: "websites (/chat)", how: "you: build_website" },
         { area: "all", name: "script converter — Darija ⇄ Arabic letters (/voice)", how: "you: convert_script" },
+        { area: "create", name: "Zin Ops — the 3D wave shooter (/game)", how: "the user: /game runs three.js in their browser; there is nothing for you to run there, but you can write the code for a new mode if they ask" },
         { area: "money", name: "tokens, plans and top-up (/billing)", how: "the user: /billing — 7,000 bonus tokens, $3 packs, Starter/Pro/Business" },
         { area: "money", name: "AI providers and models (/router)", how: "the user: /router, or hand me a key and I use it" },
       ];
