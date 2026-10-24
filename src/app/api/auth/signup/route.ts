@@ -22,10 +22,14 @@ export async function POST(request: Request) {
 
   const ip = clientIp(request);
   const device = parseDeviceId(readCookie(request, DEVICE_COOKIE)) ?? "";
-  if (!(await allowAttempt(`signup-ip:${ip}`, 12, 3600))) return jsonError("Too many sign-ups from this network. Try again in an hour.", 429);
+  /* 40 an hour per network (a shared carrier address is not an attack), 2 per browser. */
+  if (!(await allowAttempt(`signup-ip:${ip}`, 40, 3600))) return jsonError("Too many sign-ups from this network. Try again in an hour.", 429);
 
   const pricing = await getPricing();
-  const farmed = (await signupsFromIp(ip, 24)) >= 6 || (device !== "" && (await signupsFromDevice(device)) >= 2);
+  /* Farming looks like many accounts from one browser or one address in a day. The browser
+     check stays strict; the address check is loose on purpose, since whole neighbourhoods
+     share a mobile-carrier address in Morocco and abroad. */
+  const farmed = (await signupsFromIp(ip, 24)) >= 30 || (device !== "" && (await signupsFromDevice(device)) >= 2);
   const bonus = farmed ? 0 : pricing.signupBonus;
 
   const user = await createUser({ email, name, passwordHash: await hashPassword(password), bonus, ip, device });

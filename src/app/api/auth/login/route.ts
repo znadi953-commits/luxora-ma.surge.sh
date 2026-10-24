@@ -16,7 +16,10 @@ export async function POST(request: Request) {
   if (!email || !password) return jsonError("Enter your e-mail and password.");
 
   const ip = clientIp(request);
-  if (!(await allowAttempt(`login-ip:${ip}`, 30, 900)) || !(await allowAttempt(`login-email:${email}`, 10, 900))) {
+  /* Per address: 10 tries in 15 minutes (that is the real lock). Per network: a high ceiling,
+     because mobile carriers and cafés put many people behind one address — a low one there
+     locks out innocent users, not attackers. */
+  if (!(await allowAttempt(`login-email:${email}`, 10, 900)) || !(await allowAttempt(`login-ip:${ip}`, 150, 900))) {
     return jsonError("Too many attempts. Wait 15 minutes and try again.", 429);
   }
 
