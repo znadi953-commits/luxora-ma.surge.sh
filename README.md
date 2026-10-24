@@ -218,6 +218,46 @@ Ask for it in plain words (or pick 🌐 Site / App, 🖼️ Image or 🎬 Video 
 SITES_ORIGIN=             # optional: e.g. https://my-sites.vercel.app (a second domain of this project)
 ```
 
+#### Chat features in the spirit of LibreChat
+
+Ideas from [LibreChat](https://github.com/LibreChat-AI/LibreChat) (MIT), rebuilt natively for this
+app: no extra server, database or paid key, and every chat stays in the browser.
+
+- **Branches.** ✏️ edits a question and 🔄 regenerates an answer as a new version. The old one
+  stays, and ‹ 1/2 › switches between them. ⑂ continues a branch in a new chat.
+- **Assistants.** Presets with their own instructions, model, temperature, studio tools on or off,
+  and conversation starters. Six ready-made ones (French teacher, CV, marketing, developer,
+  translator, Bac tutor), and you can add your own. You can switch assistants in the middle of a chat.
+- **Prompt library.** Type `/` in the message box. `{{name}}` asks for a value, `{{choice:a|b}}`
+  offers choices, and `{{date}}` is today's date.
+- **Files.** 📎, drag and drop, or paste. Pictures (resized in the browser) go to a model that can
+  see them, such as Gemini or a free OpenRouter VL model; Auto picks one. PDFs (read with pdf.js)
+  and text or code files go in as text. Attachments are kept in IndexedDB.
+- **🌐 Web.** The question becomes a short query. The latest news (Google News RSS) and Wikipedia
+  summaries are added as numbered sources, and the `[1]` citations link to them. Links pasted in
+  a message are opened and read (Jina's reader handles JavaScript pages). General search engines
+  need paid keys or block servers, so none is used.
+- **Artifacts.** ```` ```mermaid ```` diagrams (export as SVG or PNG), ```` ```jsx ```` React
+  components (React 19, Tailwind, lucide-react, recharts and framer-motion from esm.sh, compiled
+  with Sucrase), and ```` ```svg ```` drawings. Each runs in a sandboxed frame, and diagrams and
+  components can be published as a link. Answers also show Markdown tables and quotes.
+- **Search, export, import, share.** Search chats by title or content. Export the branch on screen
+  as Markdown, text or JSON, or back up every chat. Import a backup, ChatGPT's
+  `conversations.json` or a LibreChat export, branches included. 🔗 Share publishes a read-only
+  page of the chat. 🔊 reads an answer aloud with the browser's voices.
+
+### GitHub Actions
+
+Picked from [awesome-actions](https://github.com/sdras/awesome-actions) (CC0):
+
+- **CI & Deploy** (`.github/workflows/ci.yml`). Every push and pull request is type-checked and
+  built. On `main`, it then deploys to Vercel production when the repository secrets
+  `VERCEL_TOKEN`, `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` are set. Vercel builds with the
+  project's own environment variables.
+- **Uptime** (`.github/workflows/uptime.yml`). Every 6 hours it checks the sign-in page and the
+  API. If they fail, it opens an issue, which GitHub emails to you, and it closes the issue when
+  the site is back. The repository variable `SITE_URL` changes the address it checks.
+
 ### Voice tools (`/voice`)
 
 Behind the studio password, all free:

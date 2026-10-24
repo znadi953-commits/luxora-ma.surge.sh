@@ -1,0 +1,62 @@
+# Checks the live site every 6 hours. When it is down, an issue is opened
+# (GitHub emails the repository owner); it closes itself when the site is
+# back. Picked from sdras/awesome-actions (Monitoring + actions/github-script).
+name: Uptime
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/github-script@v9
+        env:
+          SITE: ${{ vars.SITE_URL || 'https://luxora-studio-blush.vercel.app' }}
+        with:
+          script: |
+            const site = process.env.SITE.replace(/\/$/, "");
+            const checks = [
+              { name: "Sign-in page", url: `${site}/login`, ok: (status, body) => status === 200 && body.includes("OpenHiggsfield") },
+              // 401 = the API is up and protected by the password
+              { name: "API", url: `${site}/api/router/models`, ok: (status) => status === 401 || status === 200 },
+            ];
+            const problems = [];
+            for (const check of checks) {
+              let detail = "";
+              for (let attempt = 1; attempt <= 3; attempt++) {
+                try {
+                  const response = await fetch(check.url, { redirect: "manual", signal: AbortSignal.timeout(30_000) });
+                  const body = await response.text();
+                  if (check.ok(response.status, body)) { detail = ""; break; }
+                  detail = `answered HTTP ${response.status}`;
+                } catch (error) {
+                  detail = error.message;
+                }
+                if (attempt < 3) await new Promise((resolve) => setTimeout(resolve, 20_000));
+              }
+              if (detail) problems.push(`- **${check.name}** — ${check.url} ${detail}`);
+            }
+            const title = "🔴 The site is down";
+            const open = await github.paginate(github.rest.issues.listForRepo, { ...context.repo, state: "open", per_page: 100 });
+            const issue = open.find((item) => item.title === title && !item.pull_request);
+            const when = new Date().toISOString().replace("T", " ").slice(0, 16) + " UTC";
+            if (problems.length) {
+              const body = `Checked ${when}:\n\n${problems.join("\n")}\n\nThis check runs every 6 hours (Actions → Uptime). The issue closes itself when the site answers again.`;
+              if (issue) await github.rest.issues.createComment({ ...context.repo, issue_number: issue.number, body });
+              else await github.rest.issues.create({ ...context.repo, title, body });
+              core.setFailed(problems.join("\n"));
+            } else {
+              core.info(`All good at ${when}`);
+              if (issue) {
+                await github.rest.issues.createComment({ ...context.repo, issue_number: issue.number, body: `✅ Back up — checked ${when}.` });
+                await github.rest.issues.update({ ...context.repo, issue_number: issue.number, state: "closed" });
+              }
+            }

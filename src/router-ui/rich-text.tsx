@@ -1,9 +1,9 @@
 "use client";
 
-import { Fragment, useState, type ReactNode } from "react";
+import { createContext, Fragment, useContext, useState, type ReactNode } from "react";
 
 /* A small, safe Markdown subset for chat answers: fenced code, inline code,
-   bold, italics, links, headings and lists. Everything is built as React
+   bold, italics, links, headings, lists, tables and quotes. Everything is built as React
    nodes — no HTML from the model is ever injected. */
 
 function CodeBlock({ lang, code }: { lang: string; code: string }) {
@@ -32,7 +32,21 @@ function CodeBlock({ lang, code }: { lang: string; code: string }) {
   );
 }
 
-const INLINE = /(`[^`\n]+`|\*\*[^*\n]+\*\*|__[^_\n]+__|\*[^*\s][^*\n]*\*|\[[^\]\n]+\]\((https?:\/\/[^\s)]+)\)|https?:\/\/[^\s<>()]+[^\s<>().,;:!?'"])/g;
+/** Web sources of an answer by number, so its [1] citations become links. */
+export const CitationContext = createContext<Record<number, string> | null>(null);
+
+function Cite({ n }: { n: number }) {
+  const sources = useContext(CitationContext);
+  const url = sources?.[n];
+  if (!url) return <>[{n}]</>;
+  return (
+    <a className="rt-cite" href={url} target="_blank" rel="noreferrer noopener" title={url}>
+      {n}
+    </a>
+  );
+}
+
+const INLINE = /(`[^`\n]+`|\*\*[^*\n]+\*\*|__[^_\n]+__|\*[^*\s][^*\n]*\*|\[[^\]\n]+\]\((https?:\/\/[^\s)]+)\)|\[\d{1,2}\](?!\()|https?:\/\/[^\s<>()]+[^\s<>().,;:!?'"])/g;
 
 function inline(text: string, keyBase: string): ReactNode[] {
   const out: ReactNode[] = [];
@@ -46,6 +60,7 @@ function inline(text: string, keyBase: string): ReactNode[] {
     if (token.startsWith("`")) out.push(<code key={key}>{token.slice(1, -1)}</code>);
     else if (token.startsWith("**") || token.startsWith("__")) out.push(<strong key={key}>{token.slice(2, -2)}</strong>);
     else if (token.startsWith("*")) out.push(<em key={key}>{token.slice(1, -1)}</em>);
+    else if (/^\[\d{1,2}\]$/.test(token)) out.push(<Cite key={key} n={Number(token.slice(1, -1))} />);
     else if (token.startsWith("[")) {
       const label = token.slice(1, token.indexOf("]("));
       out.push(
@@ -87,8 +102,58 @@ function blocks(text: string, keyBase: string): ReactNode[] {
     out.push(list.ordered ? <ol key={`${keyBase}-ol-${out.length}`}>{items}</ol> : <ul key={`${keyBase}-ul-${out.length}`}>{items}</ul>);
     list = null;
   };
-  for (const raw of lines) {
-    const line = raw.replace(/\s+$/, "");
+  const cells = (row: string) =>
+    row
+      .trim()
+      .replace(/^\|/, "")
+      .replace(/\|$/, "")
+      .split("|")
+      .map((cell) => cell.trim());
+  for (let at = 0; at < lines.length; at++) {
+    const line = lines[at].replace(/\s+$/, "");
+    /* a Markdown table: a | row | followed by a |---| separator */
+    if (/^\s*\|.*\|\s*$/.test(line) && /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(lines[at + 1] ?? "")) {
+      flushParagraph();
+      flushList();
+      const head = cells(line);
+      const rows: string[][] = [];
+      at += 2;
+      while (at < lines.length && /^\s*\|/.test(lines[at])) rows.push(cells(lines[at++]));
+      at--;
+      const key = `${keyBase}-t-${out.length}`;
+      out.push(
+        <div key={key} className="rt-table-wrap">
+          <table>
+            <thead>
+              <tr>
+                {head.map((cell, index) => (
+                  <th key={index}>{inline(cell, `${key}-h${index}`)}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row, rowIndex) => (
+                <tr key={rowIndex}>
+                  {head.map((_, index) => (
+                    <td key={index}>{inline(row[index] ?? "", `${key}-${rowIndex}-${index}`)}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>,
+      );
+      continue;
+    }
+    const quote = /^\s*>\s?(.*)$/.exec(line);
+    if (quote) {
+      flushParagraph();
+      flushList();
+      const quoted: string[] = [quote[1]];
+      while (at + 1 < lines.length && /^\s*>/.test(lines[at + 1])) quoted.push(lines[++at].replace(/^\s*>\s?/, ""));
+      out.push(<blockquote key={`${keyBase}-q-${out.length}`}>{withBreaks(quoted, `${keyBase}-q-${out.length}`)}</blockquote>);
+      continue;
+    }
     const bullet = /^\s*[-*•]\s+(.*)$/.exec(line);
     const numbered = /^\s*\d+[.)]\s+(.*)$/.exec(line);
     const heading = /^\s*#{1,6}\s+(.*)$/.exec(line);

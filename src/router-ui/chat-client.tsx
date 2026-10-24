@@ -3,30 +3,37 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 
+import { ACCEPT, deleteAttachments, loadAttachment, prepareFile, saveAttachment, sizeLabel, type Attachment, type Prepared } from "@/chat-pro/attachments";
+import {
+  BUILTIN_ASSISTANTS,
+  BUILTIN_PROMPTS,
+  DEFAULT_ASSISTANT_ID,
+  fillPrompt,
+  loadAssistants,
+  loadPrompts,
+  promptVariables,
+  saveAssistants,
+  savePrompts,
+  type Assistant,
+  type SavedPrompt,
+} from "@/chat-pro/library";
+import { download, fileSlug, parseImport, shareHtml, toBackup, toMarkdown, toText } from "@/chat-pro/transfer";
+import { childrenOf, migrateConversation, newestLeaf, pathTo, versionsOf, withoutBranch } from "@/chat-pro/tree";
+import type { Conversation, Message, Source } from "@/chat-pro/types";
 import { ChatMic } from "@/voice-ui/chat-mic";
 
+import { ArtifactBlock, artifactKind } from "./artifact-blocks";
+import { AssistantsDialog, DEFAULT_ASSISTANT, PromptFill, PromptsDialog, SlashMenu, type CatalogProvider } from "./chat-panels";
 import { MediaBlock, SiteBlock, type MediaKind, type MediaResult } from "./creator-blocks";
-import { RichText, type BlockRenderer } from "./rich-text";
+import { CitationContext, RichText, type BlockRenderer } from "./rich-text";
 
-type Fallback = { provider: string; model: string; error: string };
-type Meta = { provider?: string; model?: string; ms?: number; fallbacks: Fallback[]; swappedFrom?: string };
-type Message = {
-  id: string;
-  role: "user" | "assistant";
-  content: string;
-  reasoning?: string;
-  meta?: Meta;
-  error?: string;
-  pending?: boolean;
-  stopped?: boolean;
-  /** results of the ```image / ```video blocks, by block index */
-  media?: Record<string, MediaResult>;
-  /** published links of the ```html blocks, by block index */
-  sites?: Record<string, string>;
-};
+/* The /chat page — a LibreChat-style chat on the AI Router: branches (edit,
+   regenerate, ‹ 1/2 ›, fork), assistants, a / prompt library, pictures and
+   files, web news + link reading, artifacts (sites, diagrams, React, SVG,
+   images, videos), search, export / import and share links. Everything is
+   kept in this browser. */
+
 type Mode = "auto" | "site" | "image" | "video";
-type Conversation = { id: string; title: string; updatedAt: number; model: string; messages: Message[] };
-type CatalogProvider = { id: string; name: string; tier: string; models: string[]; defaultModel: string; error?: string };
 type Catalog = {
   auto: { provider: string; model: string; cooling: { seconds: number; reason: string } | null }[];
   providers: CatalogProvider[];
@@ -35,36 +42,27 @@ type Catalog = {
 const STORE_KEY = "ohf-chat-v1";
 const MODEL_KEY = "ohf-chat-model";
 const MODE_KEY = "ohf-chat-mode";
-const MAX_CONVERSATIONS = 60;
+const WEB_KEY = "ohf-chat-web";
+const ASSISTANT_KEY = "ohf-chat-assistant";
+const MAX_CONVERSATIONS = 150;
+const MAX_FILES = 6;
+const MAX_IMAGES = 4;
 
 const MODES: { id: Mode; label: string; placeholder: string }[] = [
-  { id: "auto", label: "✨ Auto", placeholder: "Ktab message… wla tleb site, app, tswira wla video" },
+  { id: "auto", label: "✨ Auto", placeholder: "Ktab message… wla tleb site, app, tswira, video wla diagramme — / l les prompts" },
   { id: "site", label: "🌐 Site / App", placeholder: "Wesf site wla app li bghiti… (ex: site dyal restaurant f Casa)" },
   { id: "image", label: "🖼️ Tswira", placeholder: "Wesf tswira… (ex: jmal f sahra f l'ghroub)" },
   { id: "video", label: "🎬 Video", placeholder: "Wesf l-video… (ex: mouja f Essaouira, slow motion)" },
 ];
 
-const SUGGESTIONS: { text: string; mode: Mode }[] = [
+const SUGGESTIONS: { text: string; mode: Mode; web?: boolean }[] = [
   { text: "🌐 Dir liya site dyal restaurant maghribi f Casablanca: menu, tsawer o réservation", mode: "site" },
   { text: "📱 Sawb liya app dyal to-do list zwina b Darija, kat7fed les tâches", mode: "site" },
   { text: "🖼️ Tswira: jmal f sahra dyal Merzouga f l'ghroub, style cinema", mode: "image" },
   { text: "🎬 Video: mouja dyal l'b7er f Essaouira, slow motion, golden hour", mode: "video" },
+  { text: "📊 Dir liya diagramme dyal les étapes bach nfta7 snack f Casa", mode: "auto" },
+  { text: "📰 Chno jdid f l-Maroc lyoum? (web)", mode: "auto", web: true },
 ];
-
-/* Only the newest page is sent back in full — older versions are dead weight
-   for the model (and for free providers' token limits). */
-const HTML_FENCE = /```html[^\n]*\n[\s\S]*?(?:```|$)/gi;
-function forModel(history: Message[]) {
-  const sent = history.filter((message) => message.content && !message.pending);
-  const latestSite = [...sent].reverse().find((message) => message.role === "assistant" && /```html/i.test(message.content))?.id;
-  return sent.map(({ id, role, content }) => ({
-    role,
-    content:
-      role === "assistant" && id !== latestSite
-        ? content.replace(HTML_FENCE, "```html\n<!-- an earlier version of the page, replaced by a newer one -->\n```")
-        : content,
-  }));
-}
 
 const PROVIDER_LABELS: Record<string, string> = {
   pollinations: "Pollinations",
@@ -88,10 +86,75 @@ const uid = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Ma
 function loadConversations(): Conversation[] {
   try {
     const parsed = JSON.parse(localStorage.getItem(STORE_KEY) ?? "[]");
-    return Array.isArray(parsed) ? parsed : [];
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter((item) => item && Array.isArray(item.messages))
+      .map((item: Conversation) =>
+        migrateConversation<Message, Conversation>({
+          ...item,
+          // an answer cut by a reload is not still coming
+          messages: item.messages.map((message) => (message.pending ? { ...message, pending: false, status: undefined } : message)),
+        }),
+      );
   } catch {
     return [];
   }
+}
+
+/* Only the newest page is sent back in full — older versions are dead weight
+   for the model (and for free providers' token limits). Documents go in as
+   text; pictures only for the two latest turns that have some. */
+const HTML_FENCE = /```html[^\n]*\n[\s\S]*?(?:```|$)/gi;
+async function toWire(history: Message[]) {
+  const sent = history.filter((message) => (message.content || message.attachments?.length) && !message.pending);
+  const latestSite = [...sent].reverse().find((message) => message.role === "assistant" && /```html/i.test(message.content))?.id;
+  const pictureTurns = sent
+    .filter((message) => message.role === "user" && message.attachments?.some((item) => item.kind === "image"))
+    .slice(-2)
+    .map((message) => message.id);
+  return Promise.all(
+    sent.map(async ({ id, role, content, attachments }) => {
+      let text =
+        role === "assistant" && id !== latestSite
+          ? content.replace(HTML_FENCE, "```html\n<!-- an earlier version of the page, replaced by a newer one -->\n```")
+          : content;
+      if (role !== "user" || !attachments?.length) return { role, content: text };
+      for (const file of attachments.filter((item) => item.kind === "file")) {
+        const data = await loadAttachment(file.id);
+        text += `\n\n[Attached file: ${file.name}]\n<<<\n${data ?? "(this file is no longer stored in this browser)"}\n>>>`;
+      }
+      const pictures = attachments.filter((item) => item.kind === "image");
+      if (!pictures.length) return { role, content: text.trim() };
+      if (!pictureTurns.includes(id)) return { role, content: `${text}\n[${pictures.length} picture(s) sent earlier]`.trim() };
+      const urls = (await Promise.all(pictures.map((item) => loadAttachment(item.id)))).filter((url): url is string => Boolean(url));
+      if (!urls.length) return { role, content: `${text}\n[the pictures are no longer stored in this browser]`.trim() };
+      return { role, content: [{ type: "text", text: text.trim() }, ...urls.map((url) => ({ type: "image_url", image_url: { url } }))] };
+    }),
+  );
+}
+
+/* Read aloud with the browser's own voices (free, works offline on phones). */
+function speak(text: string, onEnd: () => void): boolean {
+  if (typeof window === "undefined" || !("speechSynthesis" in window)) return false;
+  const clean = text
+    .replace(/```[\s\S]*?(?:```|$)/g, " ")
+    .replace(/https?:\/\/\S+/g, " ")
+    .replace(/\[(\d+)\]/g, " ")
+    .replace(/[*_`#>|~]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 4000);
+  if (!clean) return false;
+  const lang = /[\u0600-\u06ff]/.test(clean) ? "ar" : /\b(le|la|les|est|une|des|pour|avec|vous|nous)\b|[éèêàçù]/i.test(clean) ? "fr" : "en";
+  const utterance = new SpeechSynthesisUtterance(clean);
+  const voice = window.speechSynthesis.getVoices().find((item) => item.lang.toLowerCase().startsWith(lang));
+  if (voice) utterance.voice = voice;
+  utterance.lang = voice?.lang ?? (lang === "ar" ? "ar-SA" : lang === "fr" ? "fr-FR" : "en-US");
+  utterance.onend = onEnd;
+  utterance.onerror = onEnd;
+  window.speechSynthesis.cancel();
+  window.speechSynthesis.speak(utterance);
+  return true;
 }
 
 function SendIcon() {
@@ -118,22 +181,193 @@ function MenuIcon() {
   );
 }
 
+function BranchSwitch({ index, total, onMove }: { index: number; total: number; onMove: (delta: number) => void }) {
+  if (total < 2) return null;
+  return (
+    <span className="rt-branch" aria-label={`Version ${index + 1} of ${total}`}>
+      <button type="button" aria-label="Previous version" disabled={index <= 0} onClick={() => onMove(-1)}>
+        ‹
+      </button>
+      <span>
+        {index + 1}/{total}
+      </span>
+      <button type="button" aria-label="Next version" disabled={index >= total - 1} onClick={() => onMove(1)}>
+        ›
+      </button>
+    </span>
+  );
+}
+
+function AttachmentView({ item, data }: { item: Attachment; data?: string }) {
+  const [url, setUrl] = useState(data ?? "");
+  const [big, setBig] = useState(false);
+  useEffect(() => {
+    if (data || item.kind !== "image") return;
+    let alive = true;
+    void loadAttachment(item.id).then((value) => {
+      if (alive && value) setUrl(value);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [item.id, item.kind, data]);
+  if (item.kind === "image") {
+    return url ? (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img className="rt-att-img" data-big={big ? "true" : undefined} src={url} alt={item.name} title={item.name} onClick={() => setBig(!big)} />
+    ) : (
+      <span className="rt-att-file">🖼️ {item.name}</span>
+    );
+  }
+  return (
+    <span className="rt-att-file" title={item.name}>
+      📄 <span>{item.name}</span>
+      <i>{item.chars ? `${Math.round(item.chars / 100) / 10}k chars` : sizeLabel(item.size)}</i>
+    </span>
+  );
+}
+
+function Sources({ sources, query }: { sources: Source[]; query?: string }) {
+  return (
+    <div className="rt-sources">
+      <span className="rt-sources-q">{query ? `🌐 “${query}”` : "🔗 Links read"}</span>
+      {sources.length ? (
+        sources.map((source) => (
+          <a key={source.n} className="rt-source" href={source.url} target="_blank" rel="noreferrer noopener" title={source.title}>
+            <b>{source.n}</b>
+            <span>{source.kind === "wiki" ? "Wikipedia" : source.site || source.url.replace(/^https?:\/\//, "").split("/")[0]}</span>
+            <em>{source.title}</em>
+          </a>
+        ))
+      ) : (
+        <span className="rt-faint">nothing found</span>
+      )}
+    </div>
+  );
+}
+
+function UserMessage({
+  message,
+  version,
+  busy,
+  onMove,
+  onEdit,
+}: {
+  message: Message;
+  version: { index: number; total: number };
+  busy: boolean;
+  onMove: (delta: number) => void;
+  onEdit: (text: string) => void;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(message.content);
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className="rt-msg rt-msg--user">
+      {message.attachments?.length ? (
+        <div className="rt-atts">
+          {message.attachments.map((item) => (
+            <AttachmentView key={item.id} item={item} />
+          ))}
+        </div>
+      ) : null}
+      {editing ? (
+        <form
+          className="rt-edit"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (!draft.trim() && !message.attachments?.length) return;
+            setEditing(false);
+            onEdit(draft);
+          }}
+        >
+          <textarea className="rt-input rt-textarea" value={draft} rows={Math.min(10, Math.max(2, draft.split("\n").length))} onChange={(event) => setDraft(event.target.value)} autoFocus />
+          <div className="rt-form-actions">
+            <span className="rt-faint">A new version is added — the old one stays (‹ ›).</span>
+            <span className="rt-site-spacer" />
+            <button type="button" className="rt-btn rt-btn--sm" onClick={() => setEditing(false)}>
+              Cancel
+            </button>
+            <button type="submit" className="rt-btn rt-btn--sm rt-btn--primary" disabled={busy}>
+              Save &amp; send
+            </button>
+          </div>
+        </form>
+      ) : message.content ? (
+        <div className="rt-bubble">{message.content}</div>
+      ) : null}
+      {!editing ? (
+        <div className="rt-actions rt-actions--user">
+          <BranchSwitch index={version.index} total={version.total} onMove={onMove} />
+          <button
+            type="button"
+            className="rt-act"
+            title="Edit and send again"
+            aria-label="Edit"
+            disabled={busy}
+            onClick={() => {
+              setDraft(message.content);
+              setEditing(true);
+            }}
+          >
+            ✏️
+          </button>
+          {message.content ? (
+            <button
+              type="button"
+              className="rt-act"
+              title="Copy"
+              aria-label="Copy"
+              onClick={() => {
+                void navigator.clipboard?.writeText(message.content).then(() => {
+                  setCopied(true);
+                  setTimeout(() => setCopied(false), 1400);
+                });
+              }}
+            >
+              {copied ? "✓" : "⧉"}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 function AssistantMessage({
   message,
-  onRetry,
+  version,
   last,
+  busy,
+  onMove,
+  onRetry,
+  onRegenerate,
+  onFork,
   onMedia,
   onPublished,
 }: {
   message: Message;
-  onRetry: () => void;
+  version: { index: number; total: number };
   last: boolean;
+  busy: boolean;
+  onMove: (delta: number) => void;
+  onRetry: () => void;
+  onRegenerate: () => void;
+  onFork: () => void;
   onMedia: (messageId: string, index: number, result: MediaResult) => void;
   onPublished: (messageId: string, index: number, url: string) => void;
 }) {
   const [copied, setCopied] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
   const name = message.meta?.provider ? PROVIDER_LABELS[message.meta.provider] ?? message.meta.provider : "";
   const pending = Boolean(message.pending);
+  const citations = useMemo(
+    () => (message.sources?.length ? Object.fromEntries(message.sources.map((source) => [source.n, source.url])) : null),
+    [message.sources],
+  );
+  useEffect(() => () => {
+    if (speaking) window.speechSynthesis?.cancel();
+  }, [speaking]);
   const renderBlock: BlockRenderer = (lang, code, closed, index) => {
     if ((lang === "html" || lang === "htm" || !lang) && /^\s*(?:<!--[\s\S]*?-->\s*)?<(?:!doctype\s+html|html[\s>])/i.test(code)) {
       return (
@@ -158,10 +392,24 @@ function AssistantMessage({
         />
       );
     }
+    const artifact = artifactKind(lang, code);
+    if (artifact) {
+      return (
+        <ArtifactBlock
+          kind={artifact}
+          code={code}
+          closed={closed}
+          pending={pending}
+          published={message.sites?.[index]}
+          onPublished={(url) => onPublished(message.id, index, url)}
+        />
+      );
+    }
     return null;
   };
   return (
     <div className="rt-msg rt-msg--assistant">
+      {message.sources || message.query !== undefined ? <Sources sources={message.sources ?? []} query={message.query} /> : null}
       {message.reasoning ? (
         <details className="rt-thinking">
           <summary>{message.pending && !message.content ? "Thinking…" : "Thoughts"}</summary>
@@ -169,13 +417,23 @@ function AssistantMessage({
         </details>
       ) : null}
       <div className="rt-bubble">
-        {message.content ? <RichText text={message.content} renderBlock={renderBlock} /> : null}
+        {message.content ? (
+          <CitationContext.Provider value={citations}>
+            <RichText text={message.content} renderBlock={renderBlock} />
+          </CitationContext.Provider>
+        ) : null}
         {message.pending && !message.content ? (
-          <span className="rt-typing" aria-label="Writing">
-            <i />
-            <i />
-            <i />
-          </span>
+          message.status ? (
+            <span className="rt-status">
+              <span className="rt-spin" aria-hidden /> {message.status}
+            </span>
+          ) : (
+            <span className="rt-typing" aria-label="Writing">
+              <i />
+              <i />
+              <i />
+            </span>
+          )
         ) : null}
         {message.error ? <p className="rt-error" style={{ margin: message.content ? "8px 0 0" : 0 }}>⚠ {message.error}</p> : null}
       </div>
@@ -184,6 +442,7 @@ function AssistantMessage({
           <span>
             {message.pending ? "Asking" : "via"} <b style={{ color: "var(--tx2)" }}>{name}</b> · {message.meta?.model}
             {message.meta?.ms ? ` · ${(message.meta.ms / 1000).toFixed(1)}s` : ""}
+            {message.assistant ? ` · ${message.assistant}` : ""}
           </span>
         ) : null}
         {message.meta?.swappedFrom ? (
@@ -191,6 +450,7 @@ function AssistantMessage({
             ↪ {message.meta.swappedFrom.replace(/:free$/, "")} was busy — another free model answered
           </span>
         ) : null}
+        {message.meta?.notice ? <span className="rt-meta-fallback">ⓘ {message.meta.notice}</span> : null}
         {message.meta?.fallbacks.map((fallback, index) => (
           <span key={index} className="rt-meta-fallback" title={fallback.error}>
             ↪ {PROVIDER_LABELS[fallback.provider] ?? fallback.provider} skipped ({fallback.error.slice(0, 60)}
@@ -198,26 +458,56 @@ function AssistantMessage({
           </span>
         ))}
         {message.stopped ? <span>Stopped</span> : null}
-        {!message.pending && message.content ? (
-          <button
-            type="button"
-            className="rt-btn rt-btn--ghost rt-btn--sm"
-            onClick={() => {
-              void navigator.clipboard?.writeText(message.content).then(() => {
-                setCopied(true);
-                setTimeout(() => setCopied(false), 1400);
-              });
-            }}
-          >
-            {copied ? "Copied" : "Copy"}
-          </button>
-        ) : null}
-        {!message.pending && message.error && last ? (
-          <button type="button" className="rt-btn rt-btn--ghost rt-btn--sm" onClick={onRetry}>
-            Retry
-          </button>
-        ) : null}
       </div>
+      {!pending ? (
+        <div className="rt-actions">
+          <BranchSwitch index={version.index} total={version.total} onMove={onMove} />
+          {message.content ? (
+            <button
+              type="button"
+              className="rt-act"
+              title="Copy"
+              aria-label="Copy"
+              onClick={() => {
+                void navigator.clipboard?.writeText(message.content).then(() => {
+                  setCopied(true);
+                  setTimeout(() => setCopied(false), 1400);
+                });
+              }}
+            >
+              {copied ? "✓" : "⧉"}
+            </button>
+          ) : null}
+          <button type="button" className="rt-act" title="Regenerate — a new version, the old one stays" aria-label="Regenerate" disabled={busy} onClick={onRegenerate}>
+            🔄
+          </button>
+          {message.content ? (
+            <button
+              type="button"
+              className="rt-act"
+              title={speaking ? "Stop reading" : "Read aloud"}
+              aria-label="Read aloud"
+              aria-pressed={speaking}
+              onClick={() => {
+                if (speaking) {
+                  window.speechSynthesis?.cancel();
+                  setSpeaking(false);
+                } else if (speak(message.content, () => setSpeaking(false))) setSpeaking(true);
+              }}
+            >
+              {speaking ? "⏹" : "🔊"}
+            </button>
+          ) : null}
+          <button type="button" className="rt-act" title="Fork — continue from here in a new chat" aria-label="Fork" disabled={busy} onClick={onFork}>
+            ⑂
+          </button>
+          {message.error && last ? (
+            <button type="button" className="rt-btn rt-btn--ghost rt-btn--sm" onClick={onRetry} disabled={busy}>
+              Retry
+            </button>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -229,14 +519,39 @@ export function ChatClient() {
   const [catalogError, setCatalogError] = useState("");
   const [model, setModel] = useState("auto");
   const [mode, setMode] = useState<Mode>("auto");
+  const [web, setWeb] = useState(false);
   const [input, setInput] = useState("");
+  const [files, setFiles] = useState<Prepared[]>([]);
+  const [fileError, setFileError] = useState("");
   const [busy, setBusy] = useState(false);
   const [sideOpen, setSideOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const [customAssistants, setCustomAssistants] = useState<Assistant[]>([]);
+  const [customPrompts, setCustomPrompts] = useState<SavedPrompt[]>([]);
+  const [draftAssistantId, setDraftAssistantId] = useState(DEFAULT_ASSISTANT_ID);
+  const [dialog, setDialog] = useState<null | "assistants" | "prompts">(null);
+  const [filling, setFilling] = useState<SavedPrompt | null>(null);
+  const [slashIndex, setSlashIndex] = useState(0);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [toast, setToast] = useState<{ text: string; url?: string } | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
   const threadRef = useRef<HTMLDivElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const importRef = useRef<HTMLInputElement | null>(null);
   const stickRef = useRef(true);
   const [loaded, setLoaded] = useState(false);
+
+  const notify = useCallback((text: string, url?: string) => {
+    setToast({ text, url });
+  }, []);
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(null), toast.url ? 9000 : 4000);
+    return () => clearTimeout(timer);
+  }, [toast]);
 
   useEffect(() => {
     const saved = loadConversations();
@@ -245,6 +560,10 @@ export function ChatClient() {
     setModel(localStorage.getItem(MODEL_KEY) || "auto");
     const savedMode = localStorage.getItem(MODE_KEY);
     if (MODES.some((item) => item.id === savedMode)) setMode(savedMode as Mode);
+    setWeb(localStorage.getItem(WEB_KEY) === "1");
+    setDraftAssistantId(localStorage.getItem(ASSISTANT_KEY) || DEFAULT_ASSISTANT_ID);
+    setCustomAssistants(loadAssistants());
+    setCustomPrompts(loadPrompts());
     setLoaded(true);
     fetch("/api/router/models", { cache: "no-store" })
       .then(async (response) => {
@@ -258,29 +577,45 @@ export function ChatClient() {
   /* Saved after every change, but never in the middle of a streamed answer —
      and only once the saved chats are in state (the first render's empty list
      must not overwrite them). */
+  const storageWarned = useRef(false);
   useEffect(() => {
     if (!loaded || busy) return;
     try {
       localStorage.setItem(STORE_KEY, JSON.stringify(conversations.slice(0, MAX_CONVERSATIONS)));
     } catch {
-      /* storage full or blocked */
+      if (!storageWarned.current) {
+        storageWarned.current = true;
+        notify("This browser's storage is full — delete old chats or download a backup (⬇ Backup).");
+      }
     }
-  }, [conversations, busy, loaded]);
+  }, [conversations, busy, loaded, notify]);
 
   useEffect(() => {
     if (loaded) localStorage.setItem(MODEL_KEY, model);
   }, [model, loaded]);
-
   useEffect(() => {
     if (loaded) localStorage.setItem(MODE_KEY, mode);
   }, [mode, loaded]);
+  useEffect(() => {
+    if (loaded) localStorage.setItem(WEB_KEY, web ? "1" : "0");
+  }, [web, loaded]);
+  useEffect(() => {
+    if (loaded) localStorage.setItem(ASSISTANT_KEY, draftAssistantId);
+  }, [draftAssistantId, loaded]);
 
   const current = useMemo(() => conversations.find((conversation) => conversation.id === currentId) ?? null, [conversations, currentId]);
+  const children = useMemo(() => childrenOf(current?.messages ?? []), [current?.messages]);
+  const path = useMemo(() => pathTo(current?.messages ?? [], current?.leafId), [current?.messages, current?.leafId]);
+
+  const assistants = useMemo(() => [DEFAULT_ASSISTANT, ...customAssistants, ...BUILTIN_ASSISTANTS], [customAssistants]);
+  const assistantId = current ? current.assistantId ?? DEFAULT_ASSISTANT_ID : draftAssistantId;
+  const assistant = assistants.find((item) => item.id === assistantId) ?? DEFAULT_ASSISTANT;
+  const prompts = useMemo(() => [...customPrompts, ...BUILTIN_PROMPTS], [customPrompts]);
 
   useEffect(() => {
     const thread = threadRef.current;
     if (thread && stickRef.current) thread.scrollTop = thread.scrollHeight;
-  }, [current?.messages]);
+  }, [path]);
 
   const autosize = useCallback(() => {
     const area = textareaRef.current;
@@ -300,33 +635,54 @@ export function ChatClient() {
     );
   }, []);
 
+  /** Asks for an answer under parentId (a user message) and streams it in. */
   const run = useCallback(
-    async (conversation: Conversation, history: Message[], runMode: Mode) => {
-      const assistant: Message = { id: uid(), role: "assistant", content: "", pending: true, meta: { fallbacks: [] } };
+    async (conversation: Conversation, parentId: string, runMode: Mode) => {
+      const reply: Message = {
+        id: uid(),
+        parentId,
+        role: "assistant",
+        content: "",
+        pending: true,
+        createdAt: Date.now(),
+        meta: { fallbacks: [] },
+        ...(assistant.id !== DEFAULT_ASSISTANT_ID ? { assistant: `${assistant.emoji} ${assistant.name}` } : {}),
+      };
       const conversationId = conversation.id;
+      const history = pathTo(conversation.messages, parentId);
       setConversations((previous) => {
         const others = previous.filter((item) => item.id !== conversationId);
-        return [{ ...conversation, model, updatedAt: Date.now(), messages: [...history, assistant] }, ...others];
+        return [{ ...conversation, model, updatedAt: Date.now(), leafId: reply.id, messages: [...conversation.messages, reply] }, ...others];
       });
       setCurrentId(conversationId);
       setBusy(true);
       stickRef.current = true;
       const controller = new AbortController();
       abortRef.current = controller;
-      const patch = (fn: (message: Message) => Message) => patchMessage(conversationId, assistant.id, fn);
+      const patch = (fn: (message: Message) => Message) => patchMessage(conversationId, reply.id, fn);
 
       try {
+        const messages = await toWire(history);
         const response = await fetch("/api/router/chat", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ model, mode: runMode, messages: forModel(history) }),
+          body: JSON.stringify({
+            model,
+            mode: runMode,
+            messages,
+            web,
+            ...(assistant.temperature !== undefined ? { temperature: assistant.temperature } : {}),
+            ...(assistant.instructions ? { assistant: { name: assistant.name, instructions: assistant.instructions, tools: assistant.tools } } : {}),
+          }),
           signal: controller.signal,
         });
         if (!response.ok || !response.body) {
           const detail =
             response.status === 401
               ? "Your session ended — open the studio and sign in again."
-              : ((await response.json().catch(() => null)) as { error?: string } | null)?.error ?? `Request failed (${response.status})`;
+              : response.status === 413
+                ? "The pictures and files are too big to send together — remove some and try again."
+                : ((await response.json().catch(() => null)) as { error?: string } | null)?.error ?? `Request failed (${response.status})`;
           patch((message) => ({ ...message, pending: false, error: detail }));
           return;
         }
@@ -349,9 +705,24 @@ export function ChatClient() {
               continue;
             }
             switch (event.type) {
+              case "status":
+                patch((message) => ({ ...message, status: String(event.text) }));
+                break;
+              case "sources":
+                patch((message) => ({
+                  ...message,
+                  status: undefined,
+                  sources: Array.isArray(event.items) ? (event.items as Source[]) : [],
+                  ...(event.query ? { query: String(event.query) } : {}),
+                }));
+                break;
+              case "notice":
+                patch((message) => ({ ...message, meta: { ...message.meta!, notice: String(event.text) } }));
+                break;
               case "route":
                 patch((message) => ({
                   ...message,
+                  status: undefined,
                   meta: {
                     ...message.meta!,
                     provider: String(event.provider),
@@ -374,51 +745,140 @@ export function ChatClient() {
                 patch((message) => ({ ...message, reasoning: (message.reasoning ?? "") + String(event.text) }));
                 break;
               case "delta":
-                patch((message) => ({ ...message, content: message.content + String(event.text) }));
+                patch((message) => ({ ...message, status: undefined, content: message.content + String(event.text) }));
                 break;
               case "done":
                 patch((message) => ({ ...message, pending: false, meta: { ...message.meta!, ms: Number(event.ms) } }));
                 break;
               case "error":
-                patch((message) => ({ ...message, pending: false, error: String(event.error) }));
+                patch((message) => ({ ...message, pending: false, status: undefined, error: String(event.error) }));
                 break;
             }
           }
         }
-        patch((message) => (message.pending ? { ...message, pending: false } : message));
+        patch((message) => (message.pending ? { ...message, pending: false, status: undefined } : message));
       } catch (error) {
-        if (controller.signal.aborted) patch((message) => ({ ...message, pending: false, stopped: true }));
-        else patch((message) => ({ ...message, pending: false, error: "Lost the connection — try again." }));
+        if (controller.signal.aborted) patch((message) => ({ ...message, pending: false, status: undefined, stopped: true }));
+        else patch((message) => ({ ...message, pending: false, status: undefined, error: "Lost the connection — try again." }));
         void error;
       } finally {
         abortRef.current = null;
         setBusy(false);
       }
     },
-    [model, patchMessage],
+    [model, web, assistant, patchMessage],
   );
 
   const send = useCallback(
-    (text: string, sendMode: Mode = mode) => {
+    async (text: string, sendMode: Mode = mode) => {
       const content = text.trim();
-      if (!content || busy) return;
-      const base: Conversation =
-        current ?? { id: uid(), title: content.slice(0, 70), updatedAt: Date.now(), model, messages: [] };
-      const history = [...base.messages.filter((message) => !(message.role === "assistant" && !message.content)), { id: uid(), role: "user" as const, content }];
+      if ((!content && !files.length) || busy) return;
+      const attachments = files.map((file) => file.meta);
+      try {
+        await Promise.all(files.map((file) => saveAttachment(file.meta.id, file.data)));
+      } catch {
+        setFileError("This browser refused to store the files — try again without them.");
+        return;
+      }
+      const base: Conversation = current ?? {
+        id: uid(),
+        title: "",
+        updatedAt: Date.now(),
+        model,
+        messages: [],
+        v: 2,
+        ...(draftAssistantId !== DEFAULT_ASSISTANT_ID ? { assistantId: draftAssistantId } : {}),
+      };
+      /* a failed, empty answer at the end is dropped rather than kept above the new question */
+      let messages = base.messages;
+      let tip = path.length ? path[path.length - 1] : undefined;
+      if (current && tip && tip.role === "assistant" && !tip.content && !tip.pending) {
+        messages = withoutBranch(messages, tip.id);
+        tip = path.length > 1 ? path[path.length - 2] : undefined;
+      }
+      const user: Message = {
+        id: uid(),
+        parentId: tip?.id ?? null,
+        role: "user",
+        content,
+        createdAt: Date.now(),
+        ...(attachments.length ? { attachments } : {}),
+      };
+      const title = base.messages.length ? base.title : (content || attachments[0]?.name || "New chat").slice(0, 70);
       setInput("");
+      setFiles([]);
+      setFileError("");
       setSideOpen(false);
-      void run({ ...base, title: base.messages.length ? base.title : content.slice(0, 70) }, history, sendMode);
+      void run({ ...base, title, messages: [...messages, user] }, user.id, sendMode);
     },
-    [busy, current, mode, model, run],
+    [busy, current, draftAssistantId, files, mode, model, path, run],
   );
 
-  const retry = useCallback(() => {
-    if (!current || busy) return;
-    const messages = [...current.messages];
-    while (messages.length && messages[messages.length - 1].role === "assistant") messages.pop();
-    if (!messages.length) return;
-    void run(current, messages, mode);
-  }, [busy, current, mode, run]);
+  const retry = useCallback(
+    (failed: Message) => {
+      if (!current || busy || !failed.parentId) return;
+      const messages = failed.content ? current.messages : withoutBranch(current.messages, failed.id);
+      void run({ ...current, messages }, failed.parentId, mode);
+    },
+    [busy, current, mode, run],
+  );
+
+  const regenerate = useCallback(
+    (message: Message) => {
+      if (!current || busy || !message.parentId) return;
+      void run(current, message.parentId, mode);
+    },
+    [busy, current, mode, run],
+  );
+
+  const editMessage = useCallback(
+    (message: Message, text: string) => {
+      if (!current || busy) return;
+      const user: Message = {
+        id: uid(),
+        parentId: message.parentId ?? null,
+        role: "user",
+        content: text.trim(),
+        createdAt: Date.now(),
+        ...(message.attachments?.length ? { attachments: message.attachments } : {}),
+      };
+      void run({ ...current, messages: [...current.messages, user] }, user.id, mode);
+    },
+    [busy, current, mode, run],
+  );
+
+  const moveVersion = useCallback(
+    (message: Message, delta: number) => {
+      if (!current || busy) return;
+      const versions = versionsOf(children, message);
+      const target = versions[versions.findIndex((item) => item.id === message.id) + delta];
+      if (!target) return;
+      const leafId = newestLeaf(children, target.id);
+      setConversations((previous) => previous.map((conversation) => (conversation.id === current.id ? { ...conversation, leafId } : conversation)));
+    },
+    [busy, children, current],
+  );
+
+  const fork = useCallback(
+    (message: Message) => {
+      if (!current || busy) return;
+      const branch = pathTo(current.messages, message.id).map((item) => ({ ...item, pending: false, status: undefined }));
+      const copy: Conversation = {
+        id: uid(),
+        title: `⑂ ${current.title}`.slice(0, 80),
+        updatedAt: Date.now(),
+        model: current.model,
+        messages: branch,
+        leafId: message.id,
+        v: 2,
+        ...(current.assistantId ? { assistantId: current.assistantId } : {}),
+      };
+      setConversations((previous) => [copy, ...previous]);
+      setCurrentId(copy.id);
+      notify("Forked: this branch continues in a new chat.");
+    },
+    [busy, current, notify],
+  );
 
   /* Results of generated images/videos and published links are kept with the
      message, so they survive a reload. Patched by id: the chat may have
@@ -435,29 +895,193 @@ export function ChatClient() {
     [currentConversationId, patchMessage],
   );
 
+  /* ── attachments ── */
+  const addFiles = useCallback(
+    async (list: FileList | File[]) => {
+      setFileError("");
+      let count = files.length;
+      let pictures = files.filter((file) => file.meta.kind === "image").length;
+      for (const file of [...list]) {
+        if (count >= MAX_FILES) {
+          setFileError(`${MAX_FILES} files per message at most.`);
+          break;
+        }
+        const isPicture = /^image\//.test(file.type) || /\.(heic|heif)$/i.test(file.name);
+        if (isPicture && pictures >= MAX_IMAGES) {
+          setFileError(`${MAX_IMAGES} pictures per message at most.`);
+          continue;
+        }
+        try {
+          const prepared = await prepareFile(file);
+          count++;
+          if (prepared.meta.kind === "image") pictures++;
+          setFiles((previous) => [...previous, prepared]);
+        } catch (error) {
+          setFileError(error instanceof Error ? error.message : String(error));
+        }
+      }
+      setTimeout(() => textareaRef.current?.focus(), 0);
+    },
+    [files],
+  );
+
+  /* ── prompts: / menu and {{variables}} ── */
+  const slashQuery = /^\/([\w-]*)$/.exec(input)?.[1];
+  const slashItems = useMemo(() => {
+    if (slashQuery === undefined) return [];
+    const query = slashQuery.toLowerCase();
+    return prompts.filter((prompt) => prompt.command.startsWith(query) || prompt.name.toLowerCase().includes(query)).slice(0, 8);
+  }, [prompts, slashQuery]);
+  useEffect(() => setSlashIndex(0), [slashQuery]);
+
+  const applyPrompt = useCallback((prompt: SavedPrompt) => {
+    setDialog(null);
+    if (promptVariables(prompt.text).length) {
+      setFilling(prompt);
+      setInput("");
+    } else {
+      setFilling(null);
+      setInput(fillPrompt(prompt.text, {}));
+      setTimeout(() => textareaRef.current?.focus(), 0);
+    }
+  }, []);
+
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (slashQuery !== undefined) {
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        event.preventDefault();
+        const size = Math.max(slashItems.length, 1);
+        setSlashIndex((index) => (index + (event.key === "ArrowDown" ? 1 : size - 1)) % size);
+        return;
+      }
+      if ((event.key === "Enter" || event.key === "Tab") && slashItems[slashIndex]) {
+        event.preventDefault();
+        applyPrompt(slashItems[slashIndex]);
+        return;
+      }
+      if (event.key === "Escape") {
+        setInput("");
+        return;
+      }
+    }
     if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
     if (window.matchMedia("(pointer: coarse)").matches) return;
     event.preventDefault();
-    send(input);
+    void send(input);
   };
 
+  /* ── chats ── */
   const newChat = () => {
     if (busy) return;
     setCurrentId(null);
     setSideOpen(false);
+    setMenuOpen(false);
     setTimeout(() => textareaRef.current?.focus(), 0);
   };
 
   const removeConversation = (id: string) => {
     if (busy) return;
+    const target = conversations.find((conversation) => conversation.id === id);
+    if (target) {
+      const unused = new Set(target.messages.flatMap((message) => message.attachments?.map((item) => item.id) ?? []));
+      for (const conversation of conversations)
+        if (conversation.id !== id) for (const message of conversation.messages) for (const item of message.attachments ?? []) unused.delete(item.id);
+      void deleteAttachments([...unused]);
+    }
     setConversations((previous) => previous.filter((conversation) => conversation.id !== id));
     if (currentId === id) setCurrentId(null);
+  };
+
+  const pickAssistant = (id: string) => {
+    const picked = assistants.find((item) => item.id === id) ?? DEFAULT_ASSISTANT;
+    if (current) {
+      setConversations((previous) =>
+        previous.map((conversation) => (conversation.id === current.id ? { ...conversation, assistantId: id === DEFAULT_ASSISTANT_ID ? undefined : id } : conversation)),
+      );
+    }
+    setDraftAssistantId(id);
+    if (picked.model) setModel(picked.model);
+    setDialog(null);
+    notify(`${picked.emoji} ${picked.name} is answering${current?.messages.length ? " from now on in this chat" : ""}.`);
+  };
+
+  const filesOf = async (list: Conversation[]) => {
+    const data: Record<string, string> = {};
+    for (const conversation of list)
+      for (const message of conversation.messages)
+        for (const item of message.attachments ?? []) {
+          const value = await loadAttachment(item.id);
+          if (value) data[item.id] = value;
+        }
+    return data;
+  };
+
+  const exportCurrent = async (format: "md" | "txt" | "json") => {
+    setMenuOpen(false);
+    if (!current) return;
+    const name = fileSlug(current.title);
+    if (format === "md") download(`${name}.md`, toMarkdown(current.title, path), "text/markdown;charset=utf-8");
+    else if (format === "txt") download(`${name}.txt`, toText(current.title, path), "text/plain;charset=utf-8");
+    else download(`${name}.json`, toBackup([current], await filesOf([current])), "application/json");
+  };
+
+  const backupAll = async () => {
+    if (!conversations.length) return notify("No chats to back up yet.");
+    download(`luxora-chats-${new Date().toISOString().slice(0, 10)}.json`, toBackup(conversations, await filesOf(conversations)), "application/json");
+  };
+
+  const importFile = async (file: File) => {
+    try {
+      const parsed = parseImport(JSON.parse(await file.text()));
+      for (const [id, data] of Object.entries(parsed.files)) await saveAttachment(id, data).catch(() => undefined);
+      const incoming = parsed.conversations.sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 100);
+      setConversations((previous) => [...incoming, ...previous]);
+      setCurrentId(incoming[0].id);
+      setSideOpen(false);
+      notify(
+        `Imported ${incoming.length} chat${incoming.length > 1 ? "s" : ""} from ${parsed.source}` +
+          (parsed.conversations.length > incoming.length ? ` (the ${incoming.length} newest of ${parsed.conversations.length})` : "") +
+          ".",
+      );
+    } catch (error) {
+      notify(error instanceof SyntaxError ? "This is not a JSON file." : error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  const share = async () => {
+    setMenuOpen(false);
+    if (!current || sharing) return;
+    setSharing(true);
+    try {
+      const response = await fetch("/api/router/publish", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ html: shareHtml(current.title, path) }),
+      });
+      const data = (await response.json().catch(() => null)) as { url?: string; error?: string } | null;
+      if (!response.ok || !data?.url) throw new Error(response.status === 401 ? "Sign in again first." : data?.error ?? `Sharing failed (${response.status})`);
+      const url = new URL(data.url, window.location.origin).href;
+      setConversations((previous) => previous.map((conversation) => (conversation.id === current.id ? { ...conversation, shareUrl: url } : conversation)));
+      await navigator.clipboard?.writeText(url).catch(() => undefined);
+      notify("Public read-only link (copied):", url);
+    } catch (error) {
+      notify(error instanceof Error ? error.message : String(error));
+    } finally {
+      setSharing(false);
+    }
   };
 
   const providers = catalog?.providers ?? [];
   const autoNames = (catalog?.auto ?? []).map((entry) => PROVIDER_LABELS[entry.provider] ?? entry.provider);
   const autoLabel = autoNames.length ? `Auto · ${[...new Set(autoNames)].join(" → ")}` : "Auto";
+  const needle = search.trim().toLowerCase();
+  const shown = needle
+    ? conversations.filter(
+        (conversation) => conversation.title.toLowerCase().includes(needle) || conversation.messages.some((message) => message.content.toLowerCase().includes(needle)),
+      )
+    : conversations;
+  const hasPictures = files.some((file) => file.meta.kind === "image");
+  const lastId = path.length ? path[path.length - 1].id : "";
 
   return (
     <div className="rt-chat">
@@ -466,9 +1090,10 @@ export function ChatClient() {
         <button type="button" className="rt-btn rt-btn--primary" onClick={newChat} disabled={busy}>
           + New chat
         </button>
+        <input className="rt-input rt-search" type="search" placeholder="🔍 Search chats…" value={search} onChange={(event) => setSearch(event.target.value)} aria-label="Search chats" />
         <div className="rt-side-list">
-          {conversations.length ? (
-            conversations.map((conversation) => (
+          {shown.length ? (
+            shown.map((conversation) => (
               <div
                 key={conversation.id}
                 role="button"
@@ -484,7 +1109,10 @@ export function ChatClient() {
                   if (event.key === "Enter" && !busy) setCurrentId(conversation.id);
                 }}
               >
-                <span className="rt-side-title">{conversation.title || "New chat"}</span>
+                <span className="rt-side-title">
+                  {conversation.assistantId ? `${assistants.find((item) => item.id === conversation.assistantId)?.emoji ?? "🤖"} ` : ""}
+                  {conversation.title || "New chat"}
+                </span>
                 <button
                   type="button"
                   className="rt-side-del"
@@ -500,22 +1128,105 @@ export function ChatClient() {
             ))
           ) : (
             <p className="rt-faint" style={{ padding: "6px 10px" }}>
-              Your chats stay in this browser.
+              {needle ? "No chat matches." : "Your chats stay in this browser."}
             </p>
           )}
+        </div>
+        <div className="rt-side-tools">
+          <button type="button" className="rt-btn rt-btn--ghost rt-btn--sm" onClick={() => setDialog("assistants")}>
+            🤖 Assistants
+          </button>
+          <button type="button" className="rt-btn rt-btn--ghost rt-btn--sm" onClick={() => setDialog("prompts")}>
+            📚 Prompts
+          </button>
+          <button type="button" className="rt-btn rt-btn--ghost rt-btn--sm" onClick={() => importRef.current?.click()} title="Luxora backup, ChatGPT conversations.json or LibreChat export">
+            ⬆ Import
+          </button>
+          <button type="button" className="rt-btn rt-btn--ghost rt-btn--sm" onClick={() => void backupAll()}>
+            ⬇ Backup
+          </button>
         </div>
         <Link href="/router" className="rt-btn rt-btn--ghost" style={{ justifyContent: "flex-start" }}>
           ⚙ Providers &amp; keys
         </Link>
+        <input
+          ref={importRef}
+          type="file"
+          accept="application/json,.json"
+          hidden
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            event.target.value = "";
+            if (file) void importFile(file);
+          }}
+        />
       </aside>
 
       <section className="rt-main">
-        <div className="rt-row rt-mobile-only" style={{ padding: "8px 12px 0", gap: 6 }}>
-          <button type="button" className="rt-btn rt-btn--sm" onClick={() => setSideOpen(true)}>
-            <MenuIcon /> Chats
+        <div className="rt-head">
+          <button type="button" className="rt-btn rt-btn--sm rt-mobile-only" onClick={() => setSideOpen(true)} aria-label="Chats">
+            <MenuIcon />
           </button>
-          <button type="button" className="rt-btn rt-btn--sm" onClick={newChat} disabled={busy}>
-            + New
+          <button type="button" className="rt-asst" onClick={() => setDialog("assistants")} title="Choose an assistant">
+            <span className="rt-asst-emoji">{assistant.emoji}</span>
+            <span className="rt-asst-name">{assistant.name}</span>
+            <span aria-hidden>▾</span>
+          </button>
+          <select className="rt-select rt-head-model" value={model} onChange={(event) => setModel(event.target.value)} aria-label="Model" disabled={busy}>
+            <option value="auto">{autoLabel}</option>
+            {providers.map((provider) => (
+              <optgroup key={provider.id} label={`${provider.name}${provider.tier === "paid" ? " (paid)" : ""}`}>
+                {provider.models.map((item) => (
+                  <option key={item} value={`${provider.id}/${item}`}>
+                    {`${provider.name} · ${item}${item === provider.defaultModel ? " ★" : ""}`}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+            {model !== "auto" && !providers.some((provider) => model.startsWith(`${provider.id}/`)) ? <option value={model}>{model}</option> : null}
+          </select>
+          <span className="rt-site-spacer" />
+          {current?.messages.length ? (
+            <div className="rt-menu-wrap">
+              <button type="button" className="rt-btn rt-btn--ghost rt-btn--sm" onClick={() => setMenuOpen(!menuOpen)} aria-expanded={menuOpen} aria-label="Share and export">
+                {sharing ? "…" : "⋯"}
+              </button>
+              {menuOpen ? (
+                <>
+                  <div className="rt-menu-scrim" onClick={() => setMenuOpen(false)} />
+                  <div className="rt-menu" role="menu">
+                    <button type="button" role="menuitem" onClick={() => void share()}>
+                      🔗 Share link (read-only)
+                    </button>
+                    <button type="button" role="menuitem" onClick={() => void exportCurrent("md")}>
+                      ⬇ Export Markdown
+                    </button>
+                    <button type="button" role="menuitem" onClick={() => void exportCurrent("txt")}>
+                      ⬇ Export text
+                    </button>
+                    <button type="button" role="menuitem" onClick={() => void exportCurrent("json")}>
+                      ⬇ Export JSON
+                    </button>
+                    {lastId ? (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setMenuOpen(false);
+                          const tip = path[path.length - 1];
+                          if (tip) fork(tip);
+                        }}
+                      >
+                        ⑂ Duplicate this branch
+                      </button>
+                    ) : null}
+                  </div>
+                </>
+              ) : null}
+            </div>
+          ) : null}
+          <button type="button" className="rt-btn rt-btn--sm rt-mobile-only" onClick={newChat} disabled={busy} aria-label="New chat">
+            +
           </button>
         </div>
         <div
@@ -527,13 +1238,24 @@ export function ChatClient() {
           }}
         >
           <div className="rt-thread-inner">
-            {!current?.messages.length ? (
+            {!path.length ? (
               <div className="rt-empty">
-                <h1>Chno nsawbo lyoum? ✨</h1>
-                <p className="rt-muted">
-                  Sowel ay haja, wla tleb <b>site / app</b> (katchoufo live o tqder tpubliyih b lien), <b>tswira</b> wla <b>video</b> — kolchi fabor.
-                  Ktab b Darija, Français wla English.
-                </p>
+                {assistant.id === DEFAULT_ASSISTANT_ID ? (
+                  <>
+                    <h1>Chno nsawbo lyoum? ✨</h1>
+                    <p className="rt-muted">
+                      Sowel ay haja, wla tleb <b>site / app</b>, <b>tswira</b>, <b>video</b> wla <b>diagramme</b> — kolchi fabor. Zid <b>📎 tsawer wla PDF</b>, cha3el{" "}
+                      <b>🌐 Web</b> l l-akhbar, wla ktab <b>/</b> l les prompts. Darija, Français wla English.
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <h1>
+                      {assistant.emoji} {assistant.name}
+                    </h1>
+                    <p className="rt-muted">{assistant.instructions.slice(0, 220) + (assistant.instructions.length > 220 ? "…" : "")}</p>
+                  </>
+                )}
                 {catalogError ? <p className="rt-error">{catalogError}</p> : null}
                 {catalog && !providers.length ? (
                   <p className="rt-error">
@@ -541,36 +1263,95 @@ export function ChatClient() {
                   </p>
                 ) : null}
                 <div className="rt-chips">
-                  {SUGGESTIONS.map((suggestion) => (
-                    <button key={suggestion.text} type="button" className="rt-chip" onClick={() => send(suggestion.text, suggestion.mode)} disabled={busy}>
-                      {suggestion.text}
-                    </button>
-                  ))}
+                  {assistant.starters.length
+                    ? assistant.starters.map((starter) => (
+                        <button key={starter} type="button" className="rt-chip" onClick={() => void send(starter, "auto")} disabled={busy}>
+                          {starter}
+                        </button>
+                      ))
+                    : SUGGESTIONS.map((suggestion) => (
+                        <button
+                          key={suggestion.text}
+                          type="button"
+                          className="rt-chip"
+                          onClick={() => {
+                            if (suggestion.web) setWeb(true);
+                            void send(suggestion.text.replace(/\s*\(web\)$/, ""), suggestion.mode);
+                          }}
+                          disabled={busy}
+                        >
+                          {suggestion.text}
+                        </button>
+                      ))}
                 </div>
               </div>
             ) : (
-              current.messages.map((message, index) =>
-                message.role === "user" ? (
-                  <div key={message.id} className="rt-msg rt-msg--user">
-                    <div className="rt-bubble">{message.content}</div>
-                  </div>
+              path.map((message) => {
+                const versions = versionsOf(children, message);
+                const version = { index: versions.findIndex((item) => item.id === message.id), total: versions.length };
+                return message.role === "user" ? (
+                  <UserMessage
+                    key={message.id}
+                    message={message}
+                    version={version}
+                    busy={busy}
+                    onMove={(delta) => moveVersion(message, delta)}
+                    onEdit={(text) => editMessage(message, text)}
+                  />
                 ) : (
                   <AssistantMessage
                     key={message.id}
                     message={message}
-                    onRetry={retry}
-                    last={index === current.messages.length - 1}
+                    version={version}
+                    last={message.id === lastId}
+                    busy={busy}
+                    onMove={(delta) => moveVersion(message, delta)}
+                    onRetry={() => retry(message)}
+                    onRegenerate={() => regenerate(message)}
+                    onFork={() => fork(message)}
                     onMedia={onMedia}
                     onPublished={onPublished}
                   />
-                ),
-              )
+                );
+              })
             )}
           </div>
         </div>
 
         <div className="rt-composer">
-          <div className="rt-composer-box">
+          <div
+            className="rt-composer-box"
+            data-drag={dragging ? "true" : undefined}
+            onDragOver={(event) => {
+              if (![...event.dataTransfer.types].includes("Files")) return;
+              event.preventDefault();
+              setDragging(true);
+            }}
+            onDragLeave={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false);
+            }}
+            onDrop={(event) => {
+              if (!event.dataTransfer.files.length) return;
+              event.preventDefault();
+              setDragging(false);
+              void addFiles(event.dataTransfer.files);
+            }}
+          >
+            {slashQuery !== undefined && !filling ? (
+              <SlashMenu items={slashItems} active={slashIndex} onPick={applyPrompt} onHover={setSlashIndex} />
+            ) : null}
+            {filling ? (
+              <PromptFill
+                key={filling.id}
+                prompt={filling}
+                onCancel={() => setFilling(null)}
+                onInsert={(text) => {
+                  setFilling(null);
+                  setInput(text);
+                  setTimeout(() => textareaRef.current?.focus(), 0);
+                }}
+              />
+            ) : null}
             <div className="rt-modes" role="radiogroup" aria-label="What to make">
               {MODES.map((item) => (
                 <button
@@ -588,32 +1369,57 @@ export function ChatClient() {
                 </button>
               ))}
             </div>
+            {files.length ? (
+              <div className="rt-atts rt-atts--pending">
+                {files.map((file) => (
+                  <span key={file.meta.id} className="rt-att-pending">
+                    <AttachmentView item={file.meta} data={file.meta.kind === "image" ? file.data : undefined} />
+                    <button type="button" aria-label={`Remove ${file.meta.name}`} onClick={() => setFiles((previous) => previous.filter((item) => item.meta.id !== file.meta.id))}>
+                      ×
+                    </button>
+                  </span>
+                ))}
+              </div>
+            ) : null}
+            {fileError ? <p className="rt-error rt-composer-note">⚠ {fileError}</p> : null}
+            {hasPictures && model !== "auto" && !/gemini|vision|vl|gpt-4o|gpt-5|claude|gemma|llama-4|pixtral/i.test(model) ? (
+              <p className="rt-composer-note rt-faint">🖼️ This model may not see pictures — Auto sends them to one that can (Gemini…).</p>
+            ) : null}
             <textarea
               ref={textareaRef}
               value={input}
               rows={1}
-              placeholder={MODES.find((item) => item.id === mode)?.placeholder}
+              placeholder={dragging ? "Drop the files here…" : MODES.find((item) => item.id === mode)?.placeholder}
               onChange={(event) => setInput(event.target.value)}
               onKeyDown={onKeyDown}
+              onPaste={(event) => {
+                const pasted = [...event.clipboardData.files].filter((file) => /^image\//.test(file.type));
+                if (!pasted.length) return;
+                event.preventDefault();
+                void addFiles(pasted);
+              }}
               aria-label="Message"
             />
             <div className="rt-composer-row">
-              <select className="rt-select" value={model} onChange={(event) => setModel(event.target.value)} aria-label="Model" disabled={busy}>
-                <option value="auto">{autoLabel}</option>
-                {providers.map((provider) => (
-                  <optgroup key={provider.id} label={`${provider.name}${provider.tier === "paid" ? " (paid)" : ""}`}>
-                    {provider.models.map((item) => (
-                      <option key={item} value={`${provider.id}/${item}`}>
-                        {`${provider.name} · ${item}${item === provider.defaultModel ? " ★" : ""}`}
-                      </option>
-                    ))}
-                  </optgroup>
-                ))}
-              </select>
+              <button type="button" className="rt-tool" onClick={() => fileInputRef.current?.click()} title="Attach pictures, PDFs or text files" aria-label="Attach files" disabled={busy}>
+                📎
+              </button>
+              <button
+                type="button"
+                className="rt-tool"
+                aria-pressed={web}
+                onClick={() => setWeb(!web)}
+                title={web ? "Web is on: latest news + Wikipedia are searched for every message" : "Search the web (latest news + Wikipedia)"}
+              >
+                🌐<span className="rt-tool-label">Web</span>
+              </button>
+              <button type="button" className="rt-tool" onClick={() => setDialog("prompts")} title="Prompts (or type / in the box)" aria-label="Prompts">
+                📚
+              </button>
               <ChatMic
                 disabled={busy}
                 onText={(text) => {
-                  setInput((current) => (current.trim() ? `${current.trimEnd()} ${text}` : text));
+                  setInput((value) => (value.trim() ? `${value.trimEnd()} ${text}` : text));
                   setTimeout(() => textareaRef.current?.focus(), 0);
                 }}
               />
@@ -622,14 +1428,78 @@ export function ChatClient() {
                   <StopIcon />
                 </button>
               ) : (
-                <button type="button" className="rt-btn rt-btn--primary rt-send" onClick={() => send(input)} disabled={!input.trim()} aria-label="Send">
+                <button type="button" className="rt-btn rt-btn--primary rt-send" onClick={() => void send(input)} disabled={!input.trim() && !files.length} aria-label="Send">
                   <SendIcon />
                 </button>
               )}
             </div>
+            <input
+              ref={fileInputRef}
+              type="file"
+              multiple
+              accept={ACCEPT}
+              hidden
+              onChange={(event) => {
+                const list = event.target.files ? [...event.target.files] : [];
+                event.target.value = "";
+                if (list.length) void addFiles(list);
+              }}
+            />
           </div>
         </div>
       </section>
+
+      {dialog === "assistants" ? (
+        <AssistantsDialog
+          builtins={BUILTIN_ASSISTANTS}
+          custom={customAssistants}
+          currentId={assistant.id}
+          providers={providers}
+          onUse={pickAssistant}
+          onSave={(saved) => {
+            const next = customAssistants.some((item) => item.id === saved.id)
+              ? customAssistants.map((item) => (item.id === saved.id ? saved : item))
+              : [saved, ...customAssistants];
+            setCustomAssistants(next);
+            saveAssistants(next);
+          }}
+          onDelete={(id) => {
+            const next = customAssistants.filter((item) => item.id !== id);
+            setCustomAssistants(next);
+            saveAssistants(next);
+            if (draftAssistantId === id) setDraftAssistantId(DEFAULT_ASSISTANT_ID);
+          }}
+          onClose={() => setDialog(null)}
+        />
+      ) : null}
+      {dialog === "prompts" ? (
+        <PromptsDialog
+          builtins={BUILTIN_PROMPTS}
+          custom={customPrompts}
+          onUse={applyPrompt}
+          onSave={(saved) => {
+            const next = customPrompts.some((item) => item.id === saved.id) ? customPrompts.map((item) => (item.id === saved.id ? saved : item)) : [saved, ...customPrompts];
+            setCustomPrompts(next);
+            savePrompts(next);
+          }}
+          onDelete={(id) => {
+            const next = customPrompts.filter((item) => item.id !== id);
+            setCustomPrompts(next);
+            savePrompts(next);
+          }}
+          onClose={() => setDialog(null)}
+        />
+      ) : null}
+      {toast ? (
+        <div className="rt-toast" role="status">
+          {toast.text}{" "}
+          {toast.url ? (
+            <a href={toast.url} target="_blank" rel="noreferrer noopener">
+              {toast.url.replace(/^https?:\/\//, "")}
+            </a>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }

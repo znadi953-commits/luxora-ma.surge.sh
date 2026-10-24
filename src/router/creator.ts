@@ -36,7 +36,16 @@ IMAGE / PHOTO / LOGO / POSTER / DRAWING / WALLPAPER / THUMBNAIL
 VIDEO / CLIP / ANIMATION / REEL
 - One short sentence, then a \`\`\`video block: an optional first line "ratio: 16:9" (or 9:16, 1:1), then ONE English prompt for a single 3-5 second shot — subject, action, camera movement, lighting, mood — under 80 words. For a longer story, offer a few separate clips.
 
-Never say you cannot make images, videos, websites or apps — write the block; the app renders it.`;
+DIAGRAM / FLOWCHART / MIND MAP / TIMELINE / ORG CHART / PROCESS / GANTT / PIE CHART
+- One short sentence, then a \`\`\`mermaid block (flowchart TD, sequenceDiagram, mindmap, timeline, gantt, pie, classDiagram, erDiagram, journey). Put every label that has spaces, accents or punctuation in double quotes: A["Étape 1 : l'idée"]. The app draws it and exports it as SVG or PNG.
+
+REACT COMPONENT (only when the user asks for React or a component)
+- One \`\`\`jsx block holding a single file with \`export default function App()\`. Imports allowed: react, lucide-react, recharts, framer-motion — nothing else (no @/components, no CSS imports). Style with Tailwind classes. The app runs it live.
+
+SVG (only when the user asks for SVG, an icon or a vector drawing as code)
+- One \`\`\`svg block with one complete <svg xmlns="http://www.w3.org/2000/svg" viewBox="…"> element.
+
+Never say you cannot make images, videos, websites, apps or diagrams — write the block; the app renders it.`;
 
 const MODE_INSTRUCTIONS: Record<Exclude<CreatorMode, "auto">, string> = {
   site: "The user switched the chat to SITE / APP mode: answer with one complete HTML document in a ```html block (the full updated document when they ask for changes).",
@@ -46,4 +55,31 @@ const MODE_INSTRUCTIONS: Record<Exclude<CreatorMode, "auto">, string> = {
 
 export function creatorSystemPrompt(mode: CreatorMode): string {
   return [DEFAULT_SYSTEM_PROMPT, CREATOR_PROMPT, mode === "auto" ? "" : MODE_INSTRUCTIONS[mode]].filter(Boolean).join("\n\n");
+}
+
+/** A custom assistant made in the chat (LibreChat-style presets): its own instructions, with or without the studio's tools. */
+export interface AssistantProfile {
+  name: string;
+  instructions: string;
+  /** keep the sites / images / videos / diagrams formats */
+  tools: boolean;
+}
+
+export function cleanAssistant(value: unknown): AssistantProfile | null {
+  if (!value || typeof value !== "object") return null;
+  const record = value as { name?: unknown; instructions?: unknown; tools?: unknown };
+  const instructions = typeof record.instructions === "string" ? record.instructions.trim().slice(0, 8_000) : "";
+  if (!instructions) return null;
+  const name = typeof record.name === "string" ? record.name.trim().slice(0, 60) : "";
+  return { name: name || "Assistant", instructions, tools: record.tools !== false };
+}
+
+/** The /chat page's system prompt: the studio's abilities, the chosen assistant, and today's date. */
+export function chatSystemPrompt(mode: CreatorMode, assistant: AssistantProfile | null): string {
+  const today = new Intl.DateTimeFormat("en-GB", { dateStyle: "full", timeZone: "Africa/Casablanca" }).format(new Date());
+  const base = assistant && !assistant.tools ? DEFAULT_SYSTEM_PROMPT : creatorSystemPrompt(mode);
+  const profile = assistant
+    ? `ASSISTANT PROFILE — the user set you up as “${assistant.name}”. Follow these instructions; they win over the general style above (never over the block formats):\n${assistant.instructions}`
+    : "";
+  return [base, profile, `Today is ${today} (Morocco time).`].filter(Boolean).join("\n\n");
 }

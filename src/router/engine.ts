@@ -21,6 +21,8 @@ export type ChatRole = "system" | "user" | "assistant";
 export interface ChatMessage {
   role: ChatRole;
   content: string;
+  /** pictures sent with the message, as data: URLs — only models that can see get them */
+  images?: string[];
 }
 
 export interface ChatOptions {
@@ -36,7 +38,9 @@ export type RouterEvent =
   | { type: "delta"; text: string }
   | { type: "reasoning"; text: string }
   | { type: "done"; provider: ProviderId; model: string; ms: number }
-  | { type: "error"; error: string };
+  | { type: "error"; error: string }
+  /* something the user should know that is not a failure (pictures dropped for a text-only model…) */
+  | { type: "notice"; text: string };
 
 type GlobalState = typeof globalThis & {
   __ohfRouterModels?: Map<string, { at: number; models: string[]; error?: string }>;
@@ -359,6 +363,53 @@ function textOf(value: unknown): string {
 
 type Attempt = { ok: true; model: string } | { ok: false; emitted: boolean; error: string };
 
+/* OpenAI-style content parts for the messages that carry pictures. */
+function wireMessages(messages: ChatMessage[]) {
+  return messages.map(({ role, content, images }) =>
+    images?.length
+      ? { role, content: [{ type: "text", text: content || " " }, ...images.map((url) => ({ type: "image_url", image_url: { url } }))] }
+      : { role, content },
+  );
+}
+
+/* Which models can look at pictures. Names are the only hint the providers
+   give, so this errs on the side of trying: a model that refuses just hands
+   over to the next one in the chain. */
+const SEES = /(vision|[-_.]vl\b|\bvl[-_]|llava|pixtral|gemma-?[34]|llama-4|llama-3\.2-(11|90)b|qwen[\d.]*-?vl|qwen3\.[5-9]|omni|gpt-4o|gpt-4\.1|gpt-5|\bo[34]\b|claude|grok-(2-vision|4)|kimi-k2\.[5-9]|glm-4\.\dv|mistral-(small|medium)|minimax-(vl|m2))/i;
+export function seesImages(provider: ProviderId, model: string): boolean {
+  if (provider === "gemini") return !/tts|transcribe|embed|robotics/i.test(model);
+  if (provider === "anthropic") return true;
+  return SEES.test(model);
+}
+
+/* Free models known to see, tried when the chain itself has none that can. */
+const FREE_EYES: AutoEntry[] = [
+  { provider: "openrouter", model: "nvidia/nemotron-3.5-super-vl:free" },
+  { provider: "openrouter", model: "google/gemma-4-31b-it:free" },
+];
+
+function withoutImages(messages: ChatMessage[], note: string): ChatMessage[] {
+  return messages.map((message) =>
+    message.images?.length ? { role: message.role, content: `${message.content}\n\n[${message.images.length} ${note}]`.trim() } : message,
+  );
+}
+
+/** For a request with pictures: keep the targets that can see, free ones first. */
+function seeingTargets(config: RouterConfig, requested: string, targets: AutoEntry[]): AutoEntry[] {
+  const seeing = targets.filter((entry) => seesImages(entry.provider, entry.model));
+  const isAuto = !requested || requested === "auto" || requested === "router/auto";
+  if (!isAuto) return seeing;
+  const free = (entry: AutoEntry) => getProvider(entry.provider)?.tier !== "paid";
+  const extra = FREE_EYES.filter(
+    (entry) => isConnected(config, entry.provider) && !seeing.some((have) => have.provider === entry.provider && have.model === entry.model),
+  );
+  if (!seeing.some((entry) => entry.provider === "gemini") && isConnected(config, "gemini")) {
+    const model = defaultModel(config, "gemini");
+    if (model) extra.unshift({ provider: "gemini", model });
+  }
+  return [...seeing.filter(free), ...extra, ...seeing.filter((entry) => !free(entry))];
+}
+
 /* A free OpenRouter model is often busy at its single host (429 "rate-limited
    upstream"). OpenRouter can try backups itself: the next free model that is up,
    then its own free router. Only free models are listed, so it stays free. */
@@ -419,7 +470,7 @@ async function* attempt(
         },
         body: JSON.stringify({
           ...(backups ? { models: backups } : { model: target.model }),
-          messages,
+          messages: wireMessages(messages),
           stream: true,
           ...(options.temperature !== undefined ? { temperature: options.temperature } : {}),
           ...(options.maxTokens ? { max_tokens: options.maxTokens } : {}),
@@ -556,6 +607,14 @@ export async function* routeChat(
   if (!targets.length) {
     yield { type: "error", error: "No provider is connected — add a key in the Router dashboard." };
     return;
+  }
+  if (messages.some((message) => message.images?.length)) {
+    const seeing = seeingTargets(config, requested, targets);
+    if (seeing.length) targets = seeing;
+    else {
+      messages = withoutImages(messages, "picture(s) attached here — this model cannot see pictures, so they were left out");
+      yield { type: "notice", text: "This model cannot see pictures, so they were left out — pick Auto or a Gemini model to send them." };
+    }
   }
   /* Cooling targets go last rather than away: when everything is cooling, try anyway. */
   const ordered = [...targets.filter((entry) => !coolingInfo(entry)), ...targets.filter((entry) => coolingInfo(entry))];

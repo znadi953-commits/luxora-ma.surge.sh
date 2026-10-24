@@ -25,16 +25,52 @@ function partText(content: unknown): string {
   return "";
 }
 
-/** Keeps text turns only, trims the history to fit, and adds the studio's system prompt when none is given. */
-export function cleanMessages(input: unknown, options: { addSystem?: boolean; system?: string } = {}): ChatMessage[] {
+const IMAGE_URL = /^data:image\/(?:png|jpe?g|webp|gif|heic|heif);base64,[A-Za-z0-9+/=]+$/;
+const MAX_IMAGES = 8;
+const MAX_IMAGE_CHARS = 7_000_000;
+
+/** The pictures of a user turn (OpenAI-style image_url parts holding data: URLs). */
+function partImages(content: unknown): string[] {
+  if (!Array.isArray(content)) return [];
+  const found: string[] = [];
+  for (const part of content) {
+    const record = part as { type?: string; image_url?: unknown };
+    if (record?.type !== "image_url") continue;
+    const url = typeof record.image_url === "string" ? record.image_url : (record.image_url as { url?: unknown })?.url;
+    if (typeof url === "string" && url.length <= MAX_IMAGE_CHARS && IMAGE_URL.test(url)) found.push(url);
+  }
+  return found;
+}
+
+/** Keeps text turns only (plus pictures when keepImages is set), trims the history to fit, and adds the studio's system prompt when none is given. */
+export function cleanMessages(
+  input: unknown,
+  options: { addSystem?: boolean; system?: string; keepImages?: boolean } = {},
+): ChatMessage[] {
   if (!Array.isArray(input)) throw new Error("messages must be an array");
   const messages: ChatMessage[] = [];
   for (const raw of input) {
     const role = (raw as { role?: string })?.role;
     if (role !== "system" && role !== "user" && role !== "assistant" && role !== "developer") continue;
     const content = partText((raw as { content?: unknown }).content).trim();
-    if (!content) continue;
-    messages.push({ role: role === "developer" ? "system" : role, content });
+    const images = options.keepImages && role === "user" ? partImages((raw as { content?: unknown }).content) : [];
+    if (!content && !images.length) continue;
+    messages.push({ role: role === "developer" ? "system" : role, content, ...(images.length ? { images } : {}) });
+  }
+  /* only the newest pictures travel: older turns keep a note in their place */
+  let budget = MAX_IMAGES;
+  for (let index = messages.length - 1; index >= 0; index--) {
+    const images = messages[index].images;
+    if (!images) continue;
+    const kept = images.slice(0, Math.max(budget, 0));
+    budget -= kept.length;
+    const dropped = images.length - kept.length;
+    messages[index] = {
+      ...messages[index],
+      content: dropped ? `${messages[index].content}\n[${dropped} earlier picture(s) not resent]`.trim() : messages[index].content,
+      ...(kept.length ? { images: kept } : { images: undefined }),
+    };
+    if (!kept.length) delete messages[index].images;
   }
   if (!messages.some((message) => message.role === "user")) throw new Error("Write a message first");
 

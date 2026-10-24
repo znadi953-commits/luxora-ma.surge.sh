@@ -1,37 +1,56 @@
-import { creatorMode, creatorSystemPrompt } from "@/router/creator";
-import { routeChat } from "@/router/engine";
+import { chatSystemPrompt, cleanAssistant, creatorMode } from "@/router/creator";
+import { routeChat, type ChatMessage } from "@/router/engine";
 import { cleanMessages } from "@/router/messages";
+import { gatherWeb, linksIn } from "@/router/web";
 
 /* Streaming chat for the /chat page (behind the studio password). Events are
-   the router's own — route, fallback, reasoning, delta, done, error — one JSON
-   object per SSE frame, so the page can show which provider answered.
-   "mode" (auto / site / image / video) steers the creative answers. */
+   the router's own — route, fallback, reasoning, delta, done, error, notice —
+   plus status (what is happening before the answer) and sources (the web
+   pages the answer may cite), one JSON object per SSE frame.
+   "mode" (auto / site / image / video) steers the creative answers,
+   "assistant" carries a custom assistant's instructions, "web" turns on the
+   news + Wikipedia search, and user turns may carry pictures. */
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
 export async function POST(request: Request) {
-  let body: { model?: unknown; messages?: unknown; temperature?: unknown; mode?: unknown };
+  let body: { model?: unknown; messages?: unknown; temperature?: unknown; mode?: unknown; assistant?: unknown; web?: unknown };
   try {
     body = await request.json();
   } catch {
     return Response.json({ error: "Invalid JSON" }, { status: 400 });
   }
-  let messages;
+  let messages: ChatMessage[];
   try {
-    // the page's chat can also build sites and make images and videos (see creator.ts)
-    messages = cleanMessages(body.messages, { addSystem: true, system: creatorSystemPrompt(creatorMode(body.mode)) });
+    // the page's chat can also build sites and make images, videos and diagrams (see creator.ts)
+    messages = cleanMessages(body.messages, {
+      addSystem: true,
+      system: chatSystemPrompt(creatorMode(body.mode), cleanAssistant(body.assistant)),
+      keepImages: true,
+    });
   } catch (error) {
     return Response.json({ error: error instanceof Error ? error.message : "Invalid messages" }, { status: 400 });
   }
   const model = typeof body.model === "string" ? body.model : "auto";
   const temperature = typeof body.temperature === "number" ? Math.min(Math.max(body.temperature, 0), 2) : undefined;
+  const search = body.web === true;
+  const lastUser = [...messages].reverse().find((message) => message.role === "user")?.content ?? "";
+  const links = linksIn(lastUser);
 
   const encoder = new TextEncoder();
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
       const send = (event: unknown) => controller.enqueue(encoder.encode(`data: ${JSON.stringify(event)}\n\n`));
       try {
+        if (search || links.length) {
+          send({ type: "status", text: search ? "Searching the web…" : links.length > 1 ? "Reading the links…" : "Reading the link…" });
+          const web = await gatherWeb(messages, { search, signal: request.signal });
+          if (web.sources.length || web.query) send({ type: "sources", query: web.query ?? "", items: web.sources });
+          if (web.context && messages[0]?.role === "system") {
+            messages = [{ ...messages[0], content: `${messages[0].content}\n\n${web.context}` }, ...messages.slice(1)];
+          }
+        }
         for await (const event of routeChat(model, messages, { temperature, signal: request.signal })) send(event);
       } catch (error) {
         send({ type: "error", error: error instanceof Error ? error.message : String(error) });
