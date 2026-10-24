@@ -107,7 +107,7 @@ export const TOOLS: ToolInfo[] = [
   {
     id: "kit",
     name: "Local kit",
-    source: "8 local projects",
+    source: "14 local projects",
     sourceUrl: "https://github.com",
     licence: "see each",
     group: "Local",
