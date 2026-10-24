@@ -266,7 +266,15 @@ type SpotRow = { dns_names?: string[]; not_before?: string; not_after?: string }
 /** Certificates logged for a domain, from crt.sh, falling back to Cert Spotter (both keyless).
     crt.sh answers 502 for domains with a lot of certificates; Cert Spotter is the steady one. */
 export async function certificateLog(domain: string): Promise<{ source: "crt.sh" | "certspotter" | ""; entries: CertEntry[] }> {
-  const crt = await fetchJson<CrtRow[]>(`https://crt.sh/?q=${encodeURIComponent(domain)}&output=json`, { timeout: 12_000 }).catch(() => null);
+  /* Both logs at once with a short budget: crt.sh is richer but often slow or 502, Cert
+     Spotter is the steady one. The whole check stays under ~9 s. */
+  const [crt, spot] = await Promise.all([
+    fetchJson<CrtRow[]>(`https://crt.sh/?q=${encodeURIComponent(domain)}&output=json`, { timeout: 9_000 }).catch(() => null),
+    fetchJson<SpotRow[]>(
+      `https://api.certspotter.com/v1/issuances?domain=${encodeURIComponent(domain)}&include_subdomains=true&expand=dns_names`,
+      { timeout: 9_000 },
+    ).catch(() => null),
+  ]);
   if (Array.isArray(crt) && crt.length) {
     return {
       source: "crt.sh",
@@ -281,10 +289,6 @@ export async function certificateLog(domain: string): Promise<{ source: "crt.sh"
       })),
     };
   }
-  const spot = await fetchJson<SpotRow[]>(
-    `https://api.certspotter.com/v1/issuances?domain=${encodeURIComponent(domain)}&include_subdomains=true&expand=dns_names`,
-    { timeout: 13_000 },
-  ).catch(() => null);
   if (Array.isArray(spot) && spot.length) {
     return {
       source: "certspotter",

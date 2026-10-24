@@ -104,6 +104,12 @@ export async function runShell(raw: string): Promise<ShellResult> {
   if (id === "media" || id === "yt-dlp" || id === "ytdlp") return runMedia(arg);
   if (id === "host" || id === "nmap" || id === "ports") return runHost(arg);
 
+  /* A bare link or domain is the most common thing people type: inspect it. */
+  if (/^[a-z][a-z0-9+.-]*:\/\//i.test(line) || /^[\w-]+(\.[\w-]+)+\/?/.test(line)) {
+    const run = await runHttp(line);
+    return { ...run, lines: [{ k: "text", text: `(read as: http ${line})` }, ...run.lines] };
+  }
+
   const guess = TOOLS.find((tool) => tool.name.toLowerCase().startsWith(id));
   return {
     tool: "unknown",
