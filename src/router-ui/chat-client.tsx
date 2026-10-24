@@ -28,7 +28,7 @@ import { MediaBlock, SiteBlock, type MediaKind, type MediaResult } from "./creat
 import { CitationContext, RichText, type BlockRenderer } from "./rich-text";
 
 /* The /chat page — a LibreChat-style chat on the AI Router: branches (edit,
-   regenerate, ‹ 1/2 ›, fork), assistants, a / prompt library, pictures and
+   regenerate, ‹ 1/2 ›, fork 🔀), assistants, a / prompt library, pictures and
    files, web news + link reading, artifacts (sites, diagrams, React, SVG,
    images, videos), search, export / import and share links. Everything is
    kept in this browser. */
@@ -181,6 +181,26 @@ function MenuIcon() {
   );
 }
 
+function CopyIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <rect x="9" y="9" width="11" height="11" rx="2" />
+      <path d="M5 15V6a2 2 0 0 1 2-2h9" />
+    </svg>
+  );
+}
+
+function ForkIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <circle cx="6" cy="5" r="2.2" />
+      <circle cx="18" cy="5" r="2.2" />
+      <circle cx="12" cy="19" r="2.2" />
+      <path d="M6 7.2v1.3a3 3 0 0 0 3 3h6a3 3 0 0 0 3-3V7.2M12 11.5v5.3" />
+    </svg>
+  );
+}
+
 function BranchSwitch({ index, total, onMove }: { index: number; total: number; onMove: (delta: number) => void }) {
   if (total < 2) return null;
   return (
@@ -325,7 +345,7 @@ function UserMessage({
                 });
               }}
             >
-              {copied ? "✓" : "⧉"}
+              {copied ? "✓" : <CopyIcon />}
             </button>
           ) : null}
         </div>
@@ -475,7 +495,7 @@ function AssistantMessage({
                 });
               }}
             >
-              {copied ? "✓" : "⧉"}
+              {copied ? "✓" : <CopyIcon />}
             </button>
           ) : null}
           <button type="button" className="rt-act" title="Regenerate — a new version, the old one stays" aria-label="Regenerate" disabled={busy} onClick={onRegenerate}>
@@ -499,7 +519,7 @@ function AssistantMessage({
             </button>
           ) : null}
           <button type="button" className="rt-act" title="Fork — continue from here in a new chat" aria-label="Fork" disabled={busy} onClick={onFork}>
-            ⑂
+            <ForkIcon />
           </button>
           {message.error && last ? (
             <button type="button" className="rt-btn rt-btn--ghost rt-btn--sm" onClick={onRetry} disabled={busy}>
@@ -865,7 +885,7 @@ export function ChatClient() {
       const branch = pathTo(current.messages, message.id).map((item) => ({ ...item, pending: false, status: undefined }));
       const copy: Conversation = {
         id: uid(),
-        title: `⑂ ${current.title}`.slice(0, 80),
+        title: `🔀 ${current.title}`.slice(0, 80),
         updatedAt: Date.now(),
         model: current.model,
         messages: branch,
@@ -1217,7 +1237,7 @@ export function ChatClient() {
                           if (tip) fork(tip);
                         }}
                       >
-                        ⑂ Duplicate this branch
+                        🔀 Duplicate this branch
                       </button>
                     ) : null}
                   </div>

@@ -224,7 +224,7 @@ Ideas from [LibreChat](https://github.com/LibreChat-AI/LibreChat) (MIT), rebuilt
 app: no extra server, database or paid key, and every chat stays in the browser.
 
 - **Branches.** ✏️ edits a question and 🔄 regenerates an answer as a new version. The old one
-  stays, and ‹ 1/2 › switches between them. ⑂ continues a branch in a new chat.
+  stays, and ‹ 1/2 › switches between them. Fork (🔀) continues a branch in a new chat.
 - **Assistants.** Presets with their own instructions, model, temperature, studio tools on or off,
   and conversation starters. Six ready-made ones (French teacher, CV, marketing, developer,
   translator, Bac tutor), and you can add your own. You can switch assistants in the middle of a chat.
