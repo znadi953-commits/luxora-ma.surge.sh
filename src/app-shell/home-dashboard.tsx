@@ -235,6 +235,37 @@ export function HomeDashboard({ name }: { name: string }) {
         </span>
       </Link>
 
+      <Link href="/rea" className="zn-films-banner">
+        <span className="zn-films-text">
+          <span className="zn-row" style={{ gap: 8 }}>
+            <span className="zn-badge zn-badge-accent">New</span>
+            <span className="zn-badge">Free</span>
+          </span>
+          <strong>RE lab</strong>
+          <small>
+            Reverse engineering on any file a link can reach — ELF, PE, Mach-O, WASM, APK/DEX, ZIP, PCAP, JavaScript bundles: what it is, what it is packed with, what it hides and what it
+            talks to. Nothing is executed.
+          </small>
+          <span className="zn-films-cta">
+            Open the lab <Icons.arrow />
+          </span>
+        </span>
+        <span className="zn-linux-term" aria-hidden>
+          <span className="zn-linux-line">
+            <b>zin@re</b>:~$ inspect app.apk
+          </span>
+          <span className="zn-linux-line zn-linux-ok">✓ ZIP · Android APK · sha256 4b0159…cdbb</span>
+          <span className="zn-linux-line">
+            <b>zin@re</b>:~$ iocs bundle.js
+          </span>
+          <span className="zn-linux-line zn-linux-ok">! AWS access key in the string table</span>
+          <span className="zn-linux-line">
+            <b>zin@re</b>:~$ inspect photo.jpg
+          </span>
+          <span className="zn-linux-line zn-linux-ok">! 1 ZIP appended after the JPEG end marker</span>
+        </span>
+      </Link>
+
       <div className="zn-group-title">Recent activity</div>
       <div className="zn-card" style={{ padding: "8px 20px" }}>
         {activity === null ? (

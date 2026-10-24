@@ -30,10 +30,10 @@ const PUBLIC_PAGES = new Set([
    provider) and the OpenAI-compatible endpoint (its own API keys). */
 const PUBLIC_API = ["/api/auth/", "/api/billing/webhook/", "/api/v1/", "/api/health"];
 
-/* Routes that take something other than JSON on purpose: audio uploads (multipart), the
+/* Routes that take something other than JSON on purpose: audio and file uploads (multipart), the
    OpenAI-compatible endpoint (its clients send what they like) and the payment webhooks
    (raw bodies signed by the provider). */
-const NOT_JSON = ["/api/v1/", "/api/billing/webhook/", "/api/voice/transcribe"];
+const NOT_JSON = ["/api/v1/", "/api/billing/webhook/", "/api/voice/transcribe", "/api/rea"];
 
 function isPublic(pathname: string): boolean {
   if (PUBLIC_PAGES.has(pathname)) return true;

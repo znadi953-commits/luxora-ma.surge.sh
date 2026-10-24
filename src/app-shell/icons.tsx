@@ -180,6 +180,12 @@ export const Icons = {
       <path d="M21 11.5 12.5 20a5.5 5.5 0 0 1-7.8-7.8l8.9-8.9a3.7 3.7 0 0 1 5.2 5.2l-8.9 8.9a1.8 1.8 0 0 1-2.6-2.6l8.2-8.2" />
     </Icon>
   ),
+  chip: () => (
+    <Icon>
+      <rect x="7" y="7" width="10" height="10" rx="2" />
+      <path d="M10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4" />
+    </Icon>
+  ),
   terminal: () => (
     <Icon>
       <rect x="2.5" y="4" width="19" height="16" rx="2.6" />

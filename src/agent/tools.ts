@@ -13,8 +13,10 @@ import { searchGoogleMaps, searchOpenStreetMap, type Place } from "@/leads/maps"
 import { chatSystemPrompt } from "@/router/creator";
 import { routeChatComplete, type ChatMessage } from "@/router/engine";
 import { gatherWeb } from "@/router/web";
+import { runReaCommand } from "@/rea/tools";
 import { runShell } from "@/tools/run";
 import type { Line } from "@/tools/types";
+import { convertText, CONVERSIONS, type Conversion } from "@/voice/convert";
 import { speakGemini } from "@/voice/tts-gemini";
 
 /* The agent's tools: the same free engines the rest of the site uses (web search, page reader,
@@ -359,6 +361,89 @@ export const TOOLS: Tool[] = [
         forModel: `${run.title} (${(run.ms / 1000).toFixed(1)} s)\n${text}`,
         summary: run.title,
         artifact: { kind: "text", title: run.title, text },
+      };
+    },
+  },
+  {
+    name: "reverse_engineering",
+    label: "Running the RE lab",
+    signature: '{"action": "inspect | hash | strings | entropy | hex | headers | archive | dex | js | iocs | pcap", "target": "a link, or pasted code for js/iocs"}',
+    description:
+      "Reverse engineering on a link or pasted text — the REA tool set, static only. inspect: the full report (format, hashes, sections, imports, strings, entropy, files hidden inside the file). hash: md5/sha1/sha256/sha512. strings: printable runs, ASCII and UTF-16. entropy: which blocks are packed or encrypted. hex: hexdump with offsets. headers: ELF/PE/Mach-O/WASM structure. archive: ZIP/JAR/APK/DOCX inventory and anything appended after the archive. dex: Android classes.dex header, classes and keys. js: bundle analysis — minified or obfuscated, libraries, hosts, secrets, decoded strings. iocs: every URL, host, IP, e-mail, JWT, key and hash in the text. pcap: packet capture without Wireshark — conversations, talkers, DNS, HTTP hosts. Use it when the user hands over a file, link or snippet and asks what it is, whether it is safe, or what it hides.",
+    cost: () => [],
+    needs: 20,
+    run: async (args) => {
+      const action = (str(args.action, 20) || "inspect").toLowerCase();
+      const target = str(args.target ?? args.url ?? args.code, 4000);
+      if (!target) return { ok: false, forModel: "Error: give me a link or the code to analyse.", summary: "No target" };
+      const allowed = ["inspect", "hash", "strings", "entropy", "hex", "headers", "archive", "dex", "js", "iocs", "pcap"];
+      const verb = allowed.includes(action) ? action : "inspect";
+      const run = await runReaCommand(`${verb} ${target}`);
+      const text = linesToText(run.lines);
+      const failed = run.lines.some((line) => line.k === "err");
+      return {
+        ok: !failed,
+        forModel: `${run.title} (${(run.ms / 1000).toFixed(1)} s)\n${text}`,
+        summary: run.title,
+        artifact: { kind: "text", title: run.title, text },
+      };
+    },
+  },
+  {
+    name: "convert_script",
+    label: "Converting the script",
+    signature: '{"text": "the text", "to": "arabic | latin | english | french | darija"}',
+    description:
+      "The Voice page's converter: Darija in Latin letters ⇄ Arabic letters (arabic / latin), or a translation into english, french or darija. Use it when the user wants their script written another way before a voice-over or a caption. Returns the converted text only.",
+    cost: () => [],
+    needs: 8,
+    run: async (args, context) => {
+      const text = str(args.text, 6000);
+      const to = (str(args.to, 20) || "arabic").toLowerCase() as Conversion;
+      if (!text) return { ok: false, forModel: "Error: give me the text to convert.", summary: "No text" };
+      if (!(to in CONVERSIONS)) return { ok: false, forModel: `Error: "to" must be one of ${Object.keys(CONVERSIONS).join(", ")}.`, summary: "Bad target" };
+      if (context.signal?.aborted) return { ok: false, forModel: "Stopped.", summary: "Stopped" };
+      try {
+        const converted = await convertText(text, to);
+        return { ok: true, forModel: converted.slice(0, 6000), summary: `Script → ${to}`, artifact: { kind: "text", title: `Script → ${to}`, text: converted } };
+      } catch (error) {
+        return { ok: false, forModel: `Error: ${error instanceof Error ? error.message : String(error)}`, summary: "Conversion failed" };
+      }
+    },
+  },
+  {
+    name: "site_tools",
+    label: "Checking the toolbox",
+    signature: '{"area": "all | tools | rea | create | grow | money"}',
+    description:
+      "The catalogue of everything Zin itself can do, and which of them you can run yourself: the Linux tools, the RE lab, image and video, films, voice, Instagram, leads, websites, workflows and the browser editors that only the user can press (the video editor, the motion studio, the voice recorder, the workflow builder). Call it when the user asks what the site can do, or when a job belongs to a tool you cannot run and you need to send them to the right page.",
+    cost: () => [],
+    needs: 2,
+    run: async (args) => {
+      const area = (str(args.area, 20) || "all").toLowerCase();
+      const rows: { area: string; name: string; how: string }[] = [
+        { area: "tools", name: "sherlock / domain / crawl / http / media / host / kit", how: "you: linux_tools" },
+        { area: "rea", name: "inspect / hash / strings / entropy / hex / headers / archive / dex / js / iocs / pcap", how: "you: reverse_engineering" },
+        { area: "create", name: "images and image-to-video (/studio)", how: "you: generate_image, generate_video" },
+        { area: "create", name: "films — 157 styles drawn in code (/films)", how: "you: make_film" },
+        { area: "create", name: "voice-overs (/voice)", how: "you: speak (TTS). Recording and transcription: the user, on /voice" },
+        { area: "create", name: "video editor — join clips, subtitles (/montage)", how: "the user: /montage runs ffmpeg in their browser; prepare the clips and the subtitle text for them" },
+        { area: "create", name: "motion — animated text and code videos (/motion)", how: "the user: /motion renders on their GPU in the browser" },
+        { area: "grow", name: "Instagram skills — reels, captions, carousels (/insta)", how: "you: instagram" },
+        { area: "grow", name: "leads — businesses, phones, e-mails (/leads)", how: "you: find_businesses, business_contacts" },
+        { area: "grow", name: "workflows — chain steps and automate (/flow)", how: "the user: /flow saves flows in their browser; you can still do the same chain yourself with your tools" },
+        { area: "all", name: "websites (/chat)", how: "you: build_website" },
+        { area: "all", name: "script converter — Darija ⇄ Arabic letters (/voice)", how: "you: convert_script" },
+        { area: "money", name: "tokens, plans and top-up (/billing)", how: "the user: /billing — 7,000 bonus tokens, $3 packs, Starter/Pro/Business" },
+        { area: "money", name: "AI providers and models (/router)", how: "the user: /router, or hand me a key and I use it" },
+      ];
+      const shown = area === "all" ? rows : rows.filter((row) => row.area === area);
+      const text = (shown.length ? shown : rows).map((row) => `- ${row.name} → ${row.how}`).join("\n");
+      return {
+        ok: true,
+        forModel: `Zin's toolbox:\n${text}\n\nAnything marked "you" you can run right now; anything marked "the user" is a browser editor — say which page and what to paste into it, never claim you ran it.`,
+        summary: "Toolbox",
+        artifact: { kind: "text", title: "Zin's toolbox", text },
       };
     },
   },

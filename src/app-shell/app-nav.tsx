@@ -23,6 +23,7 @@ export type NavPage =
   | "motion"
   | "films"
   | "tools"
+  | "rea"
   | "insta"
   | "leads"
   | "flow"
@@ -38,6 +39,7 @@ export const PRIMARY: Item[] = [
   { id: "agent", href: "/agent", label: "Agent", desc: "Give a task, it does the work", icon: "agent" },
   { id: "chat", href: "/chat", label: "Chat", desc: "Ask, write, build sites from a prompt", icon: "chat" },
   { id: "tools", href: "/tools", label: "Tools", desc: "Linux toolbox: sherlock, nmap, yt-dlp, scrapy…", icon: "terminal" },
+  { id: "rea", href: "/rea", label: "RE lab", desc: "Reverse engineering: APK, ELF, PCAP, bundles", icon: "chip" },
 ];
 
 export const GROUPS: { id: string; label: string; items: Item[] }[] = [

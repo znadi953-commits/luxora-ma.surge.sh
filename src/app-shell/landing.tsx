@@ -18,6 +18,7 @@ const FEATURES: { icon: IconName; title: string; text: string }[] = [
   { icon: "leads", title: "Leads finder", text: "Businesses from Google Maps with phones, websites, e-mails and socials — export or pitch them a site." },
   { icon: "flow", title: "Workflows", text: "Chain AI, web search, documents and images into automations you can run again and again." },
   { icon: "terminal", title: "Linux Tools", text: "sherlock, spiderfoot, scrapy, yt-dlp, nmap, wireshark and open-interpreter as one free terminal — plus the local kit of 14 projects." },
+  { icon: "chip", title: "RE lab", text: "Reverse engineering on any file: ELF, PE, Mach-O, WASM, APK/DEX, ZIP, packet captures and JavaScript bundles — strings, entropy, hashes, hidden files and leaked keys, with nothing executed." },
 ];
 
 const FAQ: { q: string; a: string }[] = [

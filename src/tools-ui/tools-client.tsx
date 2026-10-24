@@ -327,6 +327,9 @@ export function ToolsClient() {
           <span className="zn-badge zn-badge-accent">Free</span>
           <span className="zn-badge">{TOOLS.length} commands</span>
           <span className="zn-badge">{KIT.length} in the kit</span>
+          <Link className="zn-btn zn-btn-ghost zn-btn-sm" href="/rea">
+            <Icons.chip /> RE lab
+          </Link>
         </div>
       </div>
 

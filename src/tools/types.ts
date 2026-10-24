@@ -10,6 +10,7 @@ export type Line =
   | { k: "warn"; text: string }
   | { k: "err"; text: string }
   | { k: "sep" }
+  | { k: "foot"; text: string }
   | { k: "image"; src: string; alt?: string };
 
 export type ToolRun = {
