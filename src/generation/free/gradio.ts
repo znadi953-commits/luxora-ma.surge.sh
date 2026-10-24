@@ -199,10 +199,14 @@ function waitForResult(url: string, label: string, timeoutMs: number): Promise<u
 export function describeGradioFailure(raw: unknown, label: string): string {
   const text = typeof raw === "string" && raw.trim() ? raw.trim() : `the ${label} failed`;
   if (/zerogpu quota/i.test(text)) {
-    const wait = /try again in ([0-9:]+)/i.exec(text)?.[1];
+    /* Hugging Face answers "Try again in 0:00:00" when the daily run limit
+       (rather than the GPU minutes) is reached: no useful countdown then. */
+    const found = /try again in ([0-9:]+)/i.exec(text)?.[1];
+    const wait = found && /[1-9]/.test(found) ? found : null;
+    const when = wait ? `try again in ${wait}` : "it comes back within 24 hours of the first run of the day";
     return process.env.HF_TOKEN?.trim()
-      ? `the free daily GPU time is used up${wait ? ` — try again in ${wait}` : ""}`
-      : `the shared free GPU time is used up${wait ? ` (try again in ${wait})` : ""} — add a free Hugging Face token for 5 minutes of GPU a day`;
+      ? `the free daily GPU time is used up — ${when}. Free Image · Pollinations still works meanwhile`
+      : `the shared free GPU time is used up — ${when}. Add a free Hugging Face token for more`;
   }
   return `${label}: ${text}`;
 }
