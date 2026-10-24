@@ -28,6 +28,12 @@ jobs:
               { name: "Sign-in page", url: `${site}/login`, ok: (status, body) => status === 200 && body.includes("Welcome back") },
               // 401 = the API is up and protected by accounts
               { name: "API", url: `${site}/api/router/models`, ok: (status) => status === 401 || status === 200 },
+              // 200 = the app, the database and the session secret are all alive
+              {
+                name: "Health (app + database)",
+                url: `${site}/api/health`,
+                ok: (status, body) => status === 200 && body.includes('"ok":true'),
+              },
             ];
             const problems = [];
             for (const check of checks) {

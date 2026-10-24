@@ -20,6 +20,7 @@ const PUBLIC_PAGES = new Set([
   "/terms",
   "/privacy",
   "/refunds",
+  "/support",
   "/robots.txt",
   "/sitemap.xml",
   "/manifest.webmanifest",
@@ -27,7 +28,12 @@ const PUBLIC_PAGES = new Set([
 
 /* API routes that do their own checks: sign-in/up, payment webhooks (signed by the payment
    provider) and the OpenAI-compatible endpoint (its own API keys). */
-const PUBLIC_API = ["/api/auth/", "/api/billing/webhook/", "/api/v1/"];
+const PUBLIC_API = ["/api/auth/", "/api/billing/webhook/", "/api/v1/", "/api/health"];
+
+/* Routes that take something other than JSON on purpose: audio uploads (multipart), the
+   OpenAI-compatible endpoint (its clients send what they like) and the payment webhooks
+   (raw bodies signed by the provider). */
+const NOT_JSON = ["/api/v1/", "/api/billing/webhook/", "/api/voice/transcribe"];
 
 function isPublic(pathname: string): boolean {
   if (PUBLIC_PAGES.has(pathname)) return true;
@@ -60,6 +66,16 @@ export async function proxy(request: NextRequest) {
         return NextResponse.redirect(url);
       }
       return new NextResponse("Sign in first", { status: 401 });
+    }
+  }
+
+  /* A body means JSON: form-encoded and text/plain posts are refused, so a page on another
+     site cannot quietly drive our write endpoints. Bodyless POSTs (sign-out) still pass. */
+  if (pathname.startsWith("/api/") && ["POST", "PUT", "PATCH", "DELETE"].includes(request.method)) {
+    const hasBody = Number(request.headers.get("content-length") ?? "0") > 0 || Boolean(request.headers.get("transfer-encoding"));
+    const type = request.headers.get("content-type") ?? "";
+    if (hasBody && !NOT_JSON.some((prefix) => pathname.startsWith(prefix)) && !/^application\/(json|[\w.+-]+\+json)\b/i.test(type)) {
+      return NextResponse.json({ error: "Send JSON: Content-Type application/json.", code: "content-type" }, { status: 415 });
     }
   }
 

@@ -101,7 +101,11 @@ export function AuthForm({ mode, bonus }: { mode: "login" | "signup"; bonus: num
           </button>
           {mode === "login" ? (
             <p className="zn-faint" style={{ fontSize: 13, margin: 0, textAlign: "center" }}>
-              Forgot your password? Contact support and we&apos;ll reset it for you.
+              Forgot your password?{" "}
+              <Link href="/support" style={{ color: "var(--accent)" }}>
+                We reset it for you
+              </Link>{" "}
+              — no e-mail needed.
             </p>
           ) : null}
           <div className="zn-auth-switch">
