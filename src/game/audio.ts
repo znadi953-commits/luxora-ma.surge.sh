@@ -72,9 +72,32 @@ export class GameAudio {
     oscillator.stop(this.now + options.duration + 0.02);
   }
 
-  shot() {
-    this.burst({ duration: 0.16, volume: 0.9, from: 5200, to: 320 });
-    this.tone({ frequency: 160, to: 48, duration: 0.14, volume: 0.5, type: "triangle" });
+  /** Each gun has its own voice: the AR cracks, the SMG is tinny, the shotgun booms. */
+  shot(weapon: "rifle" | "smg" | "shotgun" | "sniper" = "rifle") {
+    if (weapon === "smg") {
+      this.burst({ duration: 0.1, volume: 0.7, from: 6400, to: 900 });
+      this.tone({ frequency: 210, to: 90, duration: 0.08, volume: 0.3, type: "square" });
+    } else if (weapon === "shotgun") {
+      this.burst({ duration: 0.34, volume: 1, from: 3600, to: 140 });
+      this.tone({ frequency: 120, to: 38, duration: 0.3, volume: 0.6, type: "triangle" });
+    } else if (weapon === "sniper") {
+      this.burst({ duration: 0.5, volume: 1, from: 5200, to: 90 });
+      this.tone({ frequency: 90, to: 32, duration: 0.42, volume: 0.55, type: "sawtooth" });
+      window.setTimeout(() => this.burst({ duration: 0.4, volume: 0.22, from: 1400, to: 120 }), 90);
+    } else {
+      this.burst({ duration: 0.16, volume: 0.9, from: 5200, to: 320 });
+      this.tone({ frequency: 160, to: 48, duration: 0.14, volume: 0.5, type: "triangle" });
+    }
+  }
+
+  /** Bolt / pump action, and the landing thump after a jump. */
+  cycle() {
+    this.burst({ duration: 0.12, volume: 0.3, from: 2600, to: 700, type: "bandpass" });
+    window.setTimeout(() => this.burst({ duration: 0.1, volume: 0.26, from: 1800, to: 500, type: "bandpass" }), 150);
+  }
+
+  land() {
+    this.burst({ duration: 0.14, volume: 0.28, from: 420, to: 90 });
   }
 
   enemyShot() {
@@ -126,7 +149,7 @@ export class GameAudio {
     this.burst({ duration: 1.2, volume: 0.4, from: 900, to: 80 });
   }
 
-  step() {
-    this.burst({ duration: 0.05, volume: 0.12, from: 900, to: 200, type: "bandpass" });
+  step(sprinting = false) {
+    this.burst({ duration: 0.05, volume: sprinting ? 0.18 : 0.12, from: sprinting ? 1100 : 900, to: 200, type: "bandpass" });
   }
 }
