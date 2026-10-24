@@ -54,6 +54,7 @@ export async function POST(request: Request) {
     if (event.type === "route") answeredBy = `${event.provider}/${event.model}`;
     else if (event.type === "fallback") reasoning = "";
     else if (event.type === "reasoning") reasoning += event.text;
+    else if (event.type === "notice") continue;
     else {
       first = event;
       break;

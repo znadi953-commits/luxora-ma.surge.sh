@@ -7,6 +7,9 @@ import https from "node:https";
    fails because of this step. Server-only module. */
 
 const MODEL = process.env.GEMINI_PROMPT_MODEL?.trim() || "gemini-3.5-flash-lite";
+/* Each Gemini model has its own free quota and its busy hours (503 "high demand"): when one
+   cannot answer, the next tested free one rewrites the prompt. */
+const MODELS = [...new Set([MODEL, "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3-flash-preview"])];
 const TIMEOUT_MS = 20_000;
 
 const LANGUAGES =
@@ -43,20 +46,33 @@ export async function enhanceWithGemini(
 ): Promise<string> {
   const key = process.env.GEMINI_API_KEY?.trim();
   if (!key) return prompt;
+  const payload = JSON.stringify({
+    systemInstruction: { parts: [{ text: INSTRUCTIONS[kind] }] },
+    contents: [{ role: "user", parts: [{ text: prompt }] }],
+    generationConfig: { temperature: 0.7, maxOutputTokens: 300 },
+  });
+  const started = Date.now();
+  for (const model of MODELS) {
+    // a generation should not wait long for its prompt: the original words are fine too
+    if (Date.now() - started > 25_000) break;
+    const text = await enhanceWith(model, key, payload);
+    if (text === "retry") continue;
+    return text ?? prompt;
+  }
+  return prompt;
+}
+
+/** The rewritten prompt, null when this answer is unusable, or "retry" when another model may answer. */
+async function enhanceWith(model: string, key: string, payload: string): Promise<string | null | "retry"> {
   try {
-    const payload = JSON.stringify({
-      systemInstruction: { parts: [{ text: INSTRUCTIONS[kind] }] },
-      contents: [{ role: "user", parts: [{ text: prompt }] }],
-      generationConfig: { temperature: 0.7, maxOutputTokens: 300 },
-    });
     const { status, body } = await post(
-      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(MODEL)}:generateContent`,
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
       key,
       payload,
     );
     if (status !== 200) {
-      console.warn("[free] gemini prompt helper failed", { status, body: body.slice(0, 300) });
-      return prompt;
+      console.warn("[free] gemini prompt helper failed", { model, status, body: body.slice(0, 300) });
+      return status === 429 || status === 404 || status >= 500 ? "retry" : null;
     }
     const parsed = JSON.parse(body) as {
       candidates?: Array<{ content?: { parts?: Array<{ text?: string; thought?: boolean }> } }>;
@@ -68,10 +84,10 @@ export async function enhanceWithGemini(
       .replace(/\s+/g, " ")
       .replace(/^["'“”]+|["'“”]+$/g, "")
       .trim();
-    return text ? text.slice(0, 1500) : prompt;
+    return text ? text.slice(0, 1500) : null;
   } catch (caught) {
-    console.warn("[free] gemini prompt helper error", caught instanceof Error ? caught.message : caught);
-    return prompt;
+    console.warn("[free] gemini prompt helper error", model, caught instanceof Error ? caught.message : caught);
+    return "retry";
   }
 }
 

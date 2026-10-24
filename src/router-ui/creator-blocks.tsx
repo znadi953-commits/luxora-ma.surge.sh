@@ -1,9 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
+import { sendClipToMontage } from "@/montage/inbox";
 import { withStorageShim } from "@/router/storage-shim";
+
+import { MAKE_RECORDABLE, RECORD_FORMATS, RECORD_SECONDS, looksRecordable, recordErrorText, recordSize, withRecorder, type RecordFormat, type RecordMessage } from "./recorder";
+import { phoneFixRequest, stockPhotos, swapPhotos, withPhoneChecker, type PhoneIssue } from "./site-tools";
 
 /* What the chat makes, rendered in place of the model's fenced blocks:
    ```html   → SiteBlock: live sandboxed preview, code, download, publish
@@ -320,18 +324,95 @@ function SiteFrame({ doc, title, device }: { doc: string; title: string; device:
   );
 }
 
+/* The page at the exact video size (720 × 1280 for a Reel…), shrunk to fit the chat, while
+   the recorder inside it captures the canvas (see recorder.ts). */
+function RecordStage({ doc, width, height, title }: { doc: string; width: number; height: number; title: string }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(0.25);
+  useEffect(() => {
+    const element = box.current;
+    if (!element) return;
+    const fit = () => setScale(Math.max(0.05, Math.min((element.clientWidth - 24) / width, (element.clientHeight - 24) / height)));
+    fit();
+    element.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    const observer = new ResizeObserver(fit);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [width, height]);
+  return (
+    <div className="rt-site-stage rt-rec-stage" ref={box}>
+      <div className="rt-rec-frame" style={{ width: Math.round(width * scale), height: Math.round(height * scale) }}>
+        <iframe title={title} srcDoc={doc} sandbox={SANDBOX} referrerPolicy="no-referrer" style={{ width, height, transform: `scale(${scale})` }} />
+      </div>
+    </div>
+  );
+}
+
+type Recording = {
+  token: string;
+  seconds: number;
+  width: number;
+  height: number;
+  phase: "loading" | "recording" | "done" | "error";
+  startedAt?: number;
+  overlay?: boolean;
+  blob?: Blob;
+  url?: string;
+  mime?: string;
+  /** frames per second the page really drew while it was recorded */
+  fps?: number;
+  error?: string;
+  redraw?: boolean;
+};
+
+/* The page in a hidden 390 px frame, looked at for phone bugs (see site-tools.ts). */
+function PhoneCheck({ doc, onResult }: { doc: string; onResult: (issues: PhoneIssue[]) => void }) {
+  const token = useMemo(() => Math.random().toString(36).slice(2), []);
+  const frame = useMemo(() => withPhoneChecker(doc, token), [doc, token]);
+  useEffect(() => {
+    let done = false;
+    const onMessage = (event: MessageEvent) => {
+      const data = event.data as { type?: string; token?: string; issues?: PhoneIssue[] } | null;
+      if (done || data?.type !== "ohf-phone-check" || data.token !== token) return;
+      done = true;
+      onResult(Array.isArray(data.issues) ? data.issues.slice(0, 6) : []);
+    };
+    window.addEventListener("message", onMessage);
+    // a page that never settles is not held against it
+    const timer = setTimeout(() => {
+      if (!done) {
+        done = true;
+        onResult([]);
+      }
+    }, 15_000);
+    return () => {
+      window.removeEventListener("message", onMessage);
+      clearTimeout(timer);
+    };
+  }, [token, onResult]);
+  return <iframe className="rt-phone-probe" title="Phone check" aria-hidden tabIndex={-1} srcDoc={frame} sandbox="allow-scripts" />;
+}
+
+type PhotoJob = { done: number; total: number; failed: number };
+
 export function SiteBlock({
   code,
   closed,
   pending,
   published,
   onPublished,
+  onFix,
+  onCode,
 }: {
   code: string;
   closed: boolean;
   pending: boolean;
   published?: string;
   onPublished: (url: string) => void;
+  /** sends the phone check's findings to the model as the next message */
+  onFix?: (text: string) => void;
+  /** replaces this page's code in the message (after the photo swap) */
+  onCode?: (code: string) => void;
 }) {
   const [view, setView] = useState<"preview" | "code">("preview");
   const [device, setDevice] = useState<"desktop" | "phone">("desktop");
@@ -342,6 +423,124 @@ export function SiteBlock({
   const [reload, setReload] = useState(0);
   const done = closed || !pending;
   const doc = useMemo(() => (done ? withStorageShim(code) : ""), [done, code]);
+  const [issues, setIssues] = useState<PhoneIssue[] | null>(null);
+  const [checkRun, setCheckRun] = useState(0);
+  const onChecked = useCallback((found: PhoneIssue[]) => setIssues(found), []);
+  useEffect(() => setIssues(null), [code, checkRun]);
+  const photos = useMemo(() => (done ? stockPhotos(code) : []), [done, code]);
+  const [photoJob, setPhotoJob] = useState<PhotoJob | null>(null);
+  const [photoNote, setPhotoNote] = useState("");
+  const canRecord = useMemo(() => done && looksRecordable(code), [done, code]);
+  const [recFormat, setRecFormat] = useState<RecordFormat>("9:16");
+  const [recSeconds, setRecSeconds] = useState<number>(10);
+  const [recHd, setRecHd] = useState(false);
+  const [rec, setRec] = useState<Recording | null>(null);
+  const [, setTick] = useState(0);
+  const recording = rec?.phase === "loading" || rec?.phase === "recording";
+  const recToken = recording ? rec?.token : undefined;
+  const recDoc = useMemo(() => (recToken && rec ? withRecorder(doc, recToken, rec.seconds) : ""), [doc, recToken]); // eslint-disable-line react-hooks/exhaustive-deps
+  const recUrl = useRef("");
+  useEffect(() => () => {
+    if (recUrl.current) URL.revokeObjectURL(recUrl.current);
+  }, []);
+
+  /* The recorder inside the frame says when it starts, then sends the finished file. */
+  useEffect(() => {
+    if (!recToken) return;
+    const onMessage = (event: MessageEvent) => {
+      const data = event.data as RecordMessage | null;
+      if (!data || data.type !== "ohf-rec" || data.token !== recToken) return;
+      if (data.phase === "started") {
+        setRec((current) => (current?.token === recToken ? { ...current, phase: "recording", startedAt: Date.now(), overlay: data.overlay } : current));
+      } else if (data.phase === "done" && data.blob instanceof Blob) {
+        if (recUrl.current) URL.revokeObjectURL(recUrl.current);
+        const url = URL.createObjectURL(data.blob);
+        recUrl.current = url;
+        setRec((current) => (current?.token === recToken ? { ...current, phase: "done", blob: data.blob, url, mime: data.mime, width: data.width, height: data.height, fps: data.fps } : current));
+      } else if (data.phase === "error") {
+        const why = recordErrorText(data.reason, data.message);
+        setRec((current) => (current?.token === recToken ? { ...current, phase: "error", error: why.text, redraw: why.redraw } : current));
+      }
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, [recToken]);
+
+  /* Give up if the page never starts, or never finishes. */
+  useEffect(() => {
+    if (!recToken || !rec) return;
+    const waiting = rec.phase === "loading";
+    const timer = setTimeout(
+      () =>
+        setRec((current) =>
+          current?.token === recToken && (current.phase === "loading" || current.phase === "recording")
+            ? { ...current, phase: "error", error: waiting ? "The page did not start — no animated canvas was found in it." : "The recording did not finish — try again.", redraw: waiting }
+            : current,
+        ),
+      waiting ? 15_000 : (rec.seconds + 20) * 1000,
+    );
+    const ticker = rec.phase === "recording" ? setInterval(() => setTick((n) => n + 1), 500) : undefined;
+    return () => {
+      clearTimeout(timer);
+      if (ticker) clearInterval(ticker);
+    };
+  }, [recToken, rec?.phase]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const startRecording = () => {
+    const size = recordSize(recFormat, recHd);
+    setFull(false);
+    setView("preview");
+    setRec({ token: Math.random().toString(36).slice(2), seconds: recSeconds, width: size.width, height: size.height, phase: "loading" });
+  };
+  const videoName = (extension: string) => `${slug(title)}.${extension}`;
+  const downloadVideo = () => {
+    if (!rec?.url) return;
+    const link = document.createElement("a");
+    link.href = rec.url;
+    link.download = videoName(rec.mime === "video/mp4" ? "mp4" : "webm");
+    document.body.append(link);
+    link.click();
+    link.remove();
+  };
+  const videoToMontage = () => {
+    if (!rec?.blob) return;
+    void sendClipToMontage(rec.blob, videoName(rec.mime === "video/mp4" ? "mp4" : "webm"), rec.seconds).then(() => {
+      window.location.href = "/montage";
+    });
+  };
+
+  /* Each placeholder photo becomes a picture made from its alt text (free image model,
+     one at a time), then the page's code is updated in the chat. */
+  const realPhotos = async () => {
+    if (!onCode || photoJob || !photos.length) return;
+    const list = photos.slice(0, 10);
+    const swaps = new Map<string, string>();
+    let failed = 0;
+    setPhotoNote("");
+    setPhotoJob({ done: 0, total: list.length, failed: 0 });
+    for (const [index, photo] of list.entries()) {
+      try {
+        const response = await fetch("/api/router/media", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ kind: "image", prompt: photo.prompt, ratio: photo.ratio, enhance: true }),
+        });
+        const data = (await response.json().catch(() => null)) as { url?: string } | null;
+        if (response.ok && data?.url) swaps.set(photo.url, new URL(data.url, window.location.origin).href);
+        else failed++;
+      } catch {
+        failed++;
+      }
+      setPhotoJob({ done: index + 1, total: list.length, failed });
+    }
+    setPhotoJob(null);
+    if (swaps.size) onCode(swapPhotos(code, swaps));
+    setPhotoNote(
+      swaps.size
+        ? `🖼 ${swaps.size} photo${swaps.size > 1 ? "s" : ""} replaced${failed ? ` (${failed} could not be made — press again later)` : ""}.${published ? " Publish again to update the live link." : ""}`
+        : "The image service did not answer — try again in a minute.",
+    );
+  };
   const title = useMemo(() => /<title[^>]*>([^<]*)<\/title>/i.exec(code)?.[1]?.trim() || "Site", [code]);
   const lineCount = code.split("\n").length;
 
@@ -408,6 +607,38 @@ export function SiteBlock({
     </button>
   );
 
+  const phoneRow =
+    issues === null ? (
+      <div className="rt-phone-row">
+        <Spinner /> <span>📱 Checking the page on a phone…</span>
+      </div>
+    ) : issues.length ? (
+      <div className="rt-phone-row rt-phone-row--bad">
+        <details>
+          <summary>
+            ⚠ Phone check: {issues.length} problem{issues.length > 1 ? "s" : ""} found
+          </summary>
+          <ol>
+            {issues.map((issue, index) => (
+              <li key={index}>{issue.text}</li>
+            ))}
+          </ol>
+        </details>
+        {onFix ? (
+          <button type="button" className="rt-btn rt-btn--sm rt-btn--primary" onClick={() => onFix(phoneFixRequest(issues))}>
+            🛠 Fix for phone
+          </button>
+        ) : null}
+      </div>
+    ) : (
+      <div className="rt-phone-row rt-phone-row--ok">
+        <span>✅ Phone check: no layout problems found</span>
+        <button type="button" className="rt-btn rt-btn--ghost rt-btn--sm" onClick={() => setCheckRun((n) => n + 1)} title="Check again">
+          ↻
+        </button>
+      </div>
+    );
+
   const overlay =
     full && typeof document !== "undefined"
       ? createPortal(
@@ -447,7 +678,9 @@ export function SiteBlock({
           ⤢ Full screen
         </button>
       </div>
-      {view === "preview" ? (
+      {view === "preview" && recording && rec && recDoc ? (
+        <RecordStage key={rec.token} doc={recDoc} width={rec.width} height={rec.height} title={title} />
+      ) : view === "preview" ? (
         <SiteFrame key={reload} doc={doc} title={title} device={device} />
       ) : (
         <pre className="rt-site-code">
@@ -475,8 +708,123 @@ export function SiteBlock({
         <button type="button" className="rt-btn rt-btn--ghost rt-btn--sm" onClick={() => void navigator.clipboard?.writeText(code).then(() => flash("code"))}>
           {copied === "code" ? "Copied" : "Copy code"}
         </button>
-        {!closed ? <span className="rt-site-warn">⚠ The page looks cut off — ask for a shorter version if something is missing.</span> : null}
+        {photos.length && onCode ? (
+          <button
+            type="button"
+            className="rt-btn rt-btn--sm"
+            onClick={() => void realPhotos()}
+            disabled={Boolean(photoJob)}
+            title="Replace the placeholder photos with pictures made from their descriptions (free image model, about 10 s each)"
+          >
+            {photoJob ? `🖼 Making photos… ${photoJob.done}/${photoJob.total}` : `🖼 Real photos (${Math.min(photos.length, 10)})`}
+          </button>
+        ) : null}
+        {!closed ? (
+          <>
+            <span className="rt-site-warn">⚠ The page was cut off before its end, so parts of it do not work.</span>
+            {onFix ? (
+              <button
+                type="button"
+                className="rt-btn rt-btn--sm rt-btn--primary"
+                onClick={() =>
+                  onFix(
+                    "Your page was cut off before the end (the length limit), so its script and last sections are missing. Send the FULL page again, complete and shorter: fewer sections, at most 6 items per list, short descriptions, and close every tag.",
+                  )
+                }
+              >
+                🧩 Finish the page
+              </button>
+            ) : null}
+          </>
+        ) : null}
       </div>
+      {photoNote ? <p className="rt-faint rt-photo-note">{photoNote}</p> : null}
+      {canRecord ? (
+        <div className="rt-rec-row">
+          {recording && rec ? (
+            <>
+              <span className="rt-rec-live">
+                <span className="rt-rec-dot" aria-hidden />
+                {rec.phase === "loading"
+                  ? "Starting the recorder…"
+                  : `Recording ${Math.min(rec.seconds, Math.floor((Date.now() - (rec.startedAt ?? Date.now())) / 1000))} / ${rec.seconds} s — ${rec.width}×${rec.height}`}
+              </span>
+              <button type="button" className="rt-btn rt-btn--ghost rt-btn--sm" onClick={() => setRec(null)}>
+                Cancel
+              </button>
+            </>
+          ) : (
+            <>
+              <b className="rt-rec-label">🎥 Video</b>
+              <select className="rt-rec-select" value={recFormat} onChange={(event) => setRecFormat(event.target.value as RecordFormat)} aria-label="Video shape">
+                {RECORD_FORMATS.map((format) => (
+                  <option key={format.id} value={format.id}>
+                    {format.label}
+                  </option>
+                ))}
+              </select>
+              <select className="rt-rec-select" value={recSeconds} onChange={(event) => setRecSeconds(Number(event.target.value))} aria-label="Length">
+                {RECORD_SECONDS.map((seconds) => (
+                  <option key={seconds} value={seconds}>
+                    {seconds} s
+                  </option>
+                ))}
+              </select>
+              <label className="rt-rec-hd" title="1080 px instead of 720 px (heavier)">
+                <input type="checkbox" checked={recHd} onChange={(event) => setRecHd(event.target.checked)} /> HD
+              </label>
+              <button type="button" className="rt-btn rt-btn--sm rt-btn--primary" onClick={startRecording} title="Plays the animation from the start at the video size and records it">
+                🎥 Record
+              </button>
+            </>
+          )}
+        </div>
+      ) : null}
+      {rec?.phase === "error" ? (
+        <div className="rt-phone-row rt-phone-row--bad rt-rec-error">
+          <span>⚠ {rec.error}</span>
+          {rec.redraw && onFix ? (
+            <button type="button" className="rt-btn rt-btn--sm rt-btn--primary" onClick={() => onFix(MAKE_RECORDABLE)}>
+              🎬 Make it recordable
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+      {rec?.phase === "done" && rec.url ? (
+        <div className="rt-rec-result">
+          <video src={rec.url} controls playsInline loop muted autoPlay data-shape={rec.width > rec.height ? "wide" : rec.width < rec.height ? "tall" : "square"} />
+          <div className="rt-rec-info">
+            <b>
+              ✅ {rec.seconds} s video · {rec.width}×{rec.height} · {rec.mime === "video/mp4" ? "MP4" : "WebM"}
+            </b>
+            {rec.overlay ? <span className="rt-site-warn">⚠ Some text is HTML on top of the canvas, so it is not in the video.</span> : null}
+            {rec.fps !== undefined && rec.fps < 20 ? (
+              <span className="rt-site-warn">
+                ⚠ This device drew only {rec.fps} frames per second, so the video may look choppy — record at 720 px (not HD), close other tabs, or record on a computer.
+              </span>
+            ) : null}
+            {rec.mime !== "video/mp4" ? <span className="rt-faint">This browser records WebM — send it to Montage to export an MP4 for Instagram.</span> : null}
+            <div className="rt-rec-buttons">
+              <button type="button" className="rt-btn rt-btn--sm rt-btn--primary" onClick={downloadVideo}>
+                ⬇ Download
+              </button>
+              <button type="button" className="rt-btn rt-btn--sm" onClick={videoToMontage}>
+                🎬 Send to Montage
+              </button>
+              {rec.overlay && onFix ? (
+                <button type="button" className="rt-btn rt-btn--sm" onClick={() => onFix(MAKE_RECORDABLE)}>
+                  🎬 Make it recordable
+                </button>
+              ) : null}
+              <button type="button" className="rt-btn rt-btn--ghost rt-btn--sm" onClick={() => setRec(null)} title="Close">
+                ✕
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+      {phoneRow}
+      {issues === null ? <PhoneCheck key={`${checkRun}`} doc={doc} onResult={onChecked} /> : null}
       {published ? (
         <div className="rt-site-link">
           <span>✅ Live:</span>
@@ -485,6 +833,9 @@ export function SiteBlock({
           </a>
           <button type="button" className="rt-btn rt-btn--sm" onClick={() => void navigator.clipboard?.writeText(published).then(() => flash("link"))}>
             {copied === "link" ? "Copied" : "Copy link"}
+          </button>
+          <button type="button" className="rt-btn rt-btn--ghost rt-btn--sm" onClick={() => void publish()} disabled={publishing} title="Publish this version (new link)">
+            {publishing ? "…" : "🔄 Publish again"}
           </button>
         </div>
       ) : null}

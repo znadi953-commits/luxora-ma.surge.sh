@@ -16,11 +16,6 @@ export type ProviderId =
   | "mistral"
   | "nvidia"
   | "sambanova"
-  | "together"
-  | "deepseek"
-  | "openai"
-  | "anthropic"
-  | "xai"
   | "custom";
 
 export type ProviderTier = "keyless" | "free" | "paid";
@@ -43,6 +38,10 @@ export interface ProviderDef {
   note: string;
   /** Default model candidates, best first; the first one the provider lists wins. */
   preferred: string[];
+  /** Models tested on the free plan and known to answer well. When the provider still lists
+      some of them, the pickers and Auto offer only these (models that are paid-only, retired,
+      broken or too weak are left out). Empty or missing: every listed chat model is offered. */
+  verified?: string[];
   /** Keeps chat models when the provider lists everything it serves. */
   keep?: (id: string) => boolean;
   /** Used when the model list cannot be fetched. */
@@ -75,8 +74,9 @@ export const PROVIDERS: ProviderDef[] = [
     envKeys: ["POLLINATIONS_TOKEN"],
     tier: "keyless",
     keyUrl: "https://auth.pollinations.ai",
-    note: "Works with no key (GPT-OSS). Slow-ish and rate limited per server, so it closes the Auto chain.",
-    preferred: ["openai", "openai-fast"],
+    note: "Works with no key (GPT-OSS). Answers one request at a time per server, so it closes the Auto chain as the last backup.",
+    preferred: ["openai"],
+    verified: ["openai"],
     fallbackModels: ["openai"],
     alwaysModels: ["openai"],
   },
@@ -89,8 +89,12 @@ export const PROVIDERS: ProviderDef[] = [
     keyUrl: "https://aistudio.google.com/apikey",
     keyPrefixes: ["AIza", "AQ."],
     authHint: "Google refused the key — create a new one at aistudio.google.com/apikey.",
-    note: "Free tier with a Google AI Studio key — Flash and Flash-Lite answer for free; Pro models need billing.",
-    preferred: ["gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-2.5-flash"],
+    note: "Free tier with a Google AI Studio key — Flash answers about 20 times a day per model, Flash-Lite more; Pro, Omni and image models need billing, so they are not offered.",
+    /* Tested 2026-10-24 on the free tier. Left out: the 2.5 family (“no longer available
+       to new users”), Pro / 4-argon / Omni (no free quota), 3.7 / 3.8 / flash-latest (503
+       “high demand” or no answer within 45 s), Gemma (internal errors, thinking text). */
+    preferred: ["gemini-3.5-flash", "gemini-3-flash-preview", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-flash-lite-latest"],
+    verified: ["gemini-3.5-flash", "gemini-3-flash-preview", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-flash-lite-latest"],
     keep: (id) => /gemini/i.test(id) && !NOT_CHAT.test(id),
     fallbackModels: ["gemini-3.5-flash", "gemini-3.5-flash-lite"],
   },
@@ -108,7 +112,9 @@ export const PROVIDERS: ProviderDef[] = [
       "Groq's free plan allows only a few thousand tokens a minute per model, so very long pages or chats do not fit — wait a minute, start a new chat, or let Auto use another provider.",
     note: "Free key, very fast open models (GPT-OSS, Qwen) with per-minute limits — best for short answers.",
     preferred: ["openai/gpt-oss-120b", "qwen/qwen3.8-27b", "openai/gpt-oss-20b", "llama-3.3-70b-versatile"],
-    keep: (id) => !NOT_CHAT.test(id) && !/playai|orpheus|prompt-guard/i.test(id),
+    /* allam-2-7b answers, but with nonsense in Darija — left out */
+    verified: ["openai/gpt-oss-120b", "qwen/qwen3.8-27b", "openai/gpt-oss-20b"],
+    keep: (id) => !NOT_CHAT.test(id) && !/playai|orpheus|prompt-guard|safeguard/i.test(id),
   },
   {
     id: "openrouter",
@@ -121,19 +127,25 @@ export const PROVIDERS: ProviderDef[] = [
     strictPrefix: true,
     authHint:
       "OpenRouter refused the key. Create one at openrouter.ai/keys — it starts with sk-or-v1-. (The sk-ohf- keys made on this page are for other apps; they do not work as provider keys.)",
-    note: "Free key; only free models that are up right now are listed (Nemotron, Laguna, Gemma 4…). 50 requests a day, 20 a minute; a busy model is swapped for another free one.",
+    note: "Free key; only free models tested to answer well are offered (Nemotron Ultra, Laguna, Flint, dots). 50 requests a day, 20 a minute; a busy model hands over to another tested free one.",
+    /* Tested 2026-10-24. Left out: openrouter/free (it can pick a safety classifier that
+       answers “User Safety: safe”), Nemotron Lightning and North Mini Code (wrong
+       answers), LFM 2.6B (too small), the safety and harness-only models, and the ones that
+       were down or busy at their only host (Nemotron Super 120B, Nano Omni, Xing, Laguna XS). */
     preferred: [
       "nvidia/nemotron-3-ultra-550b-a55b:free",
       "poolside/laguna-s-2.1:free",
-      "google/gemma-4-31b-it:free",
-      "nvidia/nemotron-3.5-super-vl:free",
-      "nvidia/nemotron-3-super-120b-a12b:free",
-      // OpenRouter's own router: any free model that can answer
-      "openrouter/free",
+      "recursive/flint-v1.0:free",
+      "dots-studio/dots-3-note-preview:free",
+    ],
+    verified: [
+      "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "poolside/laguna-s-2.1:free",
+      "recursive/flint-v1.0:free",
+      "dots-studio/dots-3-note-preview:free",
     ],
     /* Inkling's free tier answers only inside OpenRouter's listed coding apps (403 "agentic harnesses") */
-    keep: (id) =>
-      (id === "openrouter/free" || id.endsWith(":free")) && !NOT_CHAT.test(id) && !/safety|inkling/i.test(id),
+    keep: (id) => id.endsWith(":free") && !NOT_CHAT.test(id) && !/safety|inkling/i.test(id),
   },
   {
     id: "cerebras",
@@ -192,69 +204,6 @@ export const PROVIDERS: ProviderDef[] = [
     keep: (id) => !NOT_CHAT.test(id),
   },
   {
-    id: "together",
-    name: "Together AI",
-    baseUrl: "https://api.together.xyz/v1",
-    envKeys: ["TOGETHER_API_KEY"],
-    tier: "paid",
-    keyUrl: "https://api.together.ai/settings/api-keys",
-    note: "Pay-as-you-go; a few “-Free” models when available.",
-    preferred: ["meta-llama/Llama-3.3-70B-Instruct-Turbo-Free", "deepseek-ai/DeepSeek-V3", "meta-llama/Llama-3.3-70B-Instruct-Turbo"],
-    keep: (id) => !NOT_CHAT.test(id) && !/flux|stable-diffusion|schnell/i.test(id),
-  },
-  {
-    id: "deepseek",
-    name: "DeepSeek",
-    baseUrl: "https://api.deepseek.com/v1",
-    envKeys: ["DEEPSEEK_API_KEY"],
-    tier: "paid",
-    keyUrl: "https://platform.deepseek.com/api_keys",
-    keyPrefixes: ["sk-"],
-    note: "Paid: prepaid balance (top up from $2). With an empty balance it answers “402 Insufficient Balance”. DeepSeek for free: NVIDIA NIM or SambaNova.",
-    preferred: ["deepseek-flash", "deepseek-chat", "deepseek-pro", "deepseek-reasoner"],
-    fallbackModels: ["deepseek-flash", "deepseek-chat"],
-    billingHint:
-      "Your DeepSeek balance is empty — the DeepSeek API is prepaid. Top up (from $2) at platform.deepseek.com, or use DeepSeek for free with an NVIDIA NIM key (deepseek-v4.1-flash) or a SambaNova key (DeepSeek-V3.2).",
-  },
-  {
-    id: "openai",
-    name: "OpenAI",
-    baseUrl: "https://api.openai.com/v1",
-    envKeys: ["OPENAI_API_KEY"],
-    tier: "paid",
-    keyUrl: "https://platform.openai.com/api-keys",
-    keyPrefixes: ["sk-"],
-    note: "Pay-as-you-go GPT models.",
-    preferred: ["gpt-5-mini", "gpt-4.1-mini", "gpt-4o-mini"],
-    keep: (id) => /^(gpt|o\d|chatgpt)/i.test(id) && !NOT_CHAT.test(id),
-  },
-  {
-    id: "anthropic",
-    name: "Anthropic Claude",
-    baseUrl: "https://api.anthropic.com/v1",
-    envKeys: ["ANTHROPIC_API_KEY"],
-    tier: "paid",
-    keyUrl: "https://console.anthropic.com/settings/keys",
-    keyPrefixes: ["sk-ant-"],
-    strictPrefix: true,
-    note: "Pay-as-you-go Claude through Anthropic's OpenAI-compatible endpoint.",
-    preferred: ["claude-sonnet-4-5", "claude-haiku-4-5"],
-    modelHeaders: (key) => ({ "x-api-key": key, "anthropic-version": "2023-06-01" }),
-  },
-  {
-    id: "xai",
-    name: "xAI Grok",
-    baseUrl: "https://api.x.ai/v1",
-    envKeys: ["XAI_API_KEY"],
-    tier: "paid",
-    keyUrl: "https://console.x.ai",
-    keyPrefixes: ["xai-"],
-    strictPrefix: true,
-    note: "Pay-as-you-go Grok models.",
-    preferred: ["grok-4-fast", "grok-3-mini"],
-    keep: (id) => !NOT_CHAT.test(id),
-  },
-  {
     id: "custom",
     name: "Custom endpoint",
     baseUrl: "",
@@ -281,11 +230,6 @@ export const AUTO_PRIORITY: ProviderId[] = [
   "sambanova",
   "nvidia",
   "custom",
-  "deepseek",
-  "together",
-  "openai",
-  "anthropic",
-  "xai",
   "pollinations",
 ];
 

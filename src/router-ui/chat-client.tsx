@@ -25,7 +25,8 @@ import { ChatMic } from "@/voice-ui/chat-mic";
 import { ArtifactBlock, artifactKind } from "./artifact-blocks";
 import { AssistantsDialog, DEFAULT_ASSISTANT, PromptFill, PromptsDialog, SlashMenu, type CatalogProvider } from "./chat-panels";
 import { MediaBlock, SiteBlock, type MediaKind, type MediaResult } from "./creator-blocks";
-import { CitationContext, RichText, type BlockRenderer } from "./rich-text";
+import { CHAT_PREFILL_KEY, type ChatPrefill } from "./prefill";
+import { CitationContext, replaceFence, RichText, type BlockRenderer } from "./rich-text";
 
 /* The /chat page — a LibreChat-style chat on the AI Router: branches (edit,
    regenerate, ‹ 1/2 ›, fork 🔀), assistants, a / prompt library, pictures and
@@ -73,11 +74,6 @@ const PROVIDER_LABELS: Record<string, string> = {
   mistral: "Mistral",
   nvidia: "NVIDIA",
   sambanova: "SambaNova",
-  together: "Together",
-  deepseek: "DeepSeek",
-  openai: "OpenAI",
-  anthropic: "Claude",
-  xai: "Grok",
   custom: "Custom",
 };
 
@@ -365,6 +361,8 @@ function AssistantMessage({
   onFork,
   onMedia,
   onPublished,
+  onFix,
+  onCode,
 }: {
   message: Message;
   version: { index: number; total: number };
@@ -376,6 +374,8 @@ function AssistantMessage({
   onFork: () => void;
   onMedia: (messageId: string, index: number, result: MediaResult) => void;
   onPublished: (messageId: string, index: number, url: string) => void;
+  onFix: (text: string) => void;
+  onCode: (messageId: string, index: number, code: string) => void;
 }) {
   const [copied, setCopied] = useState(false);
   const [speaking, setSpeaking] = useState(false);
@@ -397,6 +397,8 @@ function AssistantMessage({
           pending={pending}
           published={message.sites?.[index]}
           onPublished={(url) => onPublished(message.id, index, url)}
+          onFix={busy ? undefined : onFix}
+          onCode={pending ? undefined : (next) => onCode(message.id, index, next)}
         />
       );
     }
@@ -541,6 +543,7 @@ export function ChatClient() {
   const [mode, setMode] = useState<Mode>("auto");
   const [web, setWeb] = useState(false);
   const [input, setInput] = useState("");
+  const prefill = useRef<ChatPrefill | null>(null);
   const [files, setFiles] = useState<Prepared[]>([]);
   const [fileError, setFileError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -584,6 +587,22 @@ export function ChatClient() {
     setDraftAssistantId(localStorage.getItem(ASSISTANT_KEY) || DEFAULT_ASSISTANT_ID);
     setCustomAssistants(loadAssistants());
     setCustomPrompts(loadPrompts());
+    /* another page (Leads, Insta…) opened the chat with a message ready: a new chat for it */
+    try {
+      const raw = sessionStorage.getItem(CHAT_PREFILL_KEY);
+      if (raw) {
+        sessionStorage.removeItem(CHAT_PREFILL_KEY);
+        const data = JSON.parse(raw) as ChatPrefill;
+        if (typeof data?.text === "string" && data.text.trim()) {
+          setCurrentId(null);
+          setInput(data.text);
+          if (data.mode && MODES.some((item) => item.id === data.mode)) setMode(data.mode as Mode);
+          prefill.current = data;
+        }
+      }
+    } catch {
+      /* nothing handed over */
+    }
     setLoaded(true);
     fetch("/api/router/models", { cache: "no-store" })
       .then(async (response) => {
@@ -593,6 +612,14 @@ export function ChatClient() {
       })
       .catch((error: Error) => setCatalogError(error.message));
   }, []);
+
+  /* A saved choice that is no longer offered (a paid provider or a model removed after
+     testing) goes back to Auto, so the picker always shows what will really answer. */
+  useEffect(() => {
+    if (!catalog || model === "auto") return;
+    const offered = catalog.providers.some((provider) => provider.models.some((item) => `${provider.id}/${item}` === model));
+    if (!offered) setModel("auto");
+  }, [catalog, model]);
 
   /* Saved after every change, but never in the middle of a streamed answer —
      and only once the saved chats are in state (the first render's empty list
@@ -914,6 +941,12 @@ export function ChatClient() {
       patchMessage(currentConversationId, messageId, (message) => ({ ...message, sites: { ...message.sites, [index]: url } })),
     [currentConversationId, patchMessage],
   );
+  /* the page's code changed in place (real photos swapped in) */
+  const onCode = useCallback(
+    (messageId: string, index: number, code: string) =>
+      patchMessage(currentConversationId, messageId, (message) => ({ ...message, content: replaceFence(message.content, index, code) })),
+    [currentConversationId, patchMessage],
+  );
 
   /* ── attachments ── */
   const addFiles = useCallback(
@@ -989,6 +1022,15 @@ export function ChatClient() {
     event.preventDefault();
     void send(input);
   };
+
+  /* the handed-over message goes out once the saved chats are loaded */
+  useEffect(() => {
+    if (!loaded || !prefill.current?.send) return;
+    const data = prefill.current;
+    prefill.current = null;
+    const sendMode = data.mode && MODES.some((item) => item.id === data.mode) ? (data.mode as Mode) : mode;
+    void send(data.text, sendMode);
+  }, [loaded, send, mode]);
 
   /* ── chats ── */
   const newChat = () => {
@@ -1203,7 +1245,6 @@ export function ChatClient() {
                 ))}
               </optgroup>
             ))}
-            {model !== "auto" && !providers.some((provider) => model.startsWith(`${provider.id}/`)) ? <option value={model}>{model}</option> : null}
           </select>
           <span className="rt-site-spacer" />
           {current?.messages.length ? (
@@ -1331,6 +1372,8 @@ export function ChatClient() {
                     onFork={() => fork(message)}
                     onMedia={onMedia}
                     onPublished={onPublished}
+                    onFix={(text) => void send(text, "site")}
+                    onCode={onCode}
                   />
                 );
               })

@@ -29,6 +29,8 @@ export interface ChatOptions {
   temperature?: number;
   maxTokens?: number;
   signal?: AbortSignal;
+  /** exactly the model asked for — no Auto stand-in when it is unknown or was removed (the dashboard's Test button) */
+  strict?: boolean;
 }
 
 export type RouterEvent =
@@ -122,6 +124,12 @@ export async function listModels(
       return index === -1 ? provider.preferred.length : index;
     };
     let models = ids.sort((a, b) => rank(a) - rank(b) || a.localeCompare(b)).slice(0, 300);
+    /* Only the models tested to work on the free plan, in their tested order — unless the
+       provider no longer lists any of them (then everything it lists, so it stays usable). */
+    if (provider.verified?.length) {
+      const tested = provider.verified.filter((model) => models.includes(model));
+      if (tested.length) models = tested;
+    }
     if (id === "openrouter") {
       const down = await openrouterDown(models);
       const up = models.filter((model) => !down.has(model));
@@ -196,6 +204,24 @@ export function defaultModel(config: RouterConfig, id: ProviderId, listed?: stri
   return provider.preferred[0] ?? provider.fallbackModels?.[0] ?? "";
 }
 
+/** The models the pickers offer for a provider right now (its tested ones when it lists them). */
+export function offeredModels(config: RouterConfig, id: ProviderId): string[] {
+  const provider = getProvider(id);
+  if (!provider) return [];
+  const cached = cachedList(config, id);
+  if (cached && !cached.error) return cached.models;
+  return provider.verified?.length ? provider.verified : provider.fallbackModels ?? provider.preferred;
+}
+
+/** Whether a provider/model pair is still offered (a model left out after testing is not). */
+function isOffered(config: RouterConfig, entry: AutoEntry): boolean {
+  const provider = getProvider(entry.provider);
+  if (!provider?.verified?.length) return true;
+  if (provider.verified.includes(entry.model)) return true;
+  const cached = cachedList(config, entry.provider);
+  return Boolean(cached && !cached.error && cached.models.includes(entry.model));
+}
+
 /* ─────────────── targets ─────────────── */
 
 export function defaultAutoChain(config: RouterConfig): AutoEntry[] {
@@ -205,14 +231,22 @@ export function defaultAutoChain(config: RouterConfig): AutoEntry[] {
     const model = defaultModel(config, id);
     if (!model) continue;
     chain.push({ provider: id, model });
-    /* Gemini's free tier rate-limits Flash first; Flash-Lite usually still answers. */
-    if (id === "gemini" && !/lite/i.test(model)) chain.push({ provider: id, model: "gemini-3.5-flash-lite" });
+    /* Each Gemini model has its own small free daily quota (Flash: about 20 requests), so
+       the other tested ones follow — Flash-Lite usually still answers when Flash is used up. */
+    if (id === "gemini" && !config.providers.gemini?.model?.trim()) {
+      for (const extra of offeredModels(config, "gemini").slice(0, 4)) {
+        if (!chain.some((entry) => entry.provider === "gemini" && entry.model === extra)) chain.push({ provider: id, model: extra });
+      }
+    } else if (id === "gemini" && !/lite/i.test(model)) chain.push({ provider: id, model: "gemini-3.5-flash-lite" });
   }
   return chain;
 }
 
 export function autoChain(config: RouterConfig): AutoEntry[] {
-  if (config.auto?.length) return config.auto.filter((entry) => isConnected(config, entry.provider));
+  if (config.auto?.length) {
+    const saved = config.auto.filter((entry) => isConnected(config, entry.provider) && isOffered(config, entry));
+    if (saved.length) return saved;
+  }
   return defaultAutoChain(config);
 }
 
@@ -283,7 +317,10 @@ function cooldownFor(status: number, headers: Headers | null, body: string): num
   const reset = Number(headers?.get("x-ratelimit-reset") || /"X-RateLimit-Reset"\s*:\s*"?(\d{12,})/i.exec(body)?.[1]);
   if (status === 429) {
     const seconds = header > 0 ? header : hinted > 0 ? hinted : reset > Date.now() ? (reset - Date.now()) / 1000 : 60;
-    return Math.min(Math.max(seconds, 5) * 1000, 30 * 60_000);
+    /* a daily free quota that is used up (Gemini “PerDay”, OpenRouter free-models-per-day)
+       comes back only when it resets — no point retrying it every half hour */
+    const daily = /PerDay|per[ _-]?day|free-models-per-day/i.test(body);
+    return Math.min(Math.max(seconds, 5) * 1000, daily ? 24 * 3600_000 : 30 * 60_000);
   }
   if (status === 401 || status === 403) return 10 * 60_000;
   if (status === 404 || status === 400) return 5 * 60_000;
@@ -361,7 +398,8 @@ function textOf(value: unknown): string {
   return "";
 }
 
-type Attempt = { ok: true; model: string } | { ok: false; emitted: boolean; error: string };
+/* finish: the provider's finish_reason ("stop", "length" when it hit its output limit…) */
+type Attempt = { ok: true; model: string; finish?: string | null } | { ok: false; emitted: boolean; error: string };
 
 /* OpenAI-style content parts for the messages that carry pictures. */
 function wireMessages(messages: ChatMessage[]) {
@@ -378,7 +416,6 @@ function wireMessages(messages: ChatMessage[]) {
 const SEES = /(vision|[-_.]vl\b|\bvl[-_]|llava|pixtral|gemma-?[34]|llama-4|llama-3\.2-(11|90)b|qwen[\d.]*-?vl|qwen3\.[5-9]|omni|gpt-4o|gpt-4\.1|gpt-5|\bo[34]\b|claude|grok-(2-vision|4)|kimi-k2\.[5-9]|glm-4\.\dv|mistral-(small|medium)|minimax-(vl|m2))/i;
 export function seesImages(provider: ProviderId, model: string): boolean {
   if (provider === "gemini") return !/tts|transcribe|embed|robotics/i.test(model);
-  if (provider === "anthropic") return true;
   return SEES.test(model);
 }
 
@@ -415,12 +452,12 @@ function seeingTargets(config: RouterConfig, requested: string, targets: AutoEnt
    then its own free router. Only free models are listed, so it stays free. */
 function openrouterBackups(config: RouterConfig, model: string): string[] | null {
   if (!model.endsWith(":free")) return null;
-  const cached = cachedList(config, "openrouter");
-  const listed: string[] = cached && !cached.error ? cached.models : (getProvider("openrouter")?.preferred ?? []);
-  const backup = listed.find(
-    (other) => other !== model && other.endsWith(":free") && !coolingInfo({ provider: "openrouter", model: other }),
-  );
-  return [model, ...(backup ? [backup] : []), "openrouter/free"];
+  /* Only tested free models: OpenRouter's own free router (openrouter/free) can pick a safety
+     classifier that answers “User Safety: safe” instead of the question. */
+  const backups = offeredModels(config, "openrouter")
+    .filter((other) => other !== model && other.endsWith(":free") && !coolingInfo({ provider: "openrouter", model: other }))
+    .slice(0, 2);
+  return [model, ...backups];
 }
 
 const ACCOUNT_LIMIT = /free-models-per-(day|min)/i;
@@ -502,7 +539,7 @@ async function* attempt(
       const json = (await response.json().catch(() => null)) as {
         error?: unknown;
         model?: unknown;
-        choices?: { message?: { content?: unknown; reasoning_content?: unknown; reasoning?: unknown } }[];
+        choices?: { message?: { content?: unknown; reasoning_content?: unknown; reasoning?: unknown }; finish_reason?: unknown }[];
       } | null;
       if (!json || json.error) return { ok: false, emitted: false, error: shortError(JSON.stringify(json?.error ?? "invalid response")) };
       yield* noteModel(json.model);
@@ -512,7 +549,8 @@ async function* attempt(
       if (reasoning) yield { type: "reasoning", text: reasoning };
       if (!content) return { ok: false, emitted: false, error: "empty answer" };
       yield { type: "delta", text: content };
-      return { ok: true, model: answered };
+      const reason = json.choices?.[0]?.finish_reason;
+      return { ok: true, model: answered, finish: typeof reason === "string" ? reason : null };
     }
 
     const reader = response.body!.getReader();
@@ -578,7 +616,7 @@ async function* attempt(
             : "the answer was cut off before the end",
       };
     }
-    return { ok: true, model: answered };
+    return { ok: true, model: answered, finish };
   } catch (error) {
     if (options.signal?.aborted) return { ok: false, emitted, error: "stopped" };
     const message = controller.signal.aborted ? "the provider went silent" : error instanceof Error ? error.message : String(error);
@@ -600,9 +638,23 @@ export async function* routeChat(
   let targets: AutoEntry[];
   try {
     targets = resolveTargets(config, requested);
+    /* a model left out after testing (retired, paid-only, broken) that an old setting still asks for */
+    if (!options.strict && targets.length === 1 && !isOffered(config, targets[0])) {
+      const fallback = autoChain(config);
+      if (fallback.length) {
+        yield { type: "notice", text: `${targets[0].provider}/${targets[0].model} was removed (it does not work on the free plan) — Auto answered instead.` };
+        targets = fallback;
+      }
+    }
   } catch (error) {
-    yield { type: "error", error: error instanceof Error ? error.message : String(error) };
-    return;
+    /* a removed provider (the paid ones) or one without a key: Auto answers rather than failing */
+    const fallback = error instanceof RouteError && !options.strict ? autoChain(config) : [];
+    if (!fallback.length) {
+      yield { type: "error", error: error instanceof Error ? error.message : String(error) };
+      return;
+    }
+    yield { type: "notice", text: `${error instanceof Error ? error.message.replace(/[.\s]+$/, "") : "That model is not available"} — Auto answered instead.` };
+    targets = fallback;
   }
   if (!targets.length) {
     yield { type: "error", error: "No provider is connected — add a key in the Router dashboard." };
@@ -624,8 +676,22 @@ export async function* routeChat(
     if (options.signal?.aborted) return;
     const started = Date.now();
     yield { type: "route", provider: target.provider, model: target.model };
-    const result = yield* attempt(config, target, messages, options);
+    const sink = { text: "" };
+    const result = yield* collected(attempt(config, target, messages, options), sink);
     if (result.ok) {
+      /* A long page cut off by the model's output limit is finished by asking the same
+         model to go on, stitched into the same answer (up to MAX_CONTINUATIONS times). */
+      let finish = result.finish;
+      let parts = 1;
+      while (finish === "length" && parts <= MAX_CONTINUATIONS && openFence(sink.text) && !options.signal?.aborted) {
+        const more = yield* continuation(config, { provider: target.provider, model: result.model }, messages, sink, options);
+        if (!more) break;
+        parts++;
+        finish = more.finish;
+      }
+      /* a finished page whose ``` was never closed (common after a continuation) */
+      if (openFence(sink.text) && /<\/html>\s*$/i.test(sink.text)) yield { type: "delta", text: "\n```\n" };
+      if (parts > 1) yield { type: "notice", text: `Long answer: the model hit its length limit, so it was continued automatically (${parts} parts joined).` };
       yield { type: "done", provider: target.provider, model: result.model, ms: Date.now() - started };
       return;
     }
@@ -641,6 +707,93 @@ export async function* routeChat(
     type: "error",
     error: ordered.length > 1 ? `Every provider in the chain failed. Last one — ${lastError}` : lastError,
   };
+}
+
+/* ─────────────── continuing a cut-off answer ─────────────── */
+
+const MAX_CONTINUATIONS = 3;
+const CONTINUE_PROMPT =
+  "Your previous answer was cut off by the length limit. Continue it EXACTLY from the last character you wrote: " +
+  "do not repeat anything, do not start a new code block, do not add any comment or explanation before it — " +
+  "the first characters you write are appended directly after these last ones of your answer:\n";
+
+/** Forwards a provider's events and keeps the answer's text. */
+async function* collected(source: AsyncGenerator<RouterEvent, Attempt>, sink: { text: string }): AsyncGenerator<RouterEvent, Attempt> {
+  for (;;) {
+    const next = await source.next();
+    if (next.done) return next.value;
+    if (next.value.type === "delta") sink.text += next.value.text;
+    yield next.value;
+  }
+}
+
+/** True when the text has a ``` code block that was opened and never closed. */
+function openFence(text: string): boolean {
+  return ((text.match(/```/g) ?? []).length & 1) === 1;
+}
+
+/** The start of a continuation without what the model repeated or re-opened. */
+function cleanHead(previous: string, head: string): string | null {
+  let text = head.replace(/^\s*```[\w+-]*[^\n]*\n/, "");
+  // it started the whole document over: it cannot be stitched
+  if (/^\s*<!doctype html|^\s*<html[\s>]/i.test(text) && previous.length > 2000) return null;
+  const tail = previous.slice(-400);
+  for (let k = Math.min(tail.length, text.length, 300); k >= 12; k--) {
+    if (tail.endsWith(text.slice(0, k))) {
+      text = text.slice(k);
+      break;
+    }
+  }
+  return text;
+}
+
+async function* continuation(
+  config: RouterConfig,
+  target: AutoEntry,
+  messages: ChatMessage[],
+  sink: { text: string },
+  options: ChatOptions,
+): AsyncGenerator<RouterEvent, { finish?: string | null } | null> {
+  const asked: ChatMessage[] = [
+    ...messages,
+    { role: "assistant", content: sink.text },
+    { role: "user", content: `${CONTINUE_PROMPT}${sink.text.slice(-300)}` },
+  ];
+  const source = attempt(config, target, asked, options);
+  let head: string | null = "";
+  for (;;) {
+    const next = await source.next();
+    if (next.done) {
+      if (head !== null && head) {
+        const clean = cleanHead(sink.text, head);
+        if (clean === null) return null;
+        if (clean) {
+          sink.text += clean;
+          yield { type: "delta", text: clean };
+        }
+      }
+      return next.value.ok ? { finish: next.value.finish } : null;
+    }
+    const event = next.value;
+    if (event.type !== "delta") continue; // its thinking and routing stay out of the joined answer
+    if (head === null) {
+      sink.text += event.text;
+      yield event;
+      continue;
+    }
+    head += event.text;
+    if (head.length < 240) continue;
+    const clean = cleanHead(sink.text, head);
+    if (clean === null) {
+      await source.return({ ok: false, emitted: false, error: "restarted" }); // stops its request
+      return null;
+    }
+    head = null;
+    if (clean) {
+      sink.text += clean;
+      yield { type: "delta", text: clean };
+    }
+  }
 }
 
 export interface Completion {

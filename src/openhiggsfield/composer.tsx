@@ -11,7 +11,8 @@ import { useSettings } from "@/generation/stores/settings";
 
 import { swatchFor } from "./artwork";
 import { AssetPicker } from "./asset-picker";
-import { PROMPT_PLACEHOLDERS, countSetting } from "./data";
+import { PROMPT_PLACEHOLDERS, countSetting, usesGpu } from "./data";
+import { gpuWarning, useGpuQuota } from "./gpu-quota";
 import type { RunRecord } from "./history";
 import { ArrowUpIcon, CaretDownIcon, CloseIcon, MinusIcon, PlusIcon, WarningIcon } from "./icons";
 import { MediaStrip, useMediaTray } from "./media-tray";
@@ -85,6 +86,8 @@ export function Composer({
   const settings = useSettings();
   const values = parseSettings(model, settings.byModel[model.id] ?? {});
   const tray = useMediaTray(model, onError);
+  const gpu = useGpuQuota();
+  const gpuNote = usesGpu(model) ? gpuWarning(gpu) : "";
 
   const [overlay, setOverlay] = useState<string | null>(null);
   const [anchor, setAnchor] = useState({ x: 0, y: 0 });
@@ -226,6 +229,20 @@ export function Composer({
         }
       >
         {notice}
+
+        {!error && gpuNote ? (
+          <div className="ohf-alert ohf-alert--info" role="status">
+            <span className="ohf-alert-ic">
+              <WarningIcon />
+            </span>
+            <span className="ohf-alert-text">{gpuNote}</span>
+            {surface === "image" ? (
+              <button type="button" className="ohf-btn-solid ohf-alert-action" onClick={() => setModel("free-image")}>
+                Use Free Image
+              </button>
+            ) : null}
+          </div>
+        ) : null}
 
         {error && (
           <div className="ohf-alert" role="alert">

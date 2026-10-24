@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { NavScroll } from "./nav-scroll";
 
-type Page = "studio" | "chat" | "voice" | "montage" | "insta" | "motion" | "router";
+type Page = "studio" | "chat" | "voice" | "montage" | "insta" | "motion" | "leads" | "flow" | "router";
 
 function StudioIcon() {
   return (
@@ -59,6 +59,26 @@ export function MotionIcon() {
   );
 }
 
+export function LeadsIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z" />
+      <circle cx="12" cy="10" r="2.4" />
+    </svg>
+  );
+}
+
+export function FlowIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <rect x="3" y="3" width="7" height="6" rx="1.6" />
+      <rect x="14" y="15" width="7" height="6" rx="1.6" />
+      <path d="M6.5 9v3.5a2 2 0 0 0 2 2H14M17.5 15v-3" />
+      <circle cx="17.5" cy="9.5" r="2.5" />
+    </svg>
+  );
+}
+
 function RouterIcon() {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -102,6 +122,14 @@ export function RouterNav({ current }: { current: Page }) {
         <Link className="rt-link" href="/motion" aria-current={current === "motion" ? "page" : undefined}>
           <MotionIcon />
           Motion
+        </Link>
+        <Link className="rt-link" href="/leads" aria-current={current === "leads" ? "page" : undefined}>
+          <LeadsIcon />
+          Leads
+        </Link>
+        <Link className="rt-link" href="/flow" aria-current={current === "flow" ? "page" : undefined}>
+          <FlowIcon />
+          Flows
         </Link>
         <Link className="rt-link" href="/router" aria-current={current === "router" ? "page" : undefined}>
           <RouterIcon />

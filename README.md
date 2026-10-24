@@ -1,15 +1,15 @@
 # OpenHiggsfield AI — Open-Source Alternative to Higgsfield AI
 
 > **The free, open-source alternative to Higgsfield AI.** Generate images and
-> videos with 38 models from one prompt bar — no closed ecosystem, no studio
-> subscription.
+> videos with free models from one prompt bar — no closed ecosystem, no studio
+> subscription, no paid key.
 
 ## 🌐 Try it Online — No Install Required
 
 **Hosted version:** [openhiggsfield.ai](https://openhiggsfield.ai)
 
-Image and Video in one studio, in the browser — no Node.js, no setup. Add your
-platform key (`id:secret`) to start generating. The studio itself is free.
+Image and Video in one studio, in the browser — no Node.js, no setup, no key:
+every model left in this fork is free.
 
 ---
 
@@ -17,8 +17,8 @@ platform key (`id:secret`) to start generating. The studio itself is free.
 
 - **Free & open-source** — no studio subscription, no vendor lock-in
 - **Self-hosted** — clone it, run it, change it
-- **Your key** — generate with your own platform key
-- **38 models** — 8 image, 30 video, one catalog, one composer
+- **Free models only** — Pollinations and FLUX for images; Wan 2.2, LTX and LTX-2 with sound for video
+- **AI chat, voice, montage, Insta, motion, leads and workflows** — all on free providers
 
 ---
 
@@ -75,9 +75,8 @@ Next.js 16 App Router on Vercel · React 19 · plain CSS · Zustand · pnpm
   generation platform, so old history can outlive its CDN lifetime and show gaps.
 - **Failed, NSFW and canceled runs** are recorded as failed tiles carrying the
   reason and a retry that restores the prompt and model.
-- **Your own platform key.** Entered in a modal, stored by a server action in an
-  httpOnly cookie. A missing key opens the modal — it never fails silently. The
-  topbar lamp states whether a key is held and whether a run is in flight.
+- **Free GPU left today.** The topbar's ⚡ pill shows the free Hugging Face GPU
+  runs left and when they come back; its lamp states whether a run is in flight.
 
 ---
 
@@ -108,7 +107,9 @@ pnpm install
 pnpm dev            # http://localhost:3000
 ```
 
-Open the studio, press **Add key**, and paste your platform key as `id:secret`.
+Every model left in the studio is free — the paid platform models (Soul, Seedance, Kling, Wan 3,
+FLUX 2 Pro, Ideogram, Recraft…) were removed, together with the platform-key button. The top bar
+shows instead how much of the day's free Hugging Face GPU is left (`/api/gpu-quota`).
 
 ### Environment
 
@@ -126,7 +127,6 @@ OPEN_HIGGSFIELD_READ_WRITE_TOKEN=     # Vercel Blob read-write token
 | Free Video · LTX (Hugging Face) | LTX-Video distilled ZeroGPU Space | ~10 short clips a day on a free HF account |
 | Free Video · Wan 2.2 (Hugging Face) | [Wan 2.2](https://github.com/Wan-Video/Wan2.2) 14B image-to-video (Lightning, FP8) ZeroGPU Space | ~30 s of the daily GPU time per 3 s clip |
 | Free Video + Sound · LTX-2 (Hugging Face) | [LTX-2](https://github.com/Lightricks/LTX-2): the official LTX-2.3 distilled Space (LTX-2.5 as a backup) — the soundtrack comes with the picture | 75 s of the daily GPU time per clip (2.5: at least 2 min) |
-| Free Video + Sound · MiniMax H3 (Hugging Face) | [MiniMax H3](https://github.com/MiniMax-AI/MiniMax-H3) open weights, 4-step FlashGen Space: text or first/last frame → video with stereo sound and speech | about 2 min of the daily GPU time per clip |
 
 ```bash
 HF_TOKEN=                 # free Hugging Face read token → 5 min of ZeroGPU a day (2 min anonymous)
@@ -140,10 +140,12 @@ FREE_LTX25_SPACE_URL=
 FREE_H3_SPACE_URL=
 ```
 
-A free Hugging Face account gets 5 GPU minutes **and a few runs** a day on ZeroGPU, shared by every
-GPU tool here (FLUX, LTX, Wan, the sound models, OmniVoice). The video-with-sound models are
-therefore one or two clips a day; when the day's runs are used up the studio says so and when
-they come back.
+A free Hugging Face account gets 5 GPU minutes **and 8 runs** a day on ZeroGPU, shared by every
+GPU tool here (FLUX, LTX, Wan, LTX-2, OmniVoice). The ⚡ pill in the studio's top bar reads the
+account's quota from Hugging Face (`GET /api/spaces/zero-gpu/quota`): runs left, GPU seconds left
+and when they come back. When they are used up, the GPU models say so in the composer and offer
+Free Image · Pollinations, which needs no GPU. MiniMax H3 with sound was taken out: it needs two
+Spaces and more GPU time than a free account has after a couple of clips.
 
 Wan 2.2 animates the image put in the composer's start slot (an upload or a picture from the
 gallery). Without one it draws the first frame from the prompt — with FLUX when the GPU time
@@ -174,6 +176,23 @@ runs inside the same Next.js app, so it is free on Vercel too:
 - **`/api/v1`** — an OpenAI-compatible endpoint (`/chat/completions` with streaming,
   `/models`) for other apps, authorised with the `sk-ohf-…` keys made in `/router`.
 
+**Only free models that were tested to work are offered.** Each provider has a `verified` list
+(`src/router/providers.ts`): the pickers and Auto show those of them the provider still lists.
+Tested on 2026-10-24 — kept: Gemini 3.5 Flash, 3 Flash Preview, 3.5 Flash-Lite, 3.1 Flash-Lite,
+Flash-Lite latest; Groq GPT-OSS 120B / 20B and Qwen 3.8 27B; OpenRouter Nemotron 3 Ultra, Laguna
+S 2.1, Flint 1.0 and dots 3 note; Pollinations `openai`. Left out: the paid providers (OpenAI,
+DeepSeek, Anthropic, xAI, Together — removed from the router), Gemini 2.5 (“no longer available
+to new users”), Gemini Pro / 4 Argon / Omni (no free quota), Gemini 3.7 / 3.8 (503 “high demand”),
+Gemma on Gemini (internal errors), Groq Allam 7B (nonsense in Darija), and OpenRouter's
+`openrouter/free` (it can route to a safety classifier that answers “User Safety: safe”), Nemotron
+Lightning and North Mini Code (wrong answers) and the free models that were down. A saved choice
+that is no longer offered falls back to Auto with a notice, and a daily free quota that is used up
+(Gemini Flash: 20 requests a day per model) cools that model down until it resets.
+
+A long answer cut by the model's output limit (`finish_reason: "length"`) is continued
+automatically by the same model, up to three times, and stitched into the same message — so long
+pages arrive whole.
+
 Works out of the box with Pollinations (no key) and Gemini (`GEMINI_API_KEY`). Free keys from
 Groq, OpenRouter, Cerebras, Mistral, NVIDIA NIM and SambaNova can be pasted in `/router` or set
 as env vars (`GROQ_API_KEY`, `OPENROUTER_API_KEY`, `CEREBRAS_API_KEY`, …). Saving a key runs a test
@@ -182,9 +201,9 @@ Refusals come with a hint, for example for NVIDIA's “403 Authorization failed�
 key lacks the “Public API Endpoints” permission. GitHub Models is not listed: GitHub retired it on
 30 July 2026.
 OpenRouter's free models each run on one shared host and are often busy (429 “rate-limited
-upstream”). The router lists only the free models that are up right now (from OpenRouter's public
-uptime data) and sends each request with two free backups — the next free model, then
-`openrouter/free` — so a busy model is swapped instead of failing. All of them are free, so nothing is billed.
+upstream”). The router lists only the tested free models that are up right now (from OpenRouter's
+public uptime data) and sends each request with two backups among them, so a busy model is swapped
+instead of failing. All of them are free, so nothing is billed.
 The Test button also shows how many of the day's free requests are used (50 a day, 1,000 once
 the account has bought $10 of credit).
 Any other OpenAI-compatible server — such as a self-hosted OmniRoute — can be added as the
@@ -245,6 +264,48 @@ app: no extra server, database or paid key, and every chat stays in the browser.
   as Markdown, text or JSON, or back up every chat. Import a backup, ChatGPT's
   `conversations.json` or a LibreChat export, branches included. 🔗 Share publishes a read-only
   page of the chat. 🔊 reads an answer aloud with the browser's voices.
+
+#### Phone check, finishing and real photos (chat sites)
+
+Every page the chat builds is also loaded in a hidden 390 px frame and checked for the bugs that
+ruin pages on phones: sideways scrolling, several bars pinned to the top (a bare
+`header { position: fixed }` rule pins the `<header>` of every section), pictures that do not load
+and script errors. Problems are listed under the preview with **🛠 Fix for phone**, which asks the
+model for a corrected page. A page cut off before its end offers **🧩 Finish the page**, and
+**🖼 Real photos** replaces the placeholder photos (picsum.photos) with pictures made from each
+`<img>`'s alt text by the free image model, one at a time. **🔄 Publish again** gives the updated
+page a new link.
+
+### Leads (`/leads`)
+
+Businesses of a kind in a city — name, rating, category, address, phone, website, e-mail,
+Instagram / Facebook / LinkedIn / TikTok, opening hours — in the spirit of
+[google-maps-scraper-kit](https://github.com/Mahanaicoach/google-maps-scraper-kit) (MIT). The kit
+drives a headless browser with Docker on your own computer; a serverless site cannot, so the
+Google Maps search page is read through Jina's free reader (`r.jina.ai`, which renders it in a
+browser) and parsed (`src/leads/maps.ts`), one business's panel gives its phone, website and hours,
+and its own website is searched for e-mails (mailto, Cloudflare-protected too) and social links
+(`src/leads/enrich.ts`), like the kit's `--socials`. OpenStreetMap (Nominatim + Overpass) answers
+when Google Maps cannot. Filters (no website = prospects, has phone, ★ 4.5+), CSV export with the
+kit's columns, kept lists, and **✨ Make a site**, which opens the chat in Site mode with the
+business's real details. Use it like a person would — a few searches at a time — and treat
+phones and e-mails as personal data (Morocco's law 09-08).
+
+### Workflows (`/flow`)
+
+Dify's ideas ([langgenius/dify](https://github.com/langgenius/dify)) built natively on this site's
+free tools — no Dify code, no Docker, Postgres or vector database:
+
+- **Workflows**: a list of steps run top to bottom — 📝 inputs, 🤖 AI (any free model or Auto,
+  system + prompt, temperature), 🌐 web (read the links / search news + Wikipedia), 📚 knowledge,
+  🧩 JavaScript code (in a Web Worker, 3 s max), 🔀 if / else (stop or skip steps), 🧱 template,
+  🖼️ image, ✅ output. Each result is a `{{variable}}` for the steps below; every step shows its
+  result, time and model while it runs. Five templates (news digest, article → Instagram post,
+  support answers from your documents, business → website copy, idea → reel script); export and
+  import as JSON.
+- **Knowledge**: PDFs and text files cut into passages and kept in the browser (IndexedDB); a
+  knowledge step returns the passages that best answer a question (BM25 ranking, no embedding
+  service), and an AI step answers from them with citations.
 
 ### GitHub Actions
 
@@ -307,6 +368,24 @@ is drawn on a canvas from the time alone, previewed live, then rendered frame by
 MP4 with the montage's in-browser FFmpeg (nothing uploaded). Six palettes, 9:16 / 1:1 / 16:9,
 Arabic shaped right-to-left, and the AI Router can write the words. **Use in Montage** sends the
 clip to `/montage` to add a voice, music and other clips.
+
+**🎞️ Code videos** (`/motion#code`): 699 prompts behind viral motion graphics, explainers, 3D
+scenes and games that an AI model wrote as code (canvas, SVG, Three.js), from
+[awesome-opus5-5-videos](https://github.com/yihui-dev/awesome-opus5-5-videos) (MIT, see
+`src/motion/NOTICE.md`), each credited to its creator with a link to the original post. Search them,
+filter by kind (motion graphics, explainers, 3D, games) and technique, and press **✨ Make it**: the
+chat opens in Site mode and asks the free models for a *video page* — one full-window canvas
+animated from time, 10–30 s, looping (prompts with blanks such as `[your product]` are filled in
+first). The list lives in `public/code-videos.json` (rebuilt with
+`node scripts/gen-code-videos.mjs <videos.json>`) and loads only when the tab opens; posters come
+from the collection's CDN.
+
+**🎥 Record** (on animated pages in the chat): the page is played from the start at the exact video
+size — 9:16 Reel, 16:9 or 1:1, 720 px or 1080 px (HD) on the short side — with its pixel ratio set to
+1, and its biggest `<canvas>` is recorded for 5–30 s with the browser's MediaRecorder: MP4 (H.264)
+in Chrome, Edge and Safari, WebM in Firefox. Download it or **🎬 Send to Montage**. Pages drawn with
+HTML or SVG, or with text laid over the canvas, get **🎬 Make it recordable**, which asks the model to
+redraw everything on one canvas.
 
 ### Commands
 

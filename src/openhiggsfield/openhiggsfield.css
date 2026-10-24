@@ -3794,3 +3794,108 @@ a.ohf-btn-solid {
     display: none;
   }
 }
+
+/* ---------- free GPU pill (replaces the paid platform key) ---------- */
+.ohf-gpu {
+  position: relative;
+}
+.ohf-key[data-empty="true"] svg {
+  color: #ff9b6b;
+}
+.ohf-key[data-empty="true"] .ohf-lamp {
+  background: #ff9b6b;
+}
+.ohf-key[data-ready="true"]:not([data-busy="true"]) .ohf-lamp {
+  background: color-mix(in srgb, var(--accent) 70%, transparent);
+}
+.ohf-gpu-pop {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 40;
+  width: min(300px, calc(100vw - 24px));
+  padding: 12px 14px;
+  background: var(--s2);
+  border: 1px solid var(--line-2);
+  border-radius: 14px;
+  box-shadow: var(--shadow-3), var(--glint);
+  color: var(--tx2);
+  font-size: 12.5px;
+  line-height: 1.5;
+  animation: ohf-pop 0.22s var(--ease);
+  transform-origin: top right;
+}
+.ohf-gpu-pop b {
+  color: var(--tx);
+}
+.ohf-gpu-pop p {
+  margin: 6px 0 0;
+}
+.ohf-gpu-pop strong {
+  color: var(--accent);
+}
+.ohf-gpu-note {
+  color: var(--tx3);
+}
+@media (max-width: 640px) {
+  .ohf-gpu-pop {
+    position: fixed;
+    top: 64px;
+    left: 12px;
+    right: 12px;
+    width: auto;
+  }
+}
+/* a heads-up rather than a failure: the free GPU is used up for today */
+.ohf-alert--info,
+.ohf-composer-wrap .ohf-alert--info {
+  background: linear-gradient(rgba(255, 155, 107, 0.1), rgba(255, 155, 107, 0.1)), var(--plate, var(--s2));
+  border-color: rgba(255, 155, 107, 0.28);
+}
+.ohf-alert--info .ohf-alert-ic {
+  color: #ff9b6b;
+}
+.ohf-alert-action {
+  flex-shrink: 0;
+  height: 30px;
+  padding: 0 12px;
+  font-size: 12px;
+}
+
+.ohf-gpu-count {
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  color: var(--tx);
+}
+.ohf-key[data-empty="true"] .ohf-gpu-count {
+  color: #ff9b6b;
+}
+.ohf-gpu-when {
+  margin-left: -3px;
+}
+@media (max-width: 900px) {
+  /* the free-GPU pill and the tools share the second row; the tools scroll sideways */
+  .ohf-topbar > .ohf-bar.ohf-gpu-bar {
+    flex: 0 0 auto;
+  }
+  .ohf-topbar > .ohf-bar.ohf-tools {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: max-content;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 22px), transparent);
+    mask-image: linear-gradient(90deg, #000 calc(100% - 22px), transparent);
+  }
+  .ohf-topbar > .ohf-bar.ohf-tools::-webkit-scrollbar {
+    display: none;
+  }
+  .ohf-tools .ohf-key {
+    flex-shrink: 0;
+  }
+  .ohf-gpu .ohf-key {
+    gap: 6px;
+    padding: 0 10px;
+  }
+}

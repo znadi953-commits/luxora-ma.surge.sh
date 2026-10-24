@@ -190,6 +190,20 @@ function blocks(text: string, keyBase: string): ReactNode[] {
     `index` counts the fences in the message. Return null to keep the code. */
 export type BlockRenderer = (lang: string, code: string, closed: boolean, index: number) => ReactNode | null;
 
+/** The message text with the code of fence number `index` replaced (same counting as RichText). */
+export function replaceFence(text: string, index: number, code: string): string {
+  const fence = /```([\w+-]*)[^\n]*\n([\s\S]*?)(?:```|$)/g;
+  let count = 0;
+  for (const match of text.matchAll(fence)) {
+    if (count++ !== index) continue;
+    const start = (match.index ?? 0) + match[0].indexOf("\n") + 1;
+    const end = start + match[2].length;
+    const body = code.endsWith("\n") ? code : `${code}\n`;
+    return text.slice(0, start) + body + text.slice(end);
+  }
+  return text;
+}
+
 export function RichText({ text, renderBlock }: { text: string; renderBlock?: BlockRenderer }) {
   const parts: ReactNode[] = [];
   const fence = /```([\w+-]*)[^\n]*\n([\s\S]*?)(?:```|$)/g;

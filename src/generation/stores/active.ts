@@ -1,7 +1,8 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
-import { getModel } from "../catalog";
+import { getModel, modelOrDefault } from "../catalog";
+import { FREE_IMAGE_ID } from "../catalog/free";
 import type { Surface } from "../catalog/types";
 import { browserStorage } from "./browser-storage";
 
@@ -21,8 +22,9 @@ type ActiveState = {
 export const useActive = create<ActiveState>()(
   persist(
     (set) => ({
-      surface: "video",
-      model: "seedance-2.5",
+      /* the keyless image model always answers, so a first visit starts there */
+      surface: "image",
+      model: FREE_IMAGE_ID,
       batch: 1,
       setModel: (id) => {
         const model = getModel(id);
@@ -44,11 +46,9 @@ export const useActive = create<ActiveState>()(
       partialize: (state) => ({ surface: state.surface, model: state.model, batch: state.batch }),
       onRehydrateStorage: () => (state) => {
         if (!state) return;
-        try {
-          getModel(state.model);
-        } catch {
-          state.setModel("seedance-2.5");
-        }
+        /* a saved choice that is no longer offered (the paid models) → that tab's first free model */
+        const model = modelOrDefault(state.model, state.surface);
+        if (model.id !== state.model) state.setModel(model.id);
       },
     },
   ),

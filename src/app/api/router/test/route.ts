@@ -22,7 +22,7 @@ export async function POST(request: Request) {
       `${provider.id}/${model}`,
       [{ role: "user", content: "Reply with one short friendly sentence in Moroccan Darija (Latin letters) saying the connection works." }],
       // room for "thinking" models, which reason before the one sentence
-      { maxTokens: 2000 },
+      { maxTokens: 2000, strict: true },
     );
     result = {
       ok: true,

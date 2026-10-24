@@ -20,7 +20,9 @@ const RATIOS = {
 } as const;
 
 export async function POST(request: Request) {
-  const body = (await request.json().catch(() => ({}))) as { kind?: unknown; prompt?: unknown; ratio?: unknown; hd?: unknown };
+  const body = (await request.json().catch(() => ({}))) as { kind?: unknown; prompt?: unknown; ratio?: unknown; hd?: unknown; enhance?: unknown };
+  /* the chat writes English prompts itself; the site photo swap sends alt texts, which Gemini rewrites */
+  const enhance = body.enhance === true;
   const kind = body.kind === "image" || body.kind === "video" ? body.kind : null;
   const prompt = typeof body.prompt === "string" ? body.prompt.trim().slice(0, 1500) : "";
   if (!kind || !prompt) return Response.json({ error: "Send a kind (image or video) and a prompt" }, { status: 400 });
@@ -58,7 +60,7 @@ export async function POST(request: Request) {
       const url = await storeFreeMedia(`${name}.${image.ext}`, image.bytes, image.contentType);
       return Response.json({ url, kind, ratio, model: "FLUX.1 HD · Hugging Face", ms: Date.now() - started });
     }
-    const bytes = await generateFreeImageNow({ prompt, enhance: false, ...freeDimensions(ratio) });
+    const bytes = await generateFreeImageNow({ prompt, enhance, ...freeDimensions(ratio) });
     const url = await storeFreeMedia(`${name}.jpg`, bytes, "image/jpeg");
     return Response.json({ url, kind, ratio, model: "Pollinations", ms: Date.now() - started });
   } catch (error) {

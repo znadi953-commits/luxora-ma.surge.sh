@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { VIEWS, VIEW_LABELS, type GalleryView } from "./data";
-import { AssetsIcon, HeartIcon, ImageIcon, KeyIcon, VideoIcon } from "./icons";
+import { GpuQuotaPill } from "./gpu-quota";
+import { AssetsIcon, HeartIcon, ImageIcon, VideoIcon } from "./icons";
 
 const VIEW_ICONS: Record<GalleryView, () => React.ReactNode> = {
   image: () => <ImageIcon />,
@@ -17,14 +18,10 @@ export function Topbar({
   view,
   onView,
   busy,
-  keyConfigured,
-  onKeys,
 }: {
   view: GalleryView;
   onView: (next: GalleryView) => void;
   busy: boolean;
-  keyConfigured: boolean;
-  onKeys: () => void;
 }) {
   const tabsRef = useRef<HTMLDivElement>(null);
   const [thumb, setThumb] = useState<{ x: number; w: number } | null>(null);
@@ -121,23 +118,11 @@ export function Topbar({
         </div>
       </div>
 
-      {/* Generations run on the visitor's own platform key, so this both states
-          whether one is held and opens the modal that sets it — and its lamp is
-          the studio's liveness, the one place accent moves. */}
-      <div className="ohf-bar ohf-enter-1">
-        <button
-          type="button"
-          className="ohf-key"
-          data-busy={busy}
-          data-ready={keyConfigured}
-          onClick={onKeys}
-          aria-label={keyConfigured ? "Edit platform key" : "Add platform key"}
-          title={keyConfigured ? "Edit platform key" : "Add platform key"}
-        >
-          <KeyIcon />
-          <span className="ohf-key-text">{keyConfigured ? "Your key" : "Add key"}</span>
-          <span className="ohf-lamp" />
-        </button>
+      {/* Every model left in the studio is free; the HD image and video ones share the
+          free daily GPU, so this pill says what is left of it — and its lamp is the
+          studio's liveness, the one place accent moves. */}
+      <div className="ohf-bar ohf-enter-1 ohf-gpu-bar">
+        <GpuQuotaPill busy={busy} />
       </div>
 
       {/* The site's other tools — AI chat, voice (Whisper, voices, cloning) and
@@ -177,6 +162,22 @@ export function Topbar({
             <path d="M4 7h4M16 17h4" />
           </svg>
           <span className="ohf-key-text">Motion</span>
+        </Link>
+        <Link href="/leads" className="ohf-key ohf-navlink" aria-label="Leads" title="Leads: businesses in a city with phone, e-mail, website — export or build them a site">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z" />
+            <circle cx="12" cy="10" r="2.4" />
+          </svg>
+          <span className="ohf-key-text">Leads</span>
+        </Link>
+        <Link href="/flow" className="ohf-key ohf-navlink" aria-label="Workflows" title="Workflows: chain AI, web, documents, code and images — Dify-style">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <rect x="3" y="3" width="7" height="6" rx="1.6" />
+            <rect x="14" y="15" width="7" height="6" rx="1.6" />
+            <path d="M6.5 9v3.5a2 2 0 0 0 2 2H14M17.5 15v-3" />
+            <circle cx="17.5" cy="9.5" r="2.5" />
+          </svg>
+          <span className="ohf-key-text">Flows</span>
         </Link>
       </div>
     </div>

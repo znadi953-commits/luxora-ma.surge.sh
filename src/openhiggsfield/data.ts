@@ -236,7 +236,14 @@ export function describeModel(model: ModelEntry): string {
   const duration = model.settings.duration;
   if (duration?.type === "range") limits.push(`${duration.min}–${duration.max}s`);
 
-  return limits.length ? `${source} · ${limits.join(", ")}` : source;
+  /* every model left is free: say which one uses the shared daily GPU */
+  limits.push(usesGpu(model) ? "1 free GPU run" : "always on, no daily limit");
+  return `${source} · ${limits.join(", ")}`;
+}
+
+/** Models that run on the free Hugging Face GPU (a few runs a day); the Pollinations image model does not. */
+export function usesGpu(model: ModelEntry): boolean {
+  return model.free === true && model.id !== "free-image";
 }
 
 /* Keys that already mean "results per request". The composer shows one batch
