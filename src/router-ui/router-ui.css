@@ -1405,11 +1405,379 @@
     font-size: 12.5px;
   }
 }
-@media (max-width: 430px) {
+/* five sections: the brand gives up its name, then the links their icons */
+@media (max-width: 720px) {
+  .rt-brand-text {
+    display: none;
+  }
+}
+@media (max-width: 520px) {
   .rt-link svg {
     display: none;
   }
+}
+@media (max-width: 430px) {
   .rt-link {
-    padding: 0 9px;
+    padding: 0 8px;
+    font-size: 12.5px;
+  }
+  /* five sections: the links take the whole bar */
+  .rt-brand {
+    display: none;
+  }
+  .rt-links {
+    margin: 0 auto;
+  }
+}
+@media (max-width: 340px) {
+  .rt-link {
+    padding: 0 6px;
+  }
+}
+
+/* ── montage (/montage) ── */
+@font-face {
+  font-family: "IBM Plex Sans Arabic";
+  src: url("/fonts/plex-arabic-bold.ttf") format("truetype");
+  font-weight: 700;
+  font-display: swap;
+}
+.mt-clips {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mt-clip {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--s2);
+}
+.mt-clip-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.mt-clip-n {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  background: var(--s4);
+  color: var(--tx2);
+  font-size: 11.5px;
+  font-weight: 650;
+}
+.mt-thumb {
+  flex: none;
+  width: 64px;
+  height: 40px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #000;
+}
+.mt-thumb img,
+.mt-thumb video {
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.mt-clip-name {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.mt-clip-name b {
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mt-clip-actions {
+  display: flex;
+  flex: none;
+  gap: 2px;
+}
+.mt-trim {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.mt-clip input[type="range"],
+.mt-track input[type="range"],
+.mt-controls input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
+}
+.mt-track {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px dashed var(--line-2);
+  border-radius: 12px;
+}
+.mt-track-name {
+  min-width: 0;
+  max-width: 60%;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mt-inline-select {
+  width: auto;
+  min-width: 130px;
+}
+.mt-cues {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 340px;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+.mt-cues li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mt-cue-times {
+  display: flex;
+  flex: none;
+  gap: 4px;
+}
+.rt-input.mt-cue-time {
+  width: 58px;
+  padding-right: 4px;
+  padding-left: 8px;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+.mt-cues li > .rt-input:not(.mt-cue-time) {
+  flex: 1;
+  min-width: 0;
+}
+.mt-formats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 16px;
+}
+.mt-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+}
+.mt-stage {
+  position: relative;
+  /* the width sets the height (aspect-ratio): small enough to see whole */
+  width: min(100%, 340px, 35vh);
+  overflow: hidden;
+  border: 1px solid var(--line-2);
+  border-radius: 14px;
+  background: #000;
+  container-type: inline-size;
+}
+.mt-stage[data-ratio="16:9"] {
+  width: min(100%, 640px);
+}
+.mt-stage[data-ratio="1:1"] {
+  width: min(100%, 420px, 62vh);
+}
+.mt-stage video,
+.mt-stage img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.mt-title,
+.mt-sub {
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  color: #fff;
+  font-family: "IBM Plex Sans Arabic", var(--font-ohf-inter), sans-serif;
+  font-weight: 700;
+  text-align: center;
+  text-shadow: 0 0 3px #000, 0 0 3px #000, 0 2px 4px rgba(0, 0, 0, 0.8);
+  pointer-events: none;
+}
+.mt-title {
+  top: 12%;
+  font-size: 8.5cqw;
+  line-height: 1.2;
+}
+.mt-stage[data-ratio="16:9"] .mt-title {
+  top: 8%;
+  font-size: 4.8cqw;
+}
+.mt-sub {
+  bottom: 16%;
+  font-size: 6.2cqw;
+  line-height: 1.25;
+}
+.mt-stage[data-ratio="16:9"] .mt-sub {
+  bottom: 8%;
+  font-size: 3.5cqw;
+}
+.mt-sub--s {
+  font-size: 5cqw;
+}
+.mt-sub--l {
+  font-size: 7.8cqw;
+}
+.mt-stage[data-ratio="16:9"] .mt-sub--s {
+  font-size: 2.8cqw;
+}
+.mt-stage[data-ratio="16:9"] .mt-sub--l {
+  font-size: 4.4cqw;
+}
+.mt-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 640px;
+}
+.mt-time {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.mt-export {
+  min-width: 180px;
+  height: 40px;
+}
+.mt-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.mt-bar {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: var(--s3);
+}
+.mt-bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width 0.3s ease;
+}
+.mt-result {
+  width: 100%;
+  max-height: 70vh;
+  border-radius: 12px;
+  background: #000;
+}
+.mt-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 12px;
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(4px);
+}
+.mt-modal-box {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(760px, 100%);
+  max-height: 86dvh;
+  padding: 14px;
+  border: 1px solid var(--line-2);
+  border-radius: 18px;
+  background: var(--s1);
+}
+@media (min-width: 700px) {
+  .mt-modal {
+    align-items: center;
+  }
+}
+.mt-modal-head,
+.mt-modal-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.mt-pick-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 8px;
+  overflow: auto;
+}
+.mt-pick {
+  position: relative;
+  aspect-ratio: 1;
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  background: #000;
+  cursor: pointer;
+}
+.mt-pick img,
+.mt-pick video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  /* a tap anywhere on the tile picks it (no video overlay buttons in the way) */
+  pointer-events: none;
+}
+.mt-pick[aria-pressed="true"] {
+  border-color: var(--accent);
+}
+.mt-pick-kind {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.65);
+  color: #fff;
+  font-size: 10.5px;
+}
+.mt-pick-n {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 12px;
+  font-weight: 700;
+}
+@media (max-width: 560px) {
+  .mt-trim {
+    grid-template-columns: 1fr;
+    gap: 4px;
   }
 }

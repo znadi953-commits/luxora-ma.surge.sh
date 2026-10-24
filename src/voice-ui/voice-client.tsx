@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { sendAudioToMontage, sendCuesToMontage } from "@/montage/inbox";
+
 import {
   blobToDataUrl,
   clock,
@@ -326,13 +328,23 @@ function SpeechToText({ info, toast, onRead }: { info: Info; toast: Toast; onRea
                 .txt
               </button>
               {result.segments.length ? (
-                <button
-                  type="button"
-                  className="rt-btn rt-btn--sm"
-                  onClick={() => downloadBlob(new Blob([toSrt(result.segments)], { type: "application/x-subrip;charset=utf-8" }), `${base}.srt`)}
-                >
-                  Subtitles .srt
-                </button>
+                <>
+                  <button
+                    type="button"
+                    className="rt-btn rt-btn--sm"
+                    onClick={() => downloadBlob(new Blob([toSrt(result.segments)], { type: "application/x-subrip;charset=utf-8" }), `${base}.srt`)}
+                  >
+                    Subtitles .srt
+                  </button>
+                  <button
+                    type="button"
+                    className="rt-btn rt-btn--sm"
+                    title="Open the montage with these subtitles"
+                    onClick={() => void sendCuesToMontage(result.segments).then(() => window.location.assign("/montage"))}
+                  >
+                    Subtitles → montage
+                  </button>
+                </>
               ) : null}
               <span className="vc-sep" />
               {(
@@ -417,6 +429,13 @@ function ClipPlayer({ clip, name }: { clip: Clip; name: string }) {
       <div className="rt-row">
         <button type="button" className="rt-btn rt-btn--sm" onClick={() => downloadBlob(clip.blob, `${name}.wav`)}>
           Download .wav
+        </button>
+        <button
+          type="button"
+          className="rt-btn rt-btn--sm rt-btn--primary"
+          onClick={() => void sendAudioToMontage(clip.blob, `${name}.wav`).then(() => window.location.assign("/montage"))}
+        >
+          Use in a montage →
         </button>
         {clip.spoken ? (
           <span className="rt-faint" dir="auto">

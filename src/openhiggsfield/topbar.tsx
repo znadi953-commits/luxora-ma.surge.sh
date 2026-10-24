@@ -140,24 +140,28 @@ export function Topbar({
         </button>
       </div>
 
-      {/* The AI Router: chat with free models and manage provider keys. */}
-      <div className="ohf-bar ohf-enter-1">
+      {/* The site's other tools — AI chat, voice (Whisper, voices, cloning) and
+          the video montage — in one pill, each with its word. */}
+      <div className="ohf-bar ohf-enter-1 ohf-tools">
         <Link href="/chat" className="ohf-key ohf-navlink" aria-label="AI chat and router" title="AI chat (free models) and router">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
             <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z" />
           </svg>
           <span className="ohf-key-text">Chat</span>
         </Link>
-      </div>
-
-      {/* Voice tools: Whisper speech-to-text, voices, voice design and cloning. */}
-      <div className="ohf-bar ohf-enter-1">
-        <Link href="/voice" className="ohf-key ohf-navlink" aria-label="Voice tools" title="Voice: speech to text, text to speech, voice cloning">
+        <Link href="/voice" className="ohf-key ohf-navlink" aria-label="Voice tools" title="Voice: speech to text (Whisper), text to speech, voice cloning">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
             <rect x="9" y="3" width="6" height="11" rx="3" />
             <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
           </svg>
           <span className="ohf-key-text">Voice</span>
+        </Link>
+        <Link href="/montage" className="ohf-key ohf-navlink" aria-label="Video montage" title="Montage: join clips, add voice, text and subtitles, export MP4">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <rect x="3" y="5" width="18" height="14" rx="2.5" />
+            <path d="M3 9h18M3 15h18M8 5v4M16 5v4M8 15v4M16 15v4" />
+          </svg>
+          <span className="ohf-key-text">Montage</span>
         </Link>
       </div>
     </div>

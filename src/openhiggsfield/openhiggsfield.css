@@ -3570,6 +3570,43 @@ a.ohf-btn-solid {
     padding: 0 11px;
   }
 }
+@media (max-width: 900px) {
+  /* Two lines: the scope pill on the first, the key and the tools (Chat, Voice,
+     Montage — with their words) on the second. On one line they never fit
+     here, and a link pushed off the edge is a link nobody finds. */
+  .ohf-topbar {
+    flex-wrap: wrap;
+    row-gap: 3px;
+  }
+  .ohf-topbar::before {
+    content: "";
+    order: 1;
+    flex-basis: 100%;
+    height: 0;
+  }
+  .ohf-topbar > .ohf-bar {
+    order: 2;
+  }
+  .ohf-topbar > .ohf-bar:first-of-type {
+    order: 0;
+  }
+  .ohf-tools .ohf-key-text {
+    display: inline;
+  }
+  .ohf-tools .ohf-key {
+    gap: 5px;
+    padding: 0 9px;
+  }
+  .ohf-gallery {
+    --ohf-fade: 108px;
+    padding-top: 118px;
+  }
+}
+@media (max-width: 360px) {
+  .ohf-tools .ohf-key svg {
+    display: none;
+  }
+}
 @media (max-width: 640px) {
   /* Narrow enough that a panel spans the column — the anchor stops mattering. */
   .ohf-popover {
@@ -3604,28 +3641,8 @@ a.ohf-btn-solid {
 }
 
 @media (max-width: 560px) {
-  /* Two lines on a phone: the scope pill on the first, the key, Chat and Voice
-     with their words on the second — four pills never fit one line here, and a
-     link pushed off the edge is a link nobody finds. */
   .ohf-topbar {
-    flex-wrap: wrap;
-    row-gap: 3px;
     padding: 10px 14px 0;
-  }
-  .ohf-topbar::before {
-    content: "";
-    order: 1;
-    flex-basis: 100%;
-    height: 0;
-  }
-  .ohf-topbar > .ohf-bar {
-    order: 2;
-  }
-  .ohf-topbar > .ohf-bar:first-of-type {
-    order: 0;
-  }
-  .ohf-topbar .ohf-key-text {
-    display: inline;
   }
   .ohf-gallery {
     --ohf-fade: 100px;

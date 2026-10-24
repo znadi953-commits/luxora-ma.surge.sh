@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-type Page = "studio" | "chat" | "voice" | "router";
+type Page = "studio" | "chat" | "voice" | "montage" | "router";
 
 function StudioIcon() {
   return (
@@ -25,6 +25,15 @@ export function VoiceIcon() {
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
       <rect x="9" y="3" width="6" height="11" rx="3" />
       <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
+    </svg>
+  );
+}
+
+export function MontageIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <rect x="3" y="5" width="18" height="14" rx="2.5" />
+      <path d="M3 9h18M3 15h18M8 5v4M16 5v4M8 15v4M16 15v4" />
     </svg>
   );
 }
@@ -60,6 +69,10 @@ export function RouterNav({ current }: { current: Page }) {
         <Link className="rt-link" href="/voice" aria-current={current === "voice" ? "page" : undefined}>
           <VoiceIcon />
           Voice
+        </Link>
+        <Link className="rt-link" href="/montage" aria-current={current === "montage" ? "page" : undefined}>
+          <MontageIcon />
+          Montage
         </Link>
         <Link className="rt-link" href="/router" aria-current={current === "router" ? "page" : undefined}>
           <RouterIcon />
