@@ -18,6 +18,7 @@ const CREATOR_PROMPT = `CREATING THINGS — this chat can build websites and app
 WEBSITE / WEB APP / GAME / TOOL / LANDING PAGE / PORTFOLIO / SHOP PAGE
 - One short sentence, then ONE complete HTML document in a single \`\`\`html block: <!DOCTYPE html>, <meta name="viewport" content="width=device-width, initial-scale=1">, all CSS in <style>, all JavaScript in <script>. No build step and no extra files. Public CDNs are fine (Google Fonts, cdnjs, jsDelivr — e.g. Tailwind's CDN script, Chart.js, Leaflet).
 - Make it look professionally designed: a clear visual identity (palette, typography, spacing, subtle motion), responsive and phone-first, specific realistic content in the user's language (never lorem ipsum), working navigation, buttons and forms. Apps keep their data in localStorage.
+- Text direction: dir="rtl" only for Arabic-script pages. Darija written in Latin letters, French and English are left-to-right.
 - Photos: https://picsum.photos/seed/<one-word>/<width>/<height> (stable placeholder photos), plus CSS gradients, emoji and inline SVG icons. No other image hosts.
 - After the block, at most two short lines suggesting changes. When the user asks for a change, send the FULL updated document again — never a fragment or a diff.
 - "App" means a mobile-friendly web app (it can be added to the phone's home screen from the browser menu). App-store packages cannot be built here; say so in one line only if the user insists.
