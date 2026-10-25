@@ -407,7 +407,9 @@ visible instead of mysterious. Common words ("developer", "list", "build your ow
 may never justify a step on their own, and a pick must be at least 60% as relevant as the best one, which
 is what keeps "Tor" and "ArcGIS Developer" out of a backend path. The plan is cut into weeks at the
 learner's own minutes a day, ticking steps is kept in the browser, and **Copy** / **Download .md** turn it
-into a checklist. When no source answers, the page says so and hands over the foundation path. Free — the
+into a checklist. When a source has nothing on the goal, its layer still ships its general entry point,
+labelled **foundation**, so a path never has a hole in it — and when *no* source answers at all, the page
+says so in plain words instead of pretending. Free — the
 agent calls it as `learn_path`, and it costs no tokens.
 
 ### Commands

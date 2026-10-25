@@ -27,7 +27,7 @@ export type Step = {
   hits: string[];
 };
 
-export type Stage = { id: string; title: string; why: string; hours: number; steps: Step[] };
+export type Stage = { id: string; title: string; why: string; hours: number; steps: Step[]; foundation?: boolean };
 
 export type LearnPath = {
   goal: string;
@@ -163,6 +163,19 @@ function best(items: Item[], keys: string[], core: Set<string>, limit: number, p
   return out;
 }
 
+/* The general entry point of each source, used when a goal reaches none of its items.
+   Picked by name so the link is always the same well-known page. */
+const FOUNDATION: Record<SourceId, (items: Item[]) => Item | undefined> = {
+  roadmap: (items) => items.find((item) => /computer science/i.test(item.title)) ?? items.find((item) => /full stack/i.test(item.title)),
+  awesome: (items) =>
+    items.find((item) => /^computer science$/i.test(item.group ?? "")) ??
+    items.find((item) => /^miscellaneous$/i.test(item.group ?? "")) ??
+    items.find((item) => /^learning$/i.test(item.group ?? "")),
+  build: (items) => items.find((item) => /^command-line tool$/i.test(item.group ?? "")) ?? items.find((item) => /^shell$/i.test(item.group ?? "")) ?? items[0],
+  primer: (items) => items.find((item) => /^study guide$/i.test(item.title)) ?? items.find((item) => /^how to approach/i.test(item.title)) ?? items[0],
+  cookbook: (items) => items.find((item) => item.tags.includes("getting-started")) ?? items.find((item) => /getting started|quickstart/i.test(item.title)) ?? items[0],
+};
+
 export function pathText(path: LearnPath): string {
   const lines: string[] = [
     `# ${path.goal}`,
@@ -208,20 +221,28 @@ export async function buildPath(input: { goal: string; level?: Level; minutesPer
   const used: Record<string, number> = {};
 
   const add = (id: SourceId, title: string, why: string, limit: number, perGroup = 1) => {
-    const picks = best(by(id), keys, core, limit, perGroup);
-    if (!picks.length) return;
+    let picks = best(by(id), keys, core, limit, perGroup);
+    let foundation = false;
+    if (!picks.length) {
+      /* A layer with nothing specific to say still has its general entry point, and
+         saying "foundation" out loud is better than a path with a hole in it. */
+      const fallback = FOUNDATION[id](by(id));
+      if (!fallback) return;
+      picks = [{ ...fallback, hits: [] }];
+      foundation = true;
+    }
     const meta = SOURCES.find((source) => source.id === id)!;
     const steps: Step[] = picks.map((item) => ({
       title: item.title,
       url: item.url,
       source: id,
       sourceLabel: meta.label,
-      note: item.note,
+      note: foundation ? "foundation — nothing on this goal in this source" : item.note,
       hours: Math.round(HOURS[id] * LEVEL_FACTOR[level] * 10) / 10,
       hits: item.hits,
     }));
     used[id] = (used[id] ?? 0) + steps.length;
-    stages.push({ id, title, why, hours: Math.round(steps.reduce((sum, step) => sum + step.hours, 0) * 10) / 10, steps });
+    stages.push({ id, title, why, hours: Math.round(steps.reduce((sum, step) => sum + step.hours, 0) * 10) / 10, steps, foundation });
   };
 
   add(
@@ -311,7 +332,8 @@ export async function buildPath(input: { goal: string; level?: Level; minutesPer
     home: source.home,
   }));
 
-  const matched = stages.filter((stage) => stage.id !== "site").length;
+  /* a foundation layer is not a match: "nothing knew this word" must still be said */
+  const matched = stages.filter((stage) => stage.id !== "site" && !stage.foundation).length;
   const note =
     matched === 0
       ? "Nothing in the five curricula matched those words, so this is the foundation path: the map first, then pick a direction and ask again with a named skill."

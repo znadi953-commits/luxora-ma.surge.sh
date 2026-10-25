@@ -183,7 +183,9 @@ function parseCookbook(text: string): Item[] {
   for (const block of blocks) {
     const title = /^- title:\s*(.+)$/m.exec(block)?.[1]?.trim();
     const path = /^\s+path:\s*(.+)$/m.exec(block)?.[1]?.trim();
-    if (!title || !path) continue;
+    /* the registry uses YAML folded scalars for long paths (`path: >-`): those blocks
+       are not a file we can link to, so they are skipped instead of linked to ">-" */
+    if (!title || !path || !/^[A-Za-z0-9._/-]+\.[A-Za-z0-9]{1,6}$/.test(path)) continue;
     const tagBlock = /^\s+tags:\s*\n((?:\s+-\s*.+\n)+)/m.exec(block)?.[1] ?? "";
     const tags = [...tagBlock.matchAll(/-\s*(.+)/g)].map((match) => match[1].trim().toLowerCase());
     out.push({
