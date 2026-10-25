@@ -36,9 +36,21 @@ type Step = {
   at: number;
 };
 
+type Member = {
+  id: string;
+  label: string;
+  mission?: string;
+  status: "wait" | "work" | "ok" | "fail";
+  model?: string;
+  ms?: number;
+  note?: string;
+  error?: string;
+};
+
 type AgentTurn = {
   kind: "agent";
   id: string;
+  room?: { members: Member[]; models: string[]; ms?: number; round: number };
   steps: Step[];
   answer: string;
   status: string;
@@ -124,6 +136,16 @@ export function CodeClient({ name }: { name: string }) {
   const [busy, setBusy] = useState(false);
   const [tokens, setTokens] = useState<number | null>(null);
   const [planFirst, setPlanFirst] = useState(false);
+  const [team, setTeam] = useState(false);
+  const [mindOpen, setMindOpen] = useState(false);
+  const [mindCount, setMindCount] = useState<number | null>(null);
+  const [mindNotes, setMindNotes] = useState<{ id: string; title: string; source: string; at: string; preview: string }[]>([]);
+  const [openNote, setOpenNote] = useState("");
+  const [mindDraft, setMindDraft] = useState("");
+  const [mindTitle, setMindTitle] = useState("");
+  const [mindBusy, setMindBusy] = useState("");
+  const [openMember, setOpenMember] = useState("");
+  const [pasted, setPasted] = useState<{ text: string; name: string }[]>([]);
   const [palette, setPalette] = useState<null | "commands">(null);
   const [query, setQuery] = useState("");
   const [rail, setRail] = useState(false);
@@ -171,6 +193,40 @@ export function CodeClient({ name }: { name: string }) {
     return () => window.removeEventListener("zin:tokens", onTokens);
   }, []);
 
+  useEffect(() => {
+    setTeam(window.localStorage.getItem("zn.code.team") === "1");
+    setPlanFirst(window.localStorage.getItem("zn.code.planfirst") === "1");
+  }, []);
+
+  useEffect(() => {
+    window.localStorage.setItem("zn.code.team", team ? "1" : "0");
+  }, [team]);
+  useEffect(() => {
+    window.localStorage.setItem("zn.code.planfirst", planFirst ? "1" : "0");
+  }, [planFirst]);
+
+  const loadMind = useCallback(() => {
+    fetch("/api/mind")
+      .then((answer) => answer.json())
+      .then((data: { count?: number; titles?: { id?: string; title: string; source: string; at: string; preview?: string }[] }) => {
+        setMindCount(typeof data.count === "number" ? data.count : null);
+        setMindNotes(
+          (data.titles ?? []).map((item, index) => ({
+            id: item.id ?? `${index}`,
+            title: item.title,
+            source: item.source,
+            at: item.at,
+            preview: item.preview ?? "",
+          })),
+        );
+      })
+      .catch(() => null);
+  }, []);
+
+  useEffect(() => {
+    loadMind();
+  }, [loadMind]);
+
   /* a clock, only while something is running */
   useEffect(() => {
     if (!running) return;
@@ -204,13 +260,63 @@ export function CodeClient({ name }: { name: string }) {
   );
 
   /* ---- the run ---- */
+  /* anything long that is pasted into the box is material, not a question: it is learned
+     first (so it is there in every later run too), then the agent works from it */
+  const learnPasted = useCallback(async (material: { text: string; name: string }[]) => {
+    const done: string[] = [];
+    for (const item of material) {
+      try {
+        const answer = await fetch("/api/mind", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ action: "learn", title: item.name, text: item.text, tags: ["pasted"] }),
+        });
+        const data = (await answer.json()) as { saved?: { title: string }[] };
+        done.push(...(data.saved ?? []).map((note) => note.title));
+      } catch {
+        /* learning is best-effort: the run still happens */
+      }
+    }
+    if (done.length) {
+      loadMind();
+      setMindCount((count) => (count === null ? done.length : count + done.length));
+    }
+    return done;
+  }, [loadMind]);
+
   const send = useCallback(
     async (task: string, attached: string[] = images) => {
       const body = task.trim();
       if ((!body && !attached.length) || controller.current) return;
+      /* a very long text in the box is material even if it was typed or pasted in a way
+         the clipboard event never saw: it is learned first, then worked from */
+      const material = pasted.length
+        ? pasted.slice()
+        : body.length > 1_500
+          ? [{ text: body, name: body.split("\n").find((line) => line.trim().length > 3)?.slice(0, 70) ?? "Long material" }]
+          : [];
+      if (pasted.length) setPasted([]);
+      const boxWasMaterial = material.length === 1 && material[0].text === body;
+      /* learned by the page itself, before the run: it survives even if the run is stopped */
+      const learned = material.length ? await learnPasted(material) : [];
       const sessionId = session?.id ?? activeId;
-      const userTurn: UserTurn = { kind: "user", id: uid(), text: body, images: attached.length ? attached : undefined };
-      const agentTurn: AgentTurn = { kind: "agent", id: uid(), steps: [], answer: "", status: "Starting…", error: "", model: "", done: false };
+      const userTurn: UserTurn = {
+        kind: "user",
+        id: uid(),
+        text: boxWasMaterial ? `Learn this material (${body.length.toLocaleString("en-US")} characters):\n${body.slice(0, 400)}…` : body,
+        images: attached.length ? attached : undefined,
+      };
+      const agentTurn: AgentTurn = {
+        kind: "agent",
+        id: uid(),
+        steps: [],
+        answer: "",
+        status: "Starting…",
+        error: "",
+        model: "",
+        done: false,
+        room: team ? { members: [], models: [], round: 1 } : undefined,
+      };
       const history = (session?.turns ?? []).slice(-10);
 
       patch(sessionId, (item) => ({
@@ -231,6 +337,14 @@ export function CodeClient({ name }: { name: string }) {
             ? { role: "user", content: turn.text || "(picture)" }
             : { role: "assistant", content: turn.answer || turn.steps.map((step) => `${step.tool}: ${step.summary ?? ""}`).join("\n") || "(no answer)" },
         ),
+        ...(material.length
+          ? [
+              {
+                role: "user" as const,
+                content: `${material.map((item) => `MATERIAL TO WORK FROM (${item.name}):\n${item.text.slice(0, 9_000)}`).join("\n\n")}\n\n(This is saved in the account's memory${learned.length ? `: ${learned.slice(0, 3).join(" · ")}` : ""} and will be used in every future run.)\n\nTASK: ${boxWasMaterial ? "In 2 short lines, in my language: what you now know from this material, and what it lets you do. Nothing else." : body || "Use this material."}`,
+              },
+            ]
+          : []),
         {
           role: "user",
           content: attached.length
@@ -247,7 +361,7 @@ export function CodeClient({ name }: { name: string }) {
         const response = await fetch("/api/agent", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ messages }),
+          body: JSON.stringify({ messages, mode: team ? "team" : "agent" }),
           signal: abort.signal,
         });
         if (!response.ok || !response.body) {
@@ -325,6 +439,32 @@ export function CodeClient({ name }: { name: string }) {
                 patchTurn(agentTurn.id, (turn) => ({ ...turn, answer: String(event.text ?? ""), status: "" }));
                 scrollDown();
                 break;
+              case "member": {
+                const member = event.member as Member;
+                patchTurn(agentTurn.id, (turn) => {
+                  const current = turn.room ?? { members: [], models: [], round: 1 };
+                  const members = [...current.members];
+                  const at = members.findIndex((item) => item.id === member.id);
+                  if (at === -1) members.push(member);
+                  else members[at] = member;
+                  return { ...turn, room: { ...current, members } };
+                });
+                break;
+              }
+              case "round":
+                patchTurn(agentTurn.id, (turn) => ({ ...turn, room: { ...(turn.room ?? { members: [], models: [] }), round: Number(event.round) || 1 } }));
+                break;
+              case "room":
+                patchTurn(agentTurn.id, (turn) => ({
+                  ...turn,
+                  room: {
+                    members: turn.room?.members ?? [],
+                    round: turn.room?.round ?? 1,
+                    models: Array.isArray(event.models) ? (event.models as string[]) : [],
+                    ms: Number(event.ms) || 0,
+                  },
+                }));
+                break;
               case "tokens":
                 setTokens(Number(event.balance));
                 break;
@@ -352,7 +492,7 @@ export function CodeClient({ name }: { name: string }) {
         scrollDown();
       }
     },
-    [activeId, images, patch, patchTurn, planFirst, scrollDown, session],
+    [activeId, images, patch, patchTurn, pasted, planFirst, scrollDown, session, team],
   );
 
   const stop = () => controller.current?.abort();
@@ -388,6 +528,13 @@ export function CodeClient({ name }: { name: string }) {
         hint: "the agent writes a plan before it works",
         run: () => setPlanFirst((value) => !value),
       },
+      {
+        kind: "act" as const,
+        label: team ? "Team: on" : "Team: off",
+        hint: "three free models + a fixer behind one face",
+        run: () => setTeam((value) => !value),
+      },
+      { kind: "act" as const, label: "Memory", hint: "what this account taught the agent", run: () => { setMindOpen(true); loadMind(); } },
       { kind: "act" as const, label: "Clear this session", hint: "wipe the transcript", run: () => patch(activeId, (item) => ({ ...item, turns: [], title: "New session" })) },
       { kind: "act" as const, label: "Checkpoints", hint: "every run is kept at /runs", run: () => (window.location.href = "/runs") },
     ];
@@ -421,9 +568,18 @@ export function CodeClient({ name }: { name: string }) {
   useEffect(() => {
     const onPaste = (event: ClipboardEvent) => {
       const file = Array.from(event.clipboardData?.files ?? [])[0];
-      if (!file || !file.type.startsWith("image/")) return;
-      event.preventDefault();
-      readFile(file);
+      if (file && file.type.startsWith("image/")) {
+        event.preventDefault();
+        readFile(file);
+        return;
+      }
+      /* a long paste is material, not a question: the agent learns it and keeps it */
+      const text = event.clipboardData?.getData("text/plain") ?? "";
+      if (text.length > 900) {
+        event.preventDefault();
+        const first = text.split("\n").find((line) => line.trim().length > 3) ?? "Pasted material";
+        setPasted((list) => [...list, { text, name: first.replace(/^#{1,3}\s*/, "").slice(0, 70) }].slice(0, 3));
+      }
     };
     window.addEventListener("paste", onPaste);
     return () => window.removeEventListener("paste", onPaste);
@@ -528,6 +684,48 @@ export function CodeClient({ name }: { name: string }) {
               </div>
             ) : (
               <div key={turn.id} className="zc-run" data-live={!turn.done}>
+                {turn.room && turn.room.members.length ? (
+                  <div className="zc-room">
+                    <div className="zc-room-head">
+                      <span className="zc-room-title">
+                        team · {turn.room.members.filter((member) => member.status === "ok").length}/{turn.room.members.length} answered
+                        {turn.room.models.length > 1 ? ` · ${turn.room.models.length} models` : ""}
+                        {turn.room.ms ? ` · ${(turn.room.ms / 1000).toFixed(1)}s` : ""}
+                      </span>
+                      <span className="zc-room-sub">
+                        one agent, a room behind it
+                        {turn.room.members.filter((member) => member.model).length > 1 && turn.room.models.length < 2
+                          ? " · one free provider answered for all of them — more providers in /router widen the room"
+                          : ""}
+                      </span>
+                    </div>
+                    <div className="zc-chips">
+                      {turn.room.members.map((member) => (
+                        <button
+                          key={member.id}
+                          type="button"
+                          className="zc-chip"
+                          data-state={member.status}
+                          data-open={openMember === `${turn.id}:${member.id}`}
+                          onClick={() => setOpenMember((value) => (value === `${turn.id}:${member.id}` ? "" : `${turn.id}:${member.id}`))}
+                          title={member.note ?? member.error ?? member.mission ?? ""}
+                        >
+                          <span className="zc-chip-glyph">{member.status === "ok" ? "✓" : member.status === "fail" ? "✕" : "•"}</span>
+                          <b>{member.label}</b>
+                          <em>{member.model ?? (member.status === "work" ? "thinking…" : "")}</em>
+                          {member.ms ? <i>{(member.ms / 1000).toFixed(1)}s</i> : null}
+                        </button>
+                      ))}
+                    </div>
+                    {turn.room.members
+                      .filter((member) => openMember === `${turn.id}:${member.id}`)
+                      .map((member) => (
+                        <pre key={member.id} className="zc-note">
+                          {member.note ?? member.error ?? "nothing came back"}
+                        </pre>
+                      ))}
+                  </div>
+                ) : null}
                 {turn.steps.map((step, index) => (
                   <div key={step.id} className="zc-step" data-state={step.state}>
                     <div className="zc-step-line">
@@ -596,6 +794,18 @@ export function CodeClient({ name }: { name: string }) {
               ))}
             </div>
           ) : null}
+          {pasted.length ? (
+            <div className="zc-material">
+              {pasted.map((item, index) => (
+                <span key={`${item.name}-${index}`}>
+                  <b>learn</b> {item.name} · {item.text.length.toLocaleString("en-US")} chars
+                  <button type="button" onClick={() => setPasted((list) => list.filter((_, at) => at !== index))} aria-label="Remove material">
+                    ×
+                  </button>
+                </span>
+              ))}
+            </div>
+          ) : null}
           <div className="zc-box">
             <textarea
               ref={composer}
@@ -615,6 +825,12 @@ export function CodeClient({ name }: { name: string }) {
               <div className="zc-toggles">
                 <button type="button" data-on={planFirst} onClick={() => setPlanFirst((value) => !value)} title="The agent writes a plan with task_plan before it works">
                   plan first
+                </button>
+                <button type="button" data-on={team} onClick={() => setTeam((value) => !value)} title="Three free models think in parallel behind one face, a fixer reconciles them, then the agent answers with the tools">
+                  team
+                </button>
+                <button type="button" className="zc-attach" onClick={() => { setMindOpen(true); loadMind(); }} title="What this account taught the agent">
+                  memory{mindCount === null ? "" : ` ${mindCount}`}
                 </button>
                 <label className="zc-attach">
                   picture
@@ -651,6 +867,99 @@ export function CodeClient({ name }: { name: string }) {
           </div>
         </div>
       </main>
+
+      {mindOpen ? (
+        <div className="zc-palette-wrap" onMouseDown={() => setMindOpen(false)}>
+          <div className="zc-sheet" onMouseDown={(event) => event.stopPropagation()}>
+            <header>
+              <b>Memory</b>
+              <span>what this account taught the agent — used in every run, kept until you delete it</span>
+              <button type="button" onClick={() => setMindOpen(false)} aria-label="Close">
+                ×
+              </button>
+            </header>
+            <div className="zc-sheet-body">
+              <label className="zc-field">
+                <span>Name it (optional)</span>
+                <input value={mindTitle} onChange={(event) => setMindTitle(event.target.value)} placeholder="My shop's rules · the formation I was given" />
+              </label>
+              <label className="zc-field">
+                <span>Paste the material</span>
+                <textarea
+                  value={mindDraft}
+                  onChange={(event) => setMindDraft(event.target.value)}
+                  rows={6}
+                  placeholder="Paste a course, a procedure, a price list, the words your customers use — or a long document you already have."
+                />
+              </label>
+              <div className="zc-sheet-actions">
+                <button
+                  type="button"
+                  className="zc-send"
+                  disabled={mindDraft.trim().length < 8 || mindBusy === "learn"}
+                  onClick={async () => {
+                    setMindBusy("learn");
+                    try {
+                      const answer = await fetch("/api/mind", {
+                        method: "POST",
+                        headers: { "content-type": "application/json" },
+                        body: JSON.stringify({ action: "learn", title: mindTitle, text: mindDraft, tags: ["manual"] }),
+                      });
+                      const data = (await answer.json()) as { count?: number; saved?: unknown[] };
+                      if (typeof data.count === "number") setMindCount(data.count);
+                      setMindDraft("");
+                      setMindTitle("");
+                      loadMind();
+                    } finally {
+                      setMindBusy("");
+                    }
+                  }}
+                >
+                  {mindBusy === "learn" ? "Learning…" : "Learn it"}
+                </button>
+                <button
+                  type="button"
+                  className="zc-ghost"
+                  disabled={mindBusy === "clear"}
+                  onClick={async () => {
+                    setMindBusy("clear");
+                    try {
+                      await fetch("/api/mind", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "forget" }) });
+                      setMindCount(0);
+                      loadMind();
+                    } finally {
+                      setMindBusy("");
+                    }
+                  }}
+                >
+                  Forget everything
+                </button>
+              </div>
+              <div className="zc-sheet-list">
+                <div className="zc-sheet-count">{mindCount === null ? "…" : `${mindCount} note${mindCount === 1 ? "" : "s"} kept`}</div>
+                {mindNotes.length ? (
+                  <ul>
+                    {mindNotes.map((note) => (
+                      <li key={note.id} data-open={openNote === note.id}>
+                        <button type="button" onClick={() => setOpenNote((current) => (current === note.id ? "" : note.id))}>
+                          <span>{note.title}</span>
+                          <em>{note.source}</em>
+                        </button>
+                        {openNote === note.id ? <pre>{note.preview || "this note is empty"}</pre> : null}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="zc-sheet-empty">
+                    Nothing yet. Paste your formation here, or paste it straight into the box — anything longer than 900 characters is learned
+                    automatically before the job runs.
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {palette ? (
         <div className="zc-palette-wrap" onMouseDown={() => setPalette(null)}>

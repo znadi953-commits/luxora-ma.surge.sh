@@ -1,5 +1,7 @@
 import { recordRun, type RunStep } from "@/agent/runs";
 import { getTool, TOOLS, type Artifact } from "@/agent/tools";
+import { briefing } from "@/mind/store";
+import { roomText, runRoom } from "@/mind/room";
 import { requireUser } from "@/auth/guard";
 import { chargeRequest } from "@/billing/charge";
 import { currentDeviceId, recordAsset } from "@/gallery";
@@ -167,7 +169,7 @@ function describeArgs(args: Record<string, unknown>): string {
 }
 
 export async function POST(request: Request) {
-  let body: { messages?: unknown };
+  let body: { messages?: unknown; mode?: unknown; room?: unknown };
   try {
     body = await request.json();
   } catch {
@@ -188,7 +190,8 @@ export async function POST(request: Request) {
   const started = Date.now();
   const secondsLeft = () => BUDGET_SECONDS - (Date.now() - started) / 1000;
   /* what this run did, kept for /runs afterwards */
-  const account = await requireUser(request).catch(() => null as unknown as Awaited<ReturnType<typeof requireUser>>);
+  const account = await requireUser(request).catch(() => null);
+  const accountId = account instanceof Object && "id" in (account ?? {}) ? ((account as { id: string }).id) : undefined;
   const runSteps: RunStep[] = [];
   let runAnswer = "";
   let runModel = "";
@@ -216,7 +219,38 @@ export async function POST(request: Request) {
           /* client gone */
         }
       };
+      /* what this account taught the agent, recalled for THIS question */
+      const memory = accountId ? await briefing(accountId, lastUser.content, 5).catch(() => "") : "";
       const messages: ChatMessage[] = [{ role: "system", content: systemPrompt() }, ...conversation];
+
+      /* the room: several free models think in parallel behind this one face, a fixer
+         reconciles them, and the visible agent (with its tools) writes the answer */
+      const wantsRoom = body.mode === "team";
+      let room: Awaited<ReturnType<typeof runRoom>> | null = null;
+      if (wantsRoom && !request.signal.aborted) {
+        try {
+          room = await runRoom({
+            task: lastUser.content,
+            memory,
+            signal: request.signal,
+            onEvent: (event) => {
+              if (event.type === "member") send({ type: "member", member: event.member });
+              else if (event.type === "round") send({ type: "round", round: event.round });
+              else if (event.type === "done") send({ type: "room", models: event.models, ms: event.ms, brief: event.brief.slice(0, 400) });
+            },
+          });
+        } catch (error) {
+          send({ type: "room", models: [], ms: 0, brief: "", error: error instanceof Error ? error.message.slice(0, 200) : "The room failed" });
+        }
+      }
+      const roomNote = room ? roomText(room) : "";
+      if (roomNote) {
+        messages.push({
+          role: "user",
+          content: `${roomNote}\n\n(That is your own team's work, done just now on free models. You are the one the user talks to: use it, check it against your tools when a fact matters, and answer once, in their language. Do not paste the whole brief — write the answer.)`,
+        });
+      }
+      if (memory) messages.push({ role: "user", content: `(Reminder of what this account taught you — their own words, use them where they fit.)\n${memory}` });
       const seen = new Set<string>();
       let answered = false;
       let nudges = 0;
@@ -294,7 +328,14 @@ export async function POST(request: Request) {
               send({ type: "result", id, ok: false, summary: "Not enough tokens" });
             } else {
               try {
-                const result = await tool.run(call.args, { signal: request.signal, images, secondsLeft, origin: new URL(request.url).origin, deviceId: deviceId ?? undefined });
+                const result = await tool.run(call.args, {
+                  signal: request.signal,
+                  images,
+                  secondsLeft,
+                  origin: new URL(request.url).origin,
+                  deviceId: deviceId ?? undefined,
+                  userId: accountId,
+                });
                 /* drafts and built sites have no file behind them: the text itself is what the
                    library keeps, so a deck or a review can be found again a week later */
                 if (result.ok && result.artifact && deviceId && tool.name !== "task_plan" && tool.name !== "library") {

@@ -22,7 +22,7 @@ function db(): NeonQueryFunction<false, false> {
 const SCHEMA = (process.env.DB_SCHEMA?.trim() || "public").replace(/[^a-z0-9_]/gi, "") || "public";
 
 /** A table name qualified with the schema. */
-export function t(name: "users" | "ledger" | "payments" | "settings" | "attempts" | "plans" | "assets" | "agent_runs"): string {
+export function t(name: "users" | "ledger" | "payments" | "settings" | "attempts" | "plans" | "assets" | "agent_runs" | "mind_notes"): string {
   return `"${SCHEMA}".${name}`;
 }
 
@@ -126,6 +126,21 @@ const MIGRATIONS = [
      created_at timestamptz not null default now()
    )`,
   `create index if not exists agent_runs_user on ${t("agent_runs")} (user_id, created_at desc)`,
+  /* what the user taught the agent in the chat: their formation, their rules, their
+     facts. Kept per account, read back by /api/mind and injected into every run. */
+  `create table if not exists ${t("mind_notes")} (
+     id text primary key,
+     user_id text not null,
+     device_id text not null default '',
+     title text not null,
+     body text not null,
+     source text not null default 'chat',
+     tags text[] not null default '{}',
+     hash text not null default '',
+     created_at timestamptz not null default now()
+   )`,
+  `create index if not exists mind_notes_user on ${t("mind_notes")} (user_id, created_at desc)`,
+  `create index if not exists mind_notes_hash on ${t("mind_notes")} (user_id, hash)`,
 ];
 
 let ready: Promise<void> | null = null;

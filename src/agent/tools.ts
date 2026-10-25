@@ -36,6 +36,7 @@ import { searchStock } from "@/stock";
 import { buildGraph, graphText } from "@/understand/graph";
 import { locate as locatePhoto } from "@/geo/locate";
 import { buildPath as buildLearnPath, pathText as learnPathText } from "@/learn/plan";
+import { recall as recallNotes, remember as rememberNote } from "@/mind/store";
 import { channelInfo, info as youtubeInfo, providerCall, providerReady, searchVideos, transcript as youtubeTranscript, transcriptKey, videoId } from "@/youtube/client";
 
 /* The agent's tools: the same free engines the rest of the site uses (web search, page reader,
@@ -59,6 +60,8 @@ export type ToolContext = {
   images: string[];
   /** the browser's device id — the key the library and the plan are filed under */
   deviceId?: string;
+  /** the signed-in account — memory (what the user taught the agent) is filed under it */
+  userId?: string;
   /** seconds left before the function's time runs out */
   secondsLeft: () => number;
 };
@@ -1068,6 +1071,57 @@ export const TOOLS: Tool[] = [
     },
   },
   {
+    name: "remember",
+    label: "Learning what you taught it",
+    signature: '{"title": "a short name for it", "text": "the material, the rule, the facts", "tags": ["optional"]}',
+    description:
+      "Saves the user's own material into this account's memory so every future run works from it: a formation or course they paste, the rules of their shop, their prices, the words their customers use, a brand voice, a procedure. Long material is split into titled notes. Free and keyless. Use it when the user says 'learn this', 'remember this', 'work like this from now on', or pastes a document they want you to keep using.",
+    cost: () => [],
+    needs: 20,
+    run: async (args, context) => {
+      const text = str(args.text ?? args.body ?? args.material, 20_000);
+      if (!text.trim()) return { ok: false, forModel: "Error: nothing to learn — paste the material in the text field.", summary: "Nothing to learn" };
+      const userId = context.userId;
+      if (!userId) return { ok: false, forModel: "Error: memory needs a signed-in account.", summary: "No account" };
+      const saved = await rememberNote({
+        userId,
+        deviceId: context.deviceId,
+        title: str(args.title ?? args.name, 140) || "",
+        body: text,
+        source: "agent",
+        tags: Array.isArray(args.tags) ? args.tags.map((tag) => String(tag)) : [],
+      });
+      const names = saved.saved.map((note) => note.title).slice(0, 6);
+      return {
+        ok: true,
+        forModel: `Saved ${saved.saved.length} note(s) to this account's memory (${saved.skipped} already known).${names.length ? ` Notes: ${names.join(" · ")}` : ""} Tell the user it is kept and will be used in later runs — and use it now.`,
+        summary: `Learned ${saved.saved.length} note${saved.saved.length === 1 ? "" : "s"}`,
+      };
+    },
+  },
+  {
+    name: "recall",
+    label: "Looking in what it learned",
+    signature: '{"question": "what you are looking for"}',
+    description:
+      "Searches this account's own memory — the material the user taught you — and returns the notes that answer the question, with why each was picked. Free. Use it before answering anything that depends on the user's own rules, prices, courses or wording, instead of guessing.",
+    cost: () => [],
+    needs: 20,
+    run: async (args, context) => {
+      const question = str(args.question ?? args.q ?? args.query, 300);
+      const userId = context.userId;
+      if (!userId) return { ok: false, forModel: "Error: memory needs a signed-in account.", summary: "No account" };
+      const hits = await recallNotes(userId, question, 6);
+      if (!hits.length) return { ok: false, forModel: "Nothing in this account's memory matches that. Say so plainly; do not invent the user's rules.", summary: "No notes" };
+      return {
+        ok: true,
+        forModel: `${hits.map((hit, index) => `[${index + 1}] ${hit.title} (matched ${hit.why})\n${hit.body.slice(0, 700)}`).join("\n\n")}\n\n(Quote or follow this material; it is the user's own.)`,
+        summary: `${hits.length} note${hits.length === 1 ? "" : "s"} found`,
+        artifact: { kind: "text", title: `Memory · ${question || "everything"}`.slice(0, 80), text: hits.map((hit) => `## ${hit.title}\n${hit.body}`).join("\n\n").slice(0, 16_000) },
+      };
+    },
+  },
+  {
     name: "site_tools",
     label: "Checking the toolbox",
     signature: '{"area": "all | tools | rea | watch | team | create | grow | learn | money"}',
@@ -1090,6 +1144,8 @@ export const TOOLS: Tool[] = [
         { area: "team", name: "a team of specialists on one goal — analyst, builder, critic, and designer or legal when asked", how: "you: delegate" },
         { area: "grow", name: "SEO audit — score a page, the fixes, the searches around it (/seo)", how: "you: seo_audit" },
         { area: "learn", name: "path — a goal becomes an ordered path of real links from five free curricula, with hours and a week-by-week split (/learn)", how: "you: learn_path" },
+        { area: "team", name: "memory — the material this account taught you (a formation, the shop's rules, its prices) is saved and used in every later run", how: "you: remember · recall" },
+        { area: "team", name: "the room — three free models think in parallel behind one face, a fixer reconciles them, then you answer with the tools (Team switch on /code, or delegate)", how: "the user turns Team on in /code; you can also call delegate" },
         { area: "learn", name: "class — a topic becomes a lesson with a teacher, classmates and a quiz (/class)", how: "you: build_class" },
         { area: "learn", name: "study vault — a link or a document becomes notes and a concept-tracked quiz (/study)", how: "you: study_vault" },
         { area: "learn", name: "skills — 28 method briefs (founder, design, build, learn, research) the agent runs on a job (/skills)", how: "you: use_skill" },

@@ -412,6 +412,36 @@ labelled **foundation**, so a path never has a hole in it — and when *no* sour
 says so in plain words instead of pretending. Free — the
 agent calls it as `learn_path`, and it costs no tokens.
 
+### Zin Code (`/code`)
+
+The whole studio as a console: a job is typed once, the transcript fills itself step by step
+(tool name, a running mark, the result line, the time), sessions live in the browser and survive
+a reload, `⌘K` holds ten commands and `Esc` stops a run that is going. Free models only, and the
+agent has the same 35 tools as the chat.
+
+**One face, a room behind it.** `team` puts four roles on the same job in parallel — analyst,
+builder, critic, fixer — each on its own free model, with a ladder of fallbacks so a busy provider
+never ends the run. Round two is the fixer reading the other three and repairing what is wrong or
+missing; only then does the single agent answer. The user sees one answer and, above it, the room:
+`team · 4/4 answered · 2 models · 5.2s` with one chip per member — click a chip and read exactly
+what that member returned, or what it failed on. That is the proof that the work was real, not a
+claim in the copy — nothing is invented for effect: a member that fails a model is retried down its
+ladder and then shows as failed, and the room reports how many models actually answered.
+
+**It learns what you teach it.** Paste a formation, a price list, a course, the words your customers
+use — into the box or into the **memory** sheet — and it is kept per account in `mind_notes`
+(Postgres, 120 notes, deduplicated by hash, split into sections when it is long), recalled lexically
+before every run and injected into the room's brief. A box text longer than 1500 characters (or a
+paste over 900) is treated as material, not as a question: it is learned first, then answered with a
+two-line confirmation. The agent also carries `remember` and `recall` as tools, so it can save a rule
+mid-job and read it back at the start of the next one. Nothing is shared between accounts.
+
+```bash
+GET  /api/mind?q=price            # the account's notes: count, titles, previews, best matches
+POST /api/mind { action: "learn" | "recall" | "forget" | "list", text, title?, tags?, q?, id? }
+POST /api/agent { messages, mode: "team" }   # SSE, plus member / round / room events
+```
+
 ### Commands
 
 | Command | What it does |
