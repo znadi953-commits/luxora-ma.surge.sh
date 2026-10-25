@@ -462,9 +462,17 @@ export const TOOLS: Tool[] = [
     },
     needs: 70,
     run: async (args, context) => {
-      const task = str(args.task ?? args.goal, 2500);
+      /* small models rename the field ("goal", "prompt", "question", "text") or send the goal as
+         the only string in args — take it from anywhere before refusing */
+      const free = Object.values(args).find((value) => typeof value === "string" && value.trim().length > 11);
+      const task = str(args.task ?? args.goal ?? args.prompt ?? args.question ?? args.brief ?? free, 2500);
       const cells = str(args.cells, 40) || undefined;
-      if (task.length < 12) return { ok: false, forModel: "Error: give the team a real goal (one paragraph).", summary: "No goal" };
+      if (task.length < 12)
+        return {
+          ok: false,
+          forModel: 'Error: the goal was empty. Call it again with the goal itself: {"name": "delegate", "args": {"task": "<the user\'s goal in one or two sentences>"}}.',
+          summary: "No goal",
+        };
       if (context.signal?.aborted) return { ok: false, forModel: "Stopped.", summary: "Stopped" };
       const team = await runTeam(task, cells, context.signal);
       const good = team.notes.filter((note) => !note.failed && note.text);
