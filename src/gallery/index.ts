@@ -66,8 +66,23 @@ export function kindOfContentType(contentType: string, name = ""): AssetKind {
   if (type.startsWith("video/")) return "video";
   if (type.startsWith("audio/")) return "audio";
   if (type.includes("pdf")) return "draft";
+  /* files found by the storage sync have no content type, only a name — read the extension */
+  if (/\.(jpe?g|png|webp|gif|avif)$/i.test(name)) return "image";
+  if (/\.(mp4|webm|mov|m4v)$/i.test(name)) return "video";
+  if (/\.(wav|mp3|ogg|m4a|opus)$/i.test(name)) return "audio";
+  if (/\.(pptx?|pdf)$/i.test(name)) return "deck";
   if (/deck|class/i.test(name)) return "deck";
   return "draft";
+}
+
+/** A generated name ("h_9cd0…", "free_v_…") says nothing to a reader: date it instead. */
+function readableTitle(name: string, kind: AssetKind, uploadedAt?: Date): string {
+  const clean = name.replace(/^free_/, "").replace(/\.[a-z0-9]+$/i, "");
+  if (/^[a-z]{1,2}_[0-9a-f-]{16,}$/i.test(clean) || /^[0-9a-f-]{16,}$/i.test(clean)) {
+    const when = uploadedAt ? uploadedAt.toISOString().slice(0, 10) : "";
+    return `${kind.charAt(0).toUpperCase()}${kind.slice(1)}${when ? ` · ${when}` : ""}`;
+  }
+  return clean;
 }
 
 
@@ -128,7 +143,7 @@ export async function syncFromBlob(deviceId: string, includeLegacy = false): Pro
         const kind = /\.(mp4|webm|mov)$/i.test(name) ? "video" : /\.(wav|mp3|ogg|m4a)$/i.test(name) ? "audio" : kindOfContentType("", name);
         await query(
           `insert into ${t("assets")} (id, device_id, kind, title, url, meta) values ($1, $2, $3, $4, $5, $6::jsonb)`,
-          [`as_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`, deviceId, kind, name.replace(/^free_/, "").replace(/\.[a-z0-9]+$/i, "").slice(0, 200), blob.url, JSON.stringify({ bytes: blob.size, synced: true })],
+          [`as_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`, deviceId, kind, readableTitle(name, kind, blob.uploadedAt ? new Date(blob.uploadedAt) : undefined).slice(0, 200), blob.url, JSON.stringify({ bytes: blob.size, synced: true })],
         ).catch(() => undefined);
         added += 1;
       }
