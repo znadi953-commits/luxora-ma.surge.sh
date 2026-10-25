@@ -99,6 +99,47 @@ function shrink(meta: Record<string, unknown>): Record<string, unknown> {
   return out;
 }
 
+
+/* Everything stored before the index existed (or by a page that never recorded) is still in the
+   blob store with a `free/` prefix. This walks that prefix once and files what it finds, so the
+   library is never a lie about the past: the files are the user's, the only thing missing was the
+   list. Idempotent — an URL that is already indexed is skipped. */
+export async function syncFromBlob(deviceId: string, includeLegacy = false): Promise<number> {
+  if (!deviceId) return 0;
+  const token = process.env.OPEN_HIGGSFIELD_READ_WRITE_TOKEN?.trim() || process.env.BLOB_READ_WRITE_TOKEN?.trim() || "";
+  if (!token && !process.env.BLOB_STORE_ID?.trim()) return 0;
+  const { list } = await import("@vercel/blob");
+  const rows = await query<{ url: string }>(`select url from ${t("assets")} where device_id = $1 and url <> ''`, [deviceId]).catch(() => []);
+  const known = new Set(rows.map((row) => row.url));
+  let added = 0;
+  /* the device's own folder, and — for the owner of the store — the flat `free/` files written
+     before the folder existed, which are theirs by definition and would otherwise be lost */
+  const prefixes = [`free/${deviceId}/`, ...(includeLegacy ? ["free/"] : [])];
+  for (const prefix of prefixes) {
+    let cursor: string | undefined;
+    for (let page = 0; page < 5; page += 1) {
+      const listing = await list({ prefix, cursor, limit: 200, ...(token ? { token } : {}) }).catch(() => null);
+      if (!listing?.blobs?.length) break;
+      for (const blob of listing.blobs) {
+        if (known.has(blob.url)) continue;
+        if (prefix === "free/" && blob.pathname.split("/").length > 2) continue;
+        known.add(blob.url);
+        const name = blob.pathname.split("/").pop() ?? "file";
+        const kind = /\.(mp4|webm|mov)$/i.test(name) ? "video" : /\.(wav|mp3|ogg|m4a)$/i.test(name) ? "audio" : kindOfContentType("", name);
+        await query(
+          `insert into ${t("assets")} (id, device_id, kind, title, url, meta) values ($1, $2, $3, $4, $5, $6::jsonb)`,
+          [`as_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`, deviceId, kind, name.replace(/^free_/, "").replace(/\.[a-z0-9]+$/i, "").slice(0, 200), blob.url, JSON.stringify({ bytes: blob.size, synced: true })],
+        ).catch(() => undefined);
+        added += 1;
+      }
+      if (!listing.hasMore || !listing.cursor) break;
+      cursor = listing.cursor;
+    }
+  }
+  return added;
+}
+
+/** The device ids that belong to this visitor: the browser's and the account's. */
 /** Adds one row to the library. Never throws: a lost index entry must not break a finished render. */
 export async function recordAsset(input: {
   deviceId?: string | null;
@@ -134,14 +175,18 @@ async function saveAsset(input: {
 }
 
 export async function listAssets(
-  deviceId: string,
+  device: string | string[],
   options: { kind?: AssetKind | "all"; limit?: number; before?: string } = {},
 ): Promise<Asset[]> {
   const limit = Math.min(120, Math.max(1, Number(options.limit) || 60));
   const kind = options.kind && options.kind !== "all" && KINDS.includes(options.kind) ? options.kind : null;
   const before = options.before ? new Date(options.before) : null;
-  const where = ["device_id = $1"];
-  const params: unknown[] = [deviceId];
+  /* a browser can hold one device id and the account another (signed in from a second computer):
+     both are the same person, so the list asks for both at once */
+  const devices = (Array.isArray(device) ? device : [device]).map((id) => id.trim()).filter(Boolean);
+  if (!devices.length) return [];
+  const where = ["device_id = any($1::text[])"];
+  const params: unknown[] = [devices];
   if (kind) {
     params.push(kind);
     where.push(`kind = $${params.length}`);
@@ -168,12 +213,14 @@ export type LibraryStats = {
   last: string | null;
 };
 
-export async function libraryStats(deviceId: string): Promise<LibraryStats> {
+export async function libraryStats(device: string | string[]): Promise<LibraryStats> {
+  const devices = (Array.isArray(device) ? device : [device]).map((id) => id.trim()).filter(Boolean);
+  if (!devices.length) return { total: 0, bytes: 0, byKind: [], first: null, last: null };
   const rows = await query<{ kind: string; n: number; bytes: number | null; first: string | null; last: string | null }>(
     `select kind, count(*)::int as n, coalesce(sum((meta->>'bytes')::bigint), 0)::bigint as bytes,
             min(created_at) as first, max(created_at) as last
-     from ${t("assets")} where device_id = $1 group by kind order by n desc`,
-    [deviceId],
+     from ${t("assets")} where device_id = any($1::text[]) group by kind order by n desc`,
+    [devices],
   ).catch(() => []);
   const total = rows.reduce((sum, row) => sum + Number(row.n ?? 0), 0);
   const bytes = rows.reduce((sum, row) => sum + Number(row.bytes ?? 0), 0);
@@ -189,7 +236,7 @@ export async function libraryStats(deviceId: string): Promise<LibraryStats> {
 }
 
 /** The agent's own brief: what is in the library, as text it can read out or filter. */
-export async function libraryText(deviceId: string, kind?: AssetKind | "all", limit = 25): Promise<string> {
+export async function libraryText(deviceId: string | string[], kind?: AssetKind | "all", limit = 25): Promise<string> {
   const [assets, stats] = await Promise.all([listAssets(deviceId, { kind, limit }), libraryStats(deviceId)]);
   if (!stats.total) return "The library is empty: nothing has been made on this device yet.";
   const head = `Library: ${stats.total} items (${stats.byKind.map((entry) => `${entry.n} ${entry.kind}`).join(", ")}).`;

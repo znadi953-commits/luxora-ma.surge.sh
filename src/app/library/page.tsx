@@ -6,7 +6,7 @@ import { AppNav } from "@/app-shell/app-nav";
 import { shellFont } from "@/app-shell/font";
 import { currentUser } from "@/auth/current";
 import { latestPlan } from "@/agent/plan";
-import { currentDeviceId, listAssets, libraryStats, type Asset, type AssetKind } from "@/gallery";
+import { currentDeviceId, listAssets, libraryStats, syncFromBlob, type Asset, type AssetKind } from "@/gallery";
 
 import "@/app-shell/shell.css";
 import "@/library-ui/library.css";
@@ -87,16 +87,33 @@ function Card({ asset }: { asset: Asset }) {
   );
 }
 
-export default async function LibraryPage({ searchParams }: { searchParams: Promise<{ kind?: string }> }) {
+export default async function LibraryPage({ searchParams }: { searchParams: Promise<{ kind?: string; sync?: string }> }) {
   const user = await currentUser();
   if (!user) redirect("/login");
   const params = await searchParams;
   const kind = (FILTERS.find((filter) => filter.id === params.kind)?.id ?? "all") as AssetKind | "all";
 
-  /* the index is keyed by the browser's device id — the same key the media store and the agent
-     write with — and falls back to the account's device for a browser that has no cookie yet */
-  const deviceId = (await currentDeviceId()) ?? user.device_id ?? "";
-  const [assets, stats, plan] = await Promise.all([listAssets(deviceId, { kind, limit: 60 }), libraryStats(deviceId), latestPlan(deviceId)]);
+  /* Two keys can belong to one person: the browser's device id (what the media store and the agent
+     write with) and the account's device (what an earlier browser used). Both are read. */
+  const cookieDevice = await currentDeviceId();
+  const devices = [...new Set([cookieDevice, user.device_id].filter((id): id is string => Boolean(id && id.trim())))];
+  const primary = devices[0] ?? "";
+
+  /* files made before the index existed are still in the blob store: file them on the first visit
+     (or when the user asks), so "nothing yet" only ever means "nothing, really" */
+  let first = await libraryStats(primary);
+  let synced = 0;
+  if ((params.sync === "1" || first.total === 0) && primary) {
+    synced = await syncFromBlob(primary, user.role === "admin").catch(() => 0);
+    if (synced) first = await libraryStats(primary);
+  }
+
+  const [assets, stats, plan] = await Promise.all([
+    listAssets(devices, { kind, limit: 60 }),
+    libraryStats(devices),
+    latestPlan(primary),
+  ]);
+  void synced;
 
   return (
     <div className={`zn ${shellFont.variable}`}>
@@ -112,12 +129,17 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
                 : "Nothing yet. Make an image, a class, a film or a draft and it lands here by itself."}
             </p>
           </div>
-          <div className="lib-counts">
+          <div className="lib-head-right">
+            <a className="lib-sync" href="/library?sync=1">
+              Sync storage
+            </a>
+            <div className="lib-counts">
             {stats.byKind.slice(0, 5).map((entry) => (
               <span key={entry.kind} className="lib-pill">
                 {entry.n} {entry.kind}
               </span>
             ))}
+            </div>
           </div>
         </header>
 

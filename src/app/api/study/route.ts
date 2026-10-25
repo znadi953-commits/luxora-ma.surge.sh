@@ -1,5 +1,6 @@
 import { chargeRequest } from "@/billing/charge";
 import { buildVault } from "@/study/vault";
+import { currentDeviceId, recordAsset } from "@/gallery";
 
 /* /api/study — a link or pasted text becomes a study vault (map, notes, traps, glossary) and a
    quiz whose answers are tracked per concept in the page. Two model calls: one chat message's
@@ -27,6 +28,13 @@ export async function POST(request: Request) {
       await charge.refund("no vault");
       return Response.json({ error: vault.error }, { status: 502 });
     }
+    void recordAsset({
+      deviceId: await currentDeviceId(),
+      kind: "vault",
+      title: vault.title,
+      url: vault.source.url ?? "",
+      meta: { text: vault.markdown.slice(0, 9000), areas: vault.areas.length, questions: vault.questions.length, source: vault.source.label },
+    });
     return Response.json(vault, { headers: charge.headers });
   } catch (error) {
     await charge.refund("error");

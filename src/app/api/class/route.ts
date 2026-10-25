@@ -1,5 +1,6 @@
 import { chargeRequest } from "@/billing/charge";
 import { buildLesson } from "@/class/lesson";
+import { currentDeviceId, recordAsset } from "@/gallery";
 
 /* /api/class — a topic becomes a lesson: slides with a teacher narrating them, AI classmates and
    their questions, a quiz, and one offline HTML deck. Two model calls, so it is charged as one
@@ -26,6 +27,18 @@ export async function POST(request: Request) {
       await charge.refund("no lesson");
       return Response.json({ error: lesson.error }, { status: 502 });
     }
+    /* the deck is a deliverable with no file behind it: the library keeps its text */
+    void recordAsset({
+      deviceId: await currentDeviceId(),
+      kind: "deck",
+      title: lesson.title,
+      meta: {
+        text: [`${lesson.title} · ${lesson.level} · ${lesson.slides.length} slides`, ...lesson.slides.map((slide, index) => `${index + 1}. ${slide.title} — ${slide.bullets.slice(0, 3).join("; ")}`), "", ...lesson.quiz.map((item, index) => `Q${index + 1}. ${item.question}`)].join("\n"),
+        slides: lesson.slides.length,
+        quiz: lesson.quiz.length,
+        topic: lesson.topic,
+      },
+    });
     return Response.json(lesson, { headers: charge.headers });
   } catch (error) {
     await charge.refund("error");

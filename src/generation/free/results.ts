@@ -33,10 +33,14 @@ export function blobToken(): string {
 /** Stores finished media and returns the URL the gallery will keep. `title` is what the library
     shows instead of the file name: the prompt for a picture, the first words for a voice-over. */
 export async function storeFreeMedia(name: string, bytes: Buffer, contentType: string, title?: string): Promise<string> {
-  const url = await storeFreeMediaBytes(name, bytes, contentType);
+  /* the file goes under the device that asked for it: a blob path is the only place where a
+     finished file can say whose it is, and the library needs that to stay honest on a site with
+     more than one account */
+  const deviceId = await currentDeviceId();
+  const url = await storeFreeMediaBytes(name, bytes, contentType, deviceId);
   /* one index entry per finished file, so the library can list it later */
   await recordAsset({
-    deviceId: await currentDeviceId(),
+    deviceId,
     kind: kindOfContentType(contentType, name),
     title: (title ?? "").trim().slice(0, 160) || name.replace(/^free_/, "").replace(/\.[a-z0-9]+$/i, ""),
     url,
@@ -45,13 +49,13 @@ export async function storeFreeMedia(name: string, bytes: Buffer, contentType: s
   return url;
 }
 
-async function storeFreeMediaBytes(name: string, bytes: Buffer, contentType: string): Promise<string> {
+async function storeFreeMediaBytes(name: string, bytes: Buffer, contentType: string, deviceId?: string | null): Promise<string> {
   const token = blobToken();
   /* A store connected to a Vercel project gives either a read-write token or
      (newer connections) BLOB_STORE_ID + the function's OIDC token, which the
      SDK picks up by itself when no token is passed. */
   if (token || process.env.BLOB_STORE_ID?.trim()) {
-    const blob = await put(`free/${name}`, bytes, {
+    const blob = await put(`free/${deviceId ? `${deviceId}/` : ""}${name}`, bytes, {
       access: "public",
       ...(token ? { token } : {}),
       contentType,
