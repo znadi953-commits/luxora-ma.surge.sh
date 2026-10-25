@@ -1,5 +1,5 @@
 import { askJson } from "@/agent/json";
-import type { ChatMessage } from "@/router/engine";
+import { routeChatComplete, type ChatMessage } from "@/router/engine";
 
 /* One-click classrooms, after OpenMAIC (MIT, © 2026 THU-MAIC).
 
@@ -76,6 +76,125 @@ type Outline = {
   slides?: { kicker?: unknown; title?: unknown; bullets?: unknown; narration?: unknown; board?: unknown }[];
 };
 
+/* Free models do not always produce JSON, and a lesson that silently fails is worse than a plain
+   one. So when the JSON pass gives nothing usable, the same job is asked for in flat labelled
+   lines — a format every model can follow — and parsed here. */
+
+function parseSlidesText(raw: string): { title: string; objectives: string[]; slides: Slide[] } {
+  const out = { title: "", objectives: [] as string[], slides: [] as Slide[] };
+  let slide: Slide | null = null;
+  let field: "bullet" | "narration" | "board" | "kicker" | "title" | "" = "";
+  const flush = () => {
+    if (slide && slide.title) out.slides.push(slide);
+    slide = null;
+    field = "";
+  };
+  for (const line of raw.split(/\r?\n/)) {
+    const clean = line.replace(/^[\s>#*]+/, "").trim();
+    if (!clean) continue;
+    const upper = clean.toUpperCase();
+    if (upper === "SLIDE" || upper.startsWith("SLIDE ") || upper === "SLIDE:") {
+      flush();
+      slide = { kicker: "", title: "", bullets: [], narration: "" };
+      continue;
+    }
+    if (upper.startsWith("END SLIDE")) {
+      flush();
+      continue;
+    }
+    const labelled = /^([A-Z][A-Z ]{2,14})\s*:\s*(.*)$/.exec(clean);
+    if (labelled) {
+      const key = labelled[1].trim();
+      const value = labelled[2].trim();
+      if (key === "TITLE" && !slide) out.title = value.slice(0, 160);
+      else if (key === "OBJECTIVE" || key === "OBJECTIVES") out.objectives.push(...value.split(/[;•]/).map((item) => item.trim()).filter(Boolean));
+      else if (slide) {
+        if (key === "KICKER") slide.kicker = value.slice(0, 40);
+        else if (key === "TITLE") slide.title = value.slice(0, 140);
+        else if (key === "NARRATE" || key === "NARRATION") {
+          slide.narration = (slide.narration ? `${slide.narration} ` : "") + value;
+          field = "narration";
+        } else if (key === "BOARD" && !/^(none|n\/a|-)$/i.test(value)) {
+          slide.board = value.slice(0, 120);
+          field = "board";
+        }
+      }
+      continue;
+    }
+    if (!slide) continue;
+    if (/^[-*•]/.test(clean)) {
+      slide.bullets.push(clean.replace(/^[-*•]\s*/, "").slice(0, 240));
+      field = "bullet";
+    } else if (field === "narration") slide.narration = `${slide.narration} ${clean}`.slice(0, 900);
+    else if (field === "board" && slide.board) slide.board = `${slide.board} ${clean}`.slice(0, 120);
+    else if (!slide.title) slide.title = clean.slice(0, 140);
+    else slide.bullets.push(clean.slice(0, 240));
+  }
+  flush();
+  return { ...out, objectives: out.objectives.slice(0, 5) };
+}
+
+function parseClassroomText(raw: string): Classroom {
+  const classroom: Classroom = { questions: [], quiz: [], homework: [], closing: "" };
+  const questions: NonNullable<Classroom["questions"]> = [];
+  const quiz: NonNullable<Classroom["quiz"]> = [];
+  const homework: string[] = [];
+  let question: { student?: unknown; question?: unknown; teacher?: unknown } | null = null;
+  let item: { question?: unknown; options?: unknown; answer?: unknown; why?: unknown } | null = null;
+  const closeQuestion = () => {
+    if (question && question.question && question.teacher) questions.push(question);
+    question = null;
+  };
+  const closeItem = () => {
+    if (item && item.question && Array.isArray(item.options) && item.options.length >= 2) quiz.push(item);
+    item = null;
+  };
+  for (const line of raw.split(/\r?\n/)) {
+    const clean = line.replace(/^[\s>#*]+/, "").trim();
+    if (!clean) continue;
+    const upper = clean.toUpperCase();
+    if (upper === "QUESTION" || upper === "QUESTION:") {
+      closeQuestion();
+      question = {};
+      continue;
+    }
+    if (upper.startsWith("END QUESTION")) {
+      closeQuestion();
+      continue;
+    }
+    if (upper === "QUIZ" || upper === "QUIZ:") {
+      closeQuestion();
+      closeItem();
+      item = { options: [] };
+      continue;
+    }
+    if (upper.startsWith("END QUIZ")) {
+      closeItem();
+      continue;
+    }
+    const labelled = /^([A-Z][A-Z ]{2,14})\s*:\s*(.*)$/.exec(clean);
+    if (labelled) {
+      const key = labelled[1].trim();
+      const value = labelled[2].trim();
+      if (key === "STUDENT" && question) question.student = value;
+      else if (key === "ASK" && question) question.question = value;
+      else if (key === "ANSWER" && question) question.teacher = value;
+      else if (key === "ASK" && item) item.question = value;
+      else if (key === "OPTION" && item && Array.isArray(item.options)) item.options.push(value);
+      else if (key === "RIGHT" && item) item.answer = Number(value) - 1;
+      else if (key === "WHY" && item) item.why = value;
+      else if (key === "HOMEWORK") homework.push(value);
+      else if (key === "CLOSING") classroom.closing = value;
+      continue;
+    }
+    if (question && !question.teacher && question.question) question.teacher = `${String(question.teacher ?? "")} ${clean}`.trim();
+    else if (item && item.question && item.why) item.why = `${String(item.why)} ${clean}`.trim();
+  }
+  closeQuestion();
+  closeItem();
+  return { ...classroom, questions, quiz, homework };
+}
+
 type Classroom = {
   questions?: { student?: unknown; question?: unknown; teacher?: unknown }[];
   quiz?: { question?: unknown; options?: unknown; answer?: unknown; why?: unknown }[];
@@ -113,7 +232,7 @@ export async function buildLesson(input: {
   ];
 
   const outline = await askJson<Outline>(outlinePrompt, { temperature: 0.6, maxTokens: 3600, signal: input.signal, models });
-  const slides: Slide[] = (outline?.slides ?? [])
+  const fromJson: Slide[] = (outline?.slides ?? [])
     .map((slide) => ({
       kicker: text(slide.kicker, 40) || "Lesson",
       title: text(slide.title, 140),
@@ -123,6 +242,34 @@ export async function buildLesson(input: {
     }))
     .filter((slide) => slide.title && (slide.bullets.length || slide.narration))
     .slice(0, 12);
+
+  let slides = fromJson;
+  let lessonTitle = text(outline?.title, 160);
+  let objectives = list(outline?.objectives, 5, 220);
+
+  if (slides.length < 3) {
+    /* the flat format, same content, nothing to mis-parse */
+    const plainPrompt: ChatMessage[] = [
+      {
+        role: "system",
+        content:
+          `Build one lesson for a ${level} learner, ${minutes} minutes, about ${slidesWanted} slides. Language: ${ruleFor(language)}\n` +
+          "Reply in exactly this flat format and nothing else — no JSON, no fences, no commentary:\n" +
+          "TITLE: the lesson title\nOBJECTIVE: one thing the learner can do after\nOBJECTIVE: another\n" +
+          "SLIDE\nKICKER: 2-4 words\nTITLE: the slide title\n- a fact, number or step\n- another\n- another\nBOARD: one thing to sketch, or none\nNARRATE: 2 to 4 spoken sentences the teacher says\nEND SLIDE\n" +
+          "Repeat the SLIDE block for each slide. Every bullet must carry a real fact, number or example. No filler, no 'introduction' slide.",
+      },
+      { role: "user", content: `Topic: ${topic}` },
+    ];
+    const plain = await routeChatComplete("auto", plainPrompt, { temperature: 0.5, maxTokens: 3200, signal: input.signal });
+    models.push(plain.model);
+    const parsed = parseSlidesText(plain.content);
+    if (parsed.slides.length > slides.length) {
+      slides = parsed.slides.slice(0, 12);
+      lessonTitle = lessonTitle || parsed.title;
+      objectives = parsed.objectives;
+    }
+  }
 
   if (slides.length < 3) return { ok: false, error: "The model did not return a usable lesson. Try again, or make the topic narrower." };
 
@@ -144,6 +291,31 @@ export async function buildLesson(input: {
     classroom = await askJson<Classroom>(classroomPrompt, { temperature: 0.7, maxTokens: 2800, signal: input.signal, models });
   } catch {
     /* the classroom is a bonus: a lesson without it still teaches */
+  }
+
+  if (!classroom?.questions?.length && !classroom?.quiz?.length) {
+    const plainPrompt: ChatMessage[] = [
+      {
+        role: "system",
+        content:
+          `You are the classroom around a lesson titled "${lessonTitle || topic}" for a ${level} learner. Language: ${ruleFor(language)}\n` +
+          `The slides are:\n${slides.map((slide, index) => `${index + 1}. ${slide.title} — ${slide.bullets.join("; ")}`).join("\n")}\n\n` +
+          "Reply in exactly this flat format and nothing else — no JSON, no fences:\n" +
+          "QUESTION\nSTUDENT: a name and where they are (e.g. Salma, never used a spreadsheet)\nASK: the question that learner really asks\nANSWER: 2-4 sentences, plain language, with the number or the step\nEND QUESTION\n" +
+          "(4 questions: a sceptic, someone lost, someone advanced, someone asking whether it works in Morocco)\n" +
+          "QUIZ\nASK: a question that tests understanding\nOPTION: ...\nOPTION: ...\nOPTION: ...\nOPTION: ...\nRIGHT: 1-4 (which option is right)\nWHY: why that is right and the tempting wrong one is not\nEND QUIZ\n" +
+          "(4 of those)\nHOMEWORK: one small thing to do today\nHOMEWORK: another\nCLOSING: one sentence to end on",
+      },
+      { role: "user", content: `Build the classroom for: ${topic}` },
+    ];
+    try {
+      const plain = await routeChatComplete("auto", plainPrompt, { temperature: 0.7, maxTokens: 2800, signal: input.signal });
+      models.push(plain.model);
+      const parsed = parseClassroomText(plain.content);
+      if ((parsed.questions?.length ?? 0) || (parsed.quiz?.length ?? 0)) classroom = parsed;
+    } catch {
+      /* no classroom, still a lesson */
+    }
   }
 
   const questions: ClassQuestion[] = (classroom?.questions ?? [])
@@ -175,8 +347,8 @@ export async function buildLesson(input: {
     level,
     minutes,
     language,
-    title: text(outline?.title, 160) || topic,
-    objectives: list(outline?.objectives, 5, 220),
+    title: lessonTitle || topic,
+    objectives,
     slides,
     questions,
     quiz,

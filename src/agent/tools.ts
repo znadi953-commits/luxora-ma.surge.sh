@@ -586,9 +586,12 @@ export const TOOLS: Tool[] = [
       const answer = await routeChatComplete(
         "auto",
         [
-          { role: "system", content: `You are working from the "${skill.name}" skill. Follow it exactly.
-
-${skill.brief}` },
+          {
+            role: "system",
+            content:
+              `You are working from the "${skill.name}" skill. Follow it exactly.\n\n${skill.brief}\n\n` +
+              "LANGUAGE: answer in the language and script of the task. Darija written in Latin letters (3, 7, 9, 2) stays in Latin letters — never switch to Arabic script, and do not translate the deliverable into English unless the task is in English.",
+          },
           { role: "user", content: task },
         ],
         { temperature: 0.7, signal: context.signal },
