@@ -75,12 +75,42 @@ export function StudyClient() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [tab, setTab] = useState<"map" | "notes" | "quiz" | "progress">("map");
+  const [pdfBusy, setPdfBusy] = useState(false);
+  const [pdfNote, setPdfNote] = useState("");
   const [progress, setProgress] = useState<Progress>({});
   const [round, setRound] = useState<Question[]>([]);
   const [roundIndex, setRoundIndex] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
   const [asked, setAsked] = useState<string[]>([]);
   const [roundScore, setRoundScore] = useState({ right: 0, total: 0 });
+
+  /* a PDF goes in, its text comes out (src/study/pdf.ts on the server), then the vault is built
+     from that text like any other source */
+  const takePdf = async (file: File) => {
+    setPdfBusy(true);
+    setError("");
+    setPdfNote("");
+    try {
+      const buffer = await file.arrayBuffer();
+      let binary = "";
+      const bytes = new Uint8Array(buffer);
+      for (let index = 0; index < bytes.length; index += 8192) binary += String.fromCharCode(...bytes.subarray(index, index + 8192));
+      const response = await fetch("/api/study/pdf", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pdf: btoa(binary) }),
+      });
+      const data = (await response.json()) as { text?: string; pages?: number; chars?: number; note?: string; error?: string };
+      if (!response.ok || data.error) throw new Error(data.error ?? `The PDF could not be read (${response.status})`);
+      setText(data.text ?? "");
+      setMode("text");
+      setPdfNote(`${file.name} · ${data.pages} page(s) · ${data.chars?.toLocaleString("en-US")} characters read`);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : String(caught));
+    } finally {
+      setPdfBusy(false);
+    }
+  };
 
   const build = useCallback(async () => {
     setBusy(true);
@@ -200,6 +230,19 @@ export function StudyClient() {
             aria-label="Source text"
           />
         )}
+        <label className="zt-file">
+          <input
+            type="file"
+            accept="application/pdf,.pdf"
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              if (file) void takePdf(file);
+              event.target.value = "";
+            }}
+          />
+          <span>{pdfBusy ? "Reading the PDF…" : "📄 Or upload a PDF"}</span>
+        </label>
+        {pdfNote && <p className="zt-note">{pdfNote}</p>}
         <div className="zt-row">
           <label>
             Language

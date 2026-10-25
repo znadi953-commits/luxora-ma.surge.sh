@@ -67,6 +67,7 @@ export function ClassClient() {
   const [slideAt, setSlideAt] = useState(0);
   const [picked, setPicked] = useState<Record<number, number>>({});
   const [full, setFull] = useState(false);
+  const [pptxBusy, setPptxBusy] = useState(false);
 
   const build = useCallback(async () => {
     if (!topic.trim()) return;
@@ -98,6 +99,30 @@ export function ClassClient() {
     const right = lesson.quiz.filter((item, index) => picked[index] === item.answer).length;
     return { right, total: answered.length };
   }, [lesson, picked]);
+
+  /* the class as a real PowerPoint: one slide per scene, narration on each one */
+  const downloadPptx = async () => {
+    if (!lesson || pptxBusy) return;
+    setPptxBusy(true);
+    try {
+      const response = await fetch("/api/class/pptx", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(lesson),
+      });
+      if (!response.ok) throw new Error(`The export failed (${response.status})`);
+      const blob = await response.blob();
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = `${(lesson.title || "zin-class").replace(/[^\p{L}\p{N}]+/gu, "-").slice(0, 60)}.pptx`;
+      link.click();
+      URL.revokeObjectURL(link.href);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : String(caught));
+    } finally {
+      setPptxBusy(false);
+    }
+  };
 
   const deckUrl = useMemo(() => {
     if (!lesson) return "";
@@ -186,6 +211,9 @@ export function ClassClient() {
               <a href={deckUrl} download={`${lesson.title.replace(/[^\p{L}\p{N}]+/gu, "-").slice(0, 60)}.html`}>
                 Download the deck
               </a>
+              <button type="button" onClick={() => void downloadPptx()} disabled={pptxBusy}>
+                {pptxBusy ? "Building .pptx…" : "Download .pptx"}
+              </button>
               <button type="button" onClick={() => setFull(true)}>
                 Play full screen
               </button>

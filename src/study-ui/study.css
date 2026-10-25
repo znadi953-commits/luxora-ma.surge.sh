@@ -416,3 +416,32 @@
   font-size: 12.5px;
   margin-top: 14px;
 }
+
+/* the PDF picker: a real file input, styled as one button, keyboard reachable */
+.zt-file {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  align-self: start;
+  padding: 10px 14px;
+  min-height: 42px;
+  border: 1px dashed var(--zn-line);
+  border-radius: 12px;
+  color: var(--zn-faint);
+  font-size: 13.5px;
+  cursor: pointer;
+  width: fit-content;
+}
+
+.zt-file:focus-within {
+  outline: 2px solid var(--zn-accent);
+  outline-offset: 1px;
+}
+
+.zt-file input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}

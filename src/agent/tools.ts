@@ -16,6 +16,8 @@ import { gatherWeb } from "@/router/web";
 import { runReaCommand } from "@/rea/tools";
 import { reverseTarget } from "@/agent/reverse";
 import { prove } from "@/agent/aegis";
+import { designReview } from "@/design/review";
+import { contractReview } from "@/legal/contract";
 import { runTeam } from "@/agent/team";
 import { buildLesson, LANGS as CLASS_LANGS, LEVELS as CLASS_LEVELS } from "@/class/lesson";
 import { seoAudit } from "@/seo/audit";
@@ -457,12 +459,12 @@ export const TOOLS: Tool[] = [
   {
     name: "delegate",
     label: "Briefing the team",
-    signature: '{"task": "the goal in one paragraph", "cells": "analyst,builder,critic  — optional, any of the three"}',
+    signature: '{"task": "the goal in one paragraph", "cells": "analyst,builder,critic,designer,legal — optional, any of them"}',
     description:
-      "Put a whole team of specialists on one goal at the same time (the serverless slice of Paperclip): an analyst (facts, numbers, risks), a builder (the actual steps, texts, code or plan) and a critic (what breaks, the hidden cost, the one change that matters most). You get their notes back and write the final answer yourself. Use it for a decision or a plan that has several sides — pricing something, launching a product or a shop, choosing a host or a stack, a marketing plan, a business idea, a hard trade-off — not for a one-line question or a single fact.",
+      "Put a whole team of specialists on one goal at the same time (the serverless slice of Paperclip): an analyst (facts, numbers, risks), a builder (the actual steps, texts, code or plan), a critic (what breaks, the hidden cost, the one change that matters most), a designer (what the person sees first, the label, the platform rule) and a lawyer (who owes what, when money moves, how it ends, who carries the loss). By default the first three run; add designer or legal to cells when the job is a screen or a contract. You get their notes back and write the final answer yourself. Use it for a decision or a plan that has several sides — pricing something, launching a product or a shop, a contract or partnership, a redesign, choosing a host or a stack — not for a one-line question or a single fact.",
     cost: (args) => {
       const asked = str(args.cells, 40).toLowerCase();
-      const count = asked ? Math.min(3, Math.max(1, asked.split(/[,\s]+/).filter(Boolean).length)) : 3;
+      const count = asked ? Math.min(4, Math.max(1, asked.split(/[,\s]+/).filter(Boolean).length)) : 3;
       return [{ feature: "chat", units: count }];
     },
     needs: 70,
@@ -629,6 +631,62 @@ export const TOOLS: Tool[] = [
     },
   },
   {
+    name: "design_review",
+    label: "Reviewing the design",
+    signature: '{"url": "the page", "platform": "web | ios | android", "context": "who it is for and what it must do"}',
+    description:
+      "Reviews a screen against real design rules and gives the fixes: contrast measured on the page's own colours (WCAG AA 4.5:1), a killed focus ring, text under 12 px, tap targets, reduced-motion, heading order, alt text, language and viewport — then a designer's judgement on hierarchy, controls and copy. If the user attached a screenshot, Zin LOOKS at it (layout, spacing, alignment, type, labels); without one it reviews the page's structure and says the look was not seen. Give the URL, or use the attached picture with platform ios or android for an app screen.",
+    cost: () => [{ feature: "chat" }],
+    needs: 50,
+    run: async (args, context) => {
+      const url = str(args.url ?? args.site ?? args.link, 400);
+      const platform = str(args.platform, 12).toLowerCase();
+      const image = context.images[0] ?? "";
+      if (!url && !image) return { ok: false, forModel: "Error: give the page URL, or ask the user to attach the screenshot to their message.", summary: "No screen" };
+      if (context.signal?.aborted) return { ok: false, forModel: "Stopped.", summary: "Stopped" };
+      const models: string[] = [];
+      const review = await designReview({
+        ...(url ? { url } : {}),
+        ...(image ? { image } : {}),
+        ...(platform ? { platform } : {}),
+        context: str(args.context ?? args.brief, 500),
+        signal: context.signal,
+        models,
+      });
+      if (!review.ok) return { ok: false, forModel: `Error: ${review.error}`, summary: "No review" };
+      return {
+        ok: true,
+        forModel: `${review.text}\n\n(Report it as it is: the measured numbers, then the 3 findings that matter for THIS screen, then the quick wins. Say whether the look was actually seen or only the structure.)`,
+        summary: `Design ${review.score !== null ? `${review.score}/100` : "reviewed"} · ${review.findings.length} findings`,
+        artifact: { kind: "text", title: `Design review · ${review.target.replace(/^https?:\/\//, "").slice(0, 50)}`, text: review.text },
+      };
+    },
+  },
+  {
+    name: "contract_review",
+    label: "Reading the contract",
+    signature: '{"text": "the contract, pasted", "url": "or a public link to it", "side": "who the user is in it, e.g. the client"}',
+    description:
+      "Reads a contract, a lease, a supplier order or a partnership paper for a small business: who owes what, when money moves, how it ends, who owns the work, who carries the loss and where a dispute is decided. It also scans which standard clauses exist (parties, scope, price, duration, termination, confidentiality, IP, liability, force majeure, governing law, personal data) and names the ones MISSING, with the sentence to add. Returns quoted risks with the fix, and the questions to ask before signing. Use it when the user pastes an agreement or asks whether a clause is safe — and always say it is not legal advice.",
+    cost: () => [{ feature: "chat" }],
+    needs: 60,
+    run: async (args, context) => {
+      const text = typeof args.text === "string" ? args.text.slice(0, 25_000) : "";
+      const url = str(args.url ?? args.link ?? args.document, 500);
+      if (text.trim().length < 400 && !url) return { ok: false, forModel: "Error: paste the contract text (or give a public link).", summary: "No contract" };
+      if (context.signal?.aborted) return { ok: false, forModel: "Stopped.", summary: "Stopped" };
+      const models: string[] = [];
+      const review = await contractReview({ text, url, side: str(args.side ?? args.who, 200), signal: context.signal, models });
+      if (!review.ok) return { ok: false, forModel: `Error: ${review.error}`, summary: "No review" };
+      return {
+        ok: true,
+        forModel: `${review.text}\n\n(That is the reading. Give the user the expensive risks first with their quotes and the sentence to add, then what is missing, then what to ask before signing. Close by saying it is not legal advice and when to see a lawyer.)`,
+        summary: `Contract · ${review.risks.length} risks · ${review.missing.length} missing clauses`,
+        artifact: { kind: "text", title: `Contract review · ${review.title}`.slice(0, 80), text: review.text },
+      };
+    },
+  },
+  {
     name: "convert_script",
     label: "Converting the script",
     signature: '{"text": "the text", "to": "arabic | latin | english | french | darija"}',
@@ -665,12 +723,14 @@ export const TOOLS: Tool[] = [
         { area: "rea", name: "inspect / hash / strings / entropy / hex / headers / archive / dex / js / iocs / pcap on one file", how: "you: reverse_engineering" },
         { area: "rea", name: "reverse engineering of a whole site or app — stack, bundles, endpoints, secrets, exposure", how: "you: reverse_site" },
         { area: "watch", name: "live watch of a place — aircraft overhead, satellites and the next ISS pass, nearby earthquakes, storms, weather (public feeds)", how: "you: earth_watch" },
-        { area: "team", name: "a team of specialists on one goal — analyst, builder, critic side by side", how: "you: delegate" },
+        { area: "team", name: "a team of specialists on one goal — analyst, builder, critic, and designer or legal when asked", how: "you: delegate" },
         { area: "grow", name: "SEO audit — score a page, the fixes, the searches around it (/seo)", how: "you: seo_audit" },
         { area: "learn", name: "class — a topic becomes a lesson with a teacher, classmates and a quiz (/class)", how: "you: build_class" },
         { area: "learn", name: "study vault — a link or a document becomes notes and a concept-tracked quiz (/study)", how: "you: study_vault" },
         { area: "learn", name: "skills — 23 method briefs (founder, design, build, learn) the agent runs on a job (/skills)", how: "you: use_skill" },
         { area: "learn", name: "proof — fresh checks on a page before anyone says done (/seo, /class)", how: "you: verify" },
+        { area: "grow", name: "design review — a page or a screenshot against HIG / Material 3 / WCAG, with measured contrast", how: "you: design_review" },
+        { area: "grow", name: "contract review — clauses, missing clauses, the risks with their fix, not legal advice", how: "you: contract_review" },
         { area: "create", name: "images and image-to-video (/studio)", how: "you: generate_image, generate_video" },
         { area: "create", name: "films — 157 styles drawn in code (/films)", how: "you: make_film" },
         { area: "create", name: "voice-overs (/voice)", how: "you: speak (TTS). Recording and transcription: the user, on /voice" },
