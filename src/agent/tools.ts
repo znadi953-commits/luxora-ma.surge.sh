@@ -21,6 +21,8 @@ import { contractReview } from "@/legal/contract";
 import { runTeam } from "@/agent/team";
 import { buildLesson, LANGS as CLASS_LANGS, LEVELS as CLASS_LEVELS } from "@/class/lesson";
 import { seoAudit } from "@/seo/audit";
+import { securityAudit } from "@/security/audit";
+import { auditText, buildReport } from "@/security/report";
 import { getSkill as getMethodSkill, SKILL_IDS } from "@/skills/library";
 import { buildVault } from "@/study/vault";
 import { earthWatch } from "@/live/earth";
@@ -527,6 +529,29 @@ export const TOOLS: Tool[] = [
         forModel: `${audit.text}\n\n(These are the measured checks with their fixes. Tell the user the score, the three fixes that matter most for THEIR page, and the pages worth writing — do not paste the whole table, and never promise rankings.)`,
         summary: `SEO ${audit.score}/100 (${audit.grade})`,
         artifact: { kind: "text", title: `SEO · ${audit.finalUrl.replace(/^https?:\/\//, "").slice(0, 60)}`, text: audit.text },
+      };
+    },
+  },
+  {
+    name: "security_audit",
+    label: "Auditing a site's security",
+    signature: '{"url": "the site address, e.g. mariasnack.ma"}',
+    description:
+      "Opens a real site now and reports only what it actually answered: the TLS it negotiated and how long the certificate lasts, the security headers (CSP, HSTS, framing, referrer, permissions), every cookie set during the response and whether it is Secure/HttpOnly/SameSite, whether CORS trusts any origin, whether /.env, /.git/config, /.DS_Store, server-status and backup files are served, plain-HTTP resources on an HTTPS page, forms that post over http, insecure target=_blank, and which third-party scripts run without an integrity hash. Each finding comes with the evidence that produced it and the fix; the report is re-validated before it is shown (a finding without evidence is dropped, the score is recomputed from the severities). Free and keyless. Refuses private hosts. Use it when the user asks whether their site is safe, what is wrong with its security, or wants it hardened — never guess a vulnerability from the outside, call this.",
+    cost: () => [],
+    needs: 30,
+    run: async (args, context) => {
+      const url = str(args.url ?? args.site ?? args.domain, 300);
+      if (!url) return { ok: false, forModel: "Error: give the address of the site to audit.", summary: "No address" };
+      if (context.signal?.aborted) return { ok: false, forModel: "Stopped.", summary: "Stopped" };
+      const audit = await securityAudit({ url });
+      if ("error" in audit) return { ok: false, forModel: `Error: ${audit.error}`, summary: "No site" };
+      const report = buildReport(audit, new Date().toISOString());
+      return {
+        ok: true,
+        forModel: `${auditText(report)}\n\n(These findings were observed by opening the site — do not invent others and do not call it a penetration test. Your answer MUST contain: the grade and score; the two or three worst findings, each with what was observed and the fix in plain words; the first fix to do; one line on what the audit did not cover. Never answer that “the audit is done” or point at the report instead of saying what is wrong — the user asked what the problems are. If nothing was found, say which checks came back clean, not that the site is safe.)`,
+        summary: `Security ${audit.grade} (${audit.score}/100) · ${audit.findings.length} findings`,
+        artifact: { kind: "text", title: `Security · ${new URL(audit.finalUrl).hostname}`.slice(0, 80), text: report.markdown.slice(0, 20_000) },
       };
     },
   },

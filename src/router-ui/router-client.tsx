@@ -88,7 +88,7 @@ function ProviderCard({ provider, onState, toast }: { provider: ProviderState; o
     usage?: string;
   } | null>(null);
   const [testing, setTesting] = useState(false);
-  const { models, error: modelsError, loading, reload } = useModels(provider.id, provider.connected && provider.id !== "custom");
+  const { models, error: modelsError, loading, reload } = useModels(provider.id, provider.connected && provider.id !== "custom" && provider.id !== "ollama");
 
   const runTest = async () => {
     setTesting(true);
@@ -146,7 +146,26 @@ function ProviderCard({ provider, onState, toast }: { provider: ProviderState; o
       <p className="rt-card-note">{provider.note}</p>
       {provider.keyProblem ? <p className="rt-error rt-card-warn">⚠ {provider.keyProblem}</p> : null}
 
-      {provider.id === "custom" ? (
+      {provider.id === "ollama" ? (
+        <>
+          <input className="rt-input" placeholder="http://127.0.0.1:11434 (or your tunnel)" value={baseUrl} onChange={(event) => setBaseUrl(event.target.value)} />
+          <div className="rt-field">
+            <input className="rt-input" placeholder="Model you pulled (leave empty for the default)" value={customModel} onChange={(event) => setCustomModel(event.target.value)} />
+            <button
+              type="button"
+              className="rt-btn rt-btn--primary"
+              disabled={saving}
+              onClick={() => void act({ action: "setOllama", baseUrl, model: customModel }, "Ollama endpoint saved")}
+            >
+              Save
+            </button>
+          </div>
+          <p className="rt-card-note">
+            No key: Ollama runs on your own machine. A deployed site cannot reach <code>127.0.0.1</code> — point this at a tunnel (Cloudflare Tunnel,
+            ngrok) or use it from the local console.
+          </p>
+        </>
+      ) : provider.id === "custom" ? (
         <>
           <input className="rt-input" placeholder="https://your-omniroute.example.com/v1" value={baseUrl} onChange={(event) => setBaseUrl(event.target.value)} />
           <input className="rt-input" placeholder="Model id (e.g. auto)" value={customModel} onChange={(event) => setCustomModel(event.target.value)} />

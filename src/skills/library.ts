@@ -221,6 +221,15 @@ export const SKILLS: Skill[] = [
       "Never claim completion from reading your own diff. Run the fresh check now and report: the action performed, the result (status, count, timing), the scope it covered, the scope it did not, the residual risk, and a confidence grade — A (target + regression proven), B (target proven, bounded risk), C (partial, no completion claim). Quote the number, not the adjective. If a check could not be run, say which and what would be needed. Anything destructive or irreversible needs explicit permission first, not broad agreement.",
   },
   {
+    id: "security-audit",
+    area: "build",
+    name: "Security audit",
+    when: "a site, an API or a feature is about to be trusted with someone's data",
+    output: "phases covered, findings with evidence and severity, what was not covered",
+    brief:
+      "Work in four phases and say which phase each line belongs to. RECON: what is exposed to the internet, what talks to what, where the trust boundary really is (not where the diagram says), who can call each entry point without a session. ATTACK CLASSES to walk through, skipping only out loud: broken access control and IDOR (does an id in the URL belong to the caller?), authentication and session (fixation, long-lived tokens, logout that does not revoke), injection at every sink (SQL, shell, template, header, path), SSRF on any server-side fetch of a user URL, file upload (type, size, name, where it is served from), secrets in code or in the client bundle, mass assignment, rate limits on the endpoints that cost money or send mail, and the dependency chain. VALIDATION: a finding needs the request and the response that prove it — reproducibility first, severity second; drop anything you could not show. REPORTING: severity, what an attacker does with it, the smallest fix, and the class of mistake so it is not repeated; end with what this audit did not cover. Never write 'the site is secure'.",
+  },
+  {
     id: "code-review",
     area: "build",
     name: "Code review",

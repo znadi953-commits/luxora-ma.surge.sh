@@ -18,6 +18,7 @@ export type ProviderId =
   | "sambanova"
   | "ovh"
   | "llm7"
+  | "ollama"
   | "custom";
 
 export type ProviderTier = "keyless" | "free" | "paid";
@@ -249,6 +250,19 @@ export const PROVIDERS: ProviderDef[] = [
     fallbackModels: ["gpt-oss:20b", "nemotron-3-nano:30b"],
   },
   {
+    id: "ollama",
+    name: "Ollama (your own machine)",
+    /* Where the server runs: OLLAMA_BASE_URL, or the dashboard field, or the default port. Ollama
+       serves the same OpenAI dialect on /v1, so nothing else here had to change. */
+    baseUrl: "",
+    envKeys: ["OLLAMA_BASE_URL", "OLLAMA_HOST"],
+    tier: "keyless",
+    note: "Ollama (MIT, github.com/ollama/ollama) runs the models on hardware you already own — no key, no bill, and the text never leaves your machine. Set OLLAMA_BASE_URL (for example http://127.0.0.1:11434/v1) and every model you have pulled appears here; `ollama pull gpt-oss:20b` is a good first one. A deployed site cannot reach your localhost, so this provider is for self-hosting and for the local console.",
+    preferred: ["gpt-oss:20b", "qwen3", "llama3.2", "deepseek-r1", "gemma3", "phi4", "mistral"],
+    keep: (id) => !NOT_CHAT.test(id) && !/embed|bge|minilm/i.test(id),
+    fallbackModels: ["gpt-oss:20b", "qwen3", "llama3.2"],
+  },
+  {
     id: "custom",
     name: "Custom endpoint",
     baseUrl: "",
@@ -279,6 +293,9 @@ export const AUTO_PRIORITY: ProviderId[] = [
   "ovh",
   "llm7",
   "pollinations",
+  /* self-hosted: free and private, but only reachable when it runs on the same machine or a
+     tunnel — last, because a deployed site usually cannot open it at all */
+  "ollama",
 ];
 
 /* ─────────────── pasted keys ─────────────── */

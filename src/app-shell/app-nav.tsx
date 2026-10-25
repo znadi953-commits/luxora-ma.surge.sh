@@ -34,6 +34,7 @@ export type NavPage =
   | "watch"
   | "library"
   | "seo"
+  | "security"
   | "class"
   | "study"
   | "skills"
@@ -82,6 +83,7 @@ export const GROUPS: { id: string; label: string; items: Item[] }[] = [
       { id: "leads", href: "/leads", label: "Leads", desc: "Find businesses, phones and e-mails", icon: "leads" },
       { id: "flow", href: "/flow", label: "Workflows", desc: "Chain AI steps and automate", icon: "flow" },
       { id: "seo", href: "/seo", label: "SEO audit", desc: "Score a page, find the fixes, see the searches", icon: "globe" },
+      { id: "security", href: "/security", label: "Security audit", desc: "Headers, cookies, exposed files — with the evidence", icon: "shield" },
     ],
   },
   {

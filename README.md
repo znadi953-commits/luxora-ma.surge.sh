@@ -412,6 +412,49 @@ labelled **foundation**, so a path never has a hole in it — and when *no* sour
 says so in plain words instead of pretending. Free — the
 agent calls it as `learn_path`, and it costs no tokens.
 
+### Security audit (`/security`)
+
+Paste an address you own and read what it actually answers, in one page: the TLS it negotiated and
+how long the certificate lasts, HSTS and CSP (and whether the CSP is real or just decorative),
+`nosniff`, framing, referrer, permissions, every cookie set by the response and whether it is
+`Secure` / `HttpOnly` / `SameSite`, whether CORS trusts any origin (tested with a throw-away origin
+of ours), whether `/.env`, `/.git/config`, `/.git/HEAD`, `/.DS_Store`, `/server-status`,
+`/phpinfo.php` or a `wp-config.php.bak` are served — each of those probed **without following
+redirects**, so a `307` to the home page is not mistaken for a leak — plain-HTTP resources on an
+HTTPS page, forms that post over `http`, `target="_blank"` without `rel=noopener`, a password field
+served over HTTP, and which third-party scripts run without an `integrity` hash.
+
+The rule the whole feature keeps: **a finding is a thing that was seen**. Every finding prints the
+evidence that produced it (the header line, the status, the body excerpt), the fix, and its rule id.
+Before anything is shown, `src/security/report.ts` re-validates each finding and **recomputes the
+score from the severities** — a finding without an observation is dropped and named, and the page
+says so. The machine-readable report is `zin.security/1` (findings, passes, probes, counts), and the
+same report is one **Copy report** / **Download .md** away.
+
+The model pass that follows is advice, labelled as such, and never counted in the score. The page
+and the tool both refuse private hosts (an SSRF guard: literal private IPs, and a DNS lookup that
+catches a public name resolving inward) unless the operator sets `ZIN_AUDIT_ALLOW_PRIVATE=1` on a
+self-hosted copy. Free and keyless: it is plain HTTP plus one optional call through the free router.
+The method behind it — recon, access control, injection, SSRF, secrets, validation, reporting —
+ships as the `security-audit` skill (29th), and the agent has `security_audit` as a tool, so
+"is my site safe?" now gets a real answer instead of a paragraph from memory.
+
+```bash
+POST /api/security { "url": "your-site.ma", "ai": true }   # → audit + markdown + json + advice
+python3 scripts/audit/audit_security.py --base <url>        # the test, the page and the agent tool
+```
+
+### Your own models — Ollama
+
+`Ollama` ([MIT](https://github.com/ollama/ollama)) is a provider in the router: no key, no bill, the
+text stays on hardware you own. Set the endpoint in **/router** (or `OLLAMA_BASE_URL` /
+`OLLAMA_HOST`) and every model you have pulled appears in the pickers and in **Auto**, last in the
+chain. It speaks the same OpenAI dialect on `/v1`, so it joins the same chat, the same 36 tools, the
+same `/code` console and the same four-model room as the hosted providers; the room reports which
+model really answered. A deployed function cannot reach a laptop's `127.0.0.1`, so the provider
+stays disconnected until a URL is set — a tunnel, or a local run of this repo. The card says that
+plainly, and `scripts/test/fake_ollama.py` is the stand-in used to test the adapter without weights.
+
 ### Zin Code (`/code`)
 
 The whole studio as a console: a job is typed once, the transcript fills itself step by step

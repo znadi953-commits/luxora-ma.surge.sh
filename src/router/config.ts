@@ -258,6 +258,20 @@ export function savedKeyProblem(config: RouterConfig, id: ProviderId): string | 
 
 export function baseUrlFor(config: RouterConfig, id: ProviderId): string {
   if (id === "custom") return (config.providers.custom?.baseUrl || process.env.CUSTOM_OPENAI_BASE_URL || "").replace(/\/+$/, "");
+  if (id === "ollama") {
+    /* Ollama is wherever the user runs it: the dashboard field, then OLLAMA_BASE_URL. Ollama also
+       accepts OLLAMA_HOST as host:port, so both spellings are understood. Nothing is assumed — with
+       no URL set the provider simply stays disconnected instead of pointing at a localhost that a
+       serverless function could never reach. */
+    const configured = config.providers.ollama?.baseUrl?.trim() ?? "";
+    const fromEnv = (process.env.OLLAMA_BASE_URL ?? "").trim();
+    const host = (process.env.OLLAMA_HOST ?? "").trim();
+    const guess = fromEnv || (host ? (/^https?:\/\//i.test(host) ? host : `http://${host}`) : "");
+    const base = (configured || guess).replace(/\/+$/, "");
+    if (!base) return "";
+    /* someone pasting the plain Ollama address gets the OpenAI path for free */
+    return /\/v1$/i.test(base) ? base : `${base}/v1`;
+  }
   return getProvider(id)?.baseUrl ?? "";
 }
 

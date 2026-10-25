@@ -1,5 +1,6 @@
 import { requireAdmin } from "@/auth/guard";
 import {
+  baseUrlFor,
   hashApiKey,
   isConnected,
   loadConfig,
@@ -40,7 +41,7 @@ function publicState(config: RouterConfig) {
         defaultModel: defaultModel(config, provider.id),
         disabled: Boolean(settings.disabled),
         connected: isConnected(config, provider.id),
-        baseUrl: provider.id === "custom" ? settings.baseUrl ?? process.env.CUSTOM_OPENAI_BASE_URL ?? "" : provider.baseUrl,
+        baseUrl: provider.id === "custom" ? settings.baseUrl ?? process.env.CUSTOM_OPENAI_BASE_URL ?? "" : provider.id === "ollama" ? baseUrlFor(config, provider.id) : provider.baseUrl,
       };
     }),
     auto: {
@@ -124,6 +125,18 @@ export async function POST(request: Request) {
             model: text(body.model, 200) || draft.providers.custom?.model,
           };
           clearCooldowns("custom");
+          break;
+        }
+        case "setOllama": {
+          /* the endpoint of the user's own Ollama — stored like any other setting, no key */
+          const baseUrl = text(body.baseUrl, 300).replace(/\/+$/, "");
+          if (baseUrl && !/^https?:\/\/[^\s/]+/i.test(baseUrl)) throw new Error("The Ollama address must start with http:// or https://");
+          draft.providers.ollama = {
+            ...draft.providers.ollama,
+            baseUrl: baseUrl || undefined,
+            model: text(body.model, 200) || draft.providers.ollama?.model,
+          };
+          clearCooldowns("ollama");
           break;
         }
         case "setAuto": {
