@@ -135,7 +135,9 @@ function ProviderCard({ provider, onState, toast }: { provider: ProviderState; o
     <article className="rt-card" data-connected={provider.connected}>
       <div className="rt-card-head">
         <h3>{provider.name}</h3>
-        <span className={`rt-badge rt-badge--${provider.tier}`}>{provider.id === "custom" ? "Your server" : TIER_LABEL[provider.tier]}</span>
+        <span className={`rt-badge rt-badge--${provider.tier}`}>
+          {provider.id === "custom" ? "Your server" : provider.tier === "keyless" && provider.source === "dashboard" ? "Token set" : TIER_LABEL[provider.tier]}
+        </span>
       </div>
       <div className="rt-status">
         <span className={`rt-dot ${provider.connected ? "rt-dot--on" : ""}`} />
@@ -162,7 +164,7 @@ function ProviderCard({ provider, onState, toast }: { provider: ProviderState; o
             </button>
           </div>
         </>
-      ) : provider.tier !== "keyless" ? (
+      ) : (
         <div className="rt-field">
           <input
             className="rt-input"
@@ -170,7 +172,10 @@ function ProviderCard({ provider, onState, toast }: { provider: ProviderState; o
             placeholder={
               provider.source === "dashboard"
                 ? "Paste a new key to replace"
-                : `Paste your ${provider.name} key${provider.keyHint ? ` (${provider.keyHint}…)` : ""}`
+                : provider.tier === "keyless"
+                  ? /* works with no key at all — a free token only lifts its limits */
+                    `Optional token — no key needed${provider.keyUrl ? ` (${provider.keyUrl.replace(/^https?:\/\//, "")})` : ""}`
+                  : `Paste your ${provider.name} key${provider.keyHint ? ` (${provider.keyHint}…)` : ""}`
             }
             value={key}
             onChange={(event) => setKey(event.target.value)}
@@ -190,7 +195,7 @@ function ProviderCard({ provider, onState, toast }: { provider: ProviderState; o
             Save
           </button>
         </div>
-      ) : null}
+      )}
 
       {provider.connected && provider.id !== "custom" ? (
         <div className="rt-field">

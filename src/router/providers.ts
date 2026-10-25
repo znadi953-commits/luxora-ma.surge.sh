@@ -216,6 +216,8 @@ export const PROVIDERS: ProviderDef[] = [
     envKeys: ["OVH_AI_ENDPOINTS_ACCESS_TOKEN", "OVH_AI_TOKEN"],
     tier: "keyless",
     keyUrl: "https://endpoints.ai.cloud.ovh.net",
+    authHint:
+      "OVHcloud refused the token. Create a new one at endpoints.ai.cloud.ovh.net (Public Cloud → AI Endpoints → API tokens), or remove it — the models answer with no token at all, just with a smaller allowance.",
     cantSee: true,
     note: "Answers with no key at all (found through awesome-freellm-apis): Llama 3.3 70B and Mistral Small, both tested here, and Qwen3.5 which writes its answer in the reasoning field (the router now reads that too). The anonymous allowance is small — about 2 requests a minute — so it sits late in the Auto chain, just before Pollinations; a free OVH token lifts the limit.",
     preferred: ["Meta-Llama-3_3-70B-Instruct", "Mistral-Small-3.2-24B-Instruct-2506", "Qwen3.5-397B-A17B"],
@@ -233,6 +235,8 @@ export const PROVIDERS: ProviderDef[] = [
     envKeys: ["LLM7_TOKEN", "LLM7_API_KEY"],
     tier: "keyless",
     keyUrl: "https://token.llm7.io",
+    authHint:
+      "LLM7.io refused the token. Get a free one at token.llm7.io, or remove it — the models answer with a placeholder alone, just with a smaller daily allowance.",
     placeholderKey: "unused",
     cantSee: true,
     note: "No key needed (found through awesome-freellm-apis; any placeholder is enough). GPT-OSS 20B and Nemotron 3 Nano 30B are the two tested to answer here — the rest of its 67 names are mirrors of other providers' paid models. Each model has a small daily allowance, and a free token from token.llm7.io raises it.",
