@@ -35,6 +35,9 @@ export type NavPage =
   | "library"
   | "seo"
   | "security"
+  | "context"
+  | "sandbox"
+  | "mytools"
   | "class"
   | "study"
   | "skills"
@@ -46,7 +49,7 @@ export type NavPage =
   | "account"
   | "admin";
 
-type Item = { id: NavPage; href: string; label: string; desc: string; icon: IconName };
+type Item = { id: NavPage; href: string; label: string; desc: string; icon: IconName; quiet?: boolean };
 
 export const PRIMARY: Item[] = [
   { id: "code", href: "/code", label: "Code", desc: "The console: one box, every step written out", icon: "agent" },
@@ -54,7 +57,7 @@ export const PRIMARY: Item[] = [
   { id: "agent", href: "/agent", label: "Agent", desc: "Give a task, it does the work", icon: "agent" },
   { id: "chat", href: "/chat", label: "Chat", desc: "Ask, write, build sites from a prompt", icon: "chat" },
   { id: "tools", href: "/tools", label: "Tools", desc: "Linux toolbox: sherlock, nmap, yt-dlp, scrapy…", icon: "terminal" },
-  { id: "understand", href: "/understand", label: "Understand", desc: "A GitHub repo drawn as a map you can walk", icon: "clip" },
+  { id: "understand", href: "/understand", label: "Understand", desc: "A GitHub repo drawn as a map you can walk", icon: "clip", quiet: true },
   { id: "geo", href: "/geo", label: "Geo", desc: "Find where a photo was taken, with the evidence", icon: "globe" },
   { id: "rea", href: "/rea", label: "RE lab", desc: "Reverse engineering: APK, ELF, PCAP, bundles", icon: "chip" },
   { id: "watch", href: "/watch", label: "Live watch", desc: "Aircraft, satellites, quakes over a place", icon: "globe" },
@@ -84,6 +87,9 @@ export const GROUPS: { id: string; label: string; items: Item[] }[] = [
       { id: "flow", href: "/flow", label: "Workflows", desc: "Chain AI steps and automate", icon: "flow" },
       { id: "seo", href: "/seo", label: "SEO audit", desc: "Score a page, find the fixes, see the searches", icon: "globe" },
       { id: "security", href: "/security", label: "Security audit", desc: "Headers, cookies, exposed files — with the evidence", icon: "shield" },
+      { id: "context", href: "/context", label: "Long context", desc: "A whole book or repo, askable, with citations", icon: "chat" },
+      { id: "sandbox", href: "/sandbox", label: "Sandbox", desc: "Run JS and Python, see the output, keep the good part", icon: "flow" },
+      { id: "mytools", href: "/mytools", label: "My tools", desc: "Tools the agent wrote and tested for you", icon: "bolt" },
     ],
   },
   {
@@ -327,7 +333,14 @@ export function AppNav({ current, children }: { current: NavPage; children?: Rea
           {PRIMARY.map((item) => {
             const Icon = Icons[item.icon];
             return (
-              <Link key={item.id} href={item.href} className="zn-nav-link" aria-current={current === item.id ? "page" : undefined}>
+              <Link
+                key={item.id}
+                href={item.href}
+                className="zn-nav-link"
+                data-quiet={item.quiet ? "true" : undefined}
+                title={item.label}
+                aria-current={current === item.id ? "page" : undefined}
+              >
                 <Icon />
                 {item.label}
               </Link>

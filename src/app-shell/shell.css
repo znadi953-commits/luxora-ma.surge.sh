@@ -302,6 +302,43 @@
   width: 19px;
   height: 19px;
 }
+/* Between 960 and ~1440px the top bar has more items than room: the links used to spill out of
+   their row and land on top of the token pill and the avatar (a screenshot at 1360px caught
+   "Learn" printed over the balance). Tighten the measure, and never let the row overflow. */
+.zn-nav-links {
+  overflow: hidden;
+  flex: 0 1 auto;
+}
+@media (max-width: 1440px) and (min-width: 961px) {
+  .zn-nav {
+    padding: 0 12px;
+    gap: 4px;
+  }
+  .zn-nav .zn-logo {
+    margin-right: 8px;
+  }
+  .zn-nav-link,
+  .zn-nav-group > button {
+    padding: 0 8px;
+    gap: 5px;
+    font-size: 13px;
+  }
+  .zn-nav-link svg,
+  .zn-nav-group > button svg {
+    width: 15px;
+    height: 15px;
+  }
+}
+@media (max-width: 1180px) and (min-width: 961px) {
+  /* last resort before the drawer takes over: the two least-used links become their icon */
+  .zn-nav-link[data-quiet="true"] {
+    width: 36px;
+    padding: 0;
+    justify-content: center;
+    font-size: 0;
+  }
+}
+
 @media (max-width: 960px) {
   .zn-nav-links,
   .zn-nav .zn-account {

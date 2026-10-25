@@ -1,8 +1,10 @@
 import { recordRun, type RunStep } from "@/agent/runs";
-import { getTool, TOOLS, type Artifact } from "@/agent/tools";
+import { getTool, TOOLS, type Artifact, type Tool } from "@/agent/tools";
 import { briefing } from "@/mind/store";
 import { roomText, runRoom } from "@/mind/room";
 import { requireUser } from "@/auth/guard";
+import { listDynamic, dynamicPrompt, runDynamic, type DynamicTool } from "@/agent/dynamic";
+import { reasonDeep } from "@/agent/reason";
 import { chargeRequest } from "@/billing/charge";
 import { currentDeviceId, recordAsset } from "@/gallery";
 import { routeChatComplete, type ChatMessage } from "@/router/engine";
@@ -20,7 +22,7 @@ export const maxDuration = 300;
 const MAX_STEPS = 8;
 const BUDGET_SECONDS = 270;
 
-function systemPrompt(): string {
+function systemPrompt(ownTools = ""): string {
   const today = new Intl.DateTimeFormat("en-GB", { dateStyle: "full", timeZone: "Africa/Casablanca" }).format(new Date());
   const tools = TOOLS.map((tool) => `- ${tool.name} ${tool.signature}\n  ${tool.description}`).join("\n");
   return `You are Zin Agent, an autonomous AI agent inside the Zin AI studio. You get things done for the user: research, content, images, videos, websites, lead lists, voice-overs.
@@ -70,9 +72,12 @@ HOW YOU WORK
 - Pictures attached by the user are visible to you. If they send a screenshot of a site or app and want one like it, use build_website with a detailed brief describing that design (layout, colours, sections, texts); the builder also sees the picture.
 - Be efficient: at most ${MAX_STEPS} steps; don't repeat a tool call with the same arguments; videos are slow and expensive — only when asked.
 - Everything is free: never tell the user a tool costs money or needs a key.
+- A long document or a repository (a book, a report, a big pasted text, a page): read_deep first, then ask_context for each question. Never answer about a long source from memory, and never claim to have read what you did not open.
+- Code you are about to hand over: run_code it once (the edge cases too) and show the real output. A tool the job needs twice: make_tool writes it, tests it, and keeps it for this account.
+- A hard decision (architecture, money, a proof, a security call): reason_deep, then answer.
 
 TOOLS
-${tools}
+${tools}${ownTools}
 
 Today is ${today} (Morocco time).`;
 }
@@ -105,21 +110,21 @@ function salvageJson(source: string): string {
 }
 
 /** The tool the model named in the sentence before its block, when the block itself forgot it. */
-function toolNamedBefore(text: string): string {
+function toolNamedBefore(text: string, own: string[] = []): string {
   let best = "";
   let bestAt = -1;
-  for (const tool of TOOLS) {
-    const at = text.lastIndexOf(tool.name);
+  for (const name of [...TOOLS.map((tool) => tool.name), ...own]) {
+    const at = text.lastIndexOf(name);
     if (at > bestAt) {
       bestAt = at;
-      best = tool.name;
+      best = name;
     }
   }
   return best;
 }
 
 /** A tool block in the model's reply (```tool / ```json, or a bare JSON object). */
-function parseToolCall(text: string): ToolCall | null {
+function parseToolCall(text: string, own: string[] = []): ToolCall | null {
   const fenced = /```(?:tool|json)?\s*\n?([\s\S]*?)```/i.exec(text);
   const open = /```(?:tool|json)?\s*\n?([\s\S]*)$/i.exec(text);
   const candidates: { json: string; index: number }[] = [];
@@ -137,13 +142,16 @@ function parseToolCall(text: string): ToolCall | null {
       continue;
     }
     let name = typeof parsed.name === "string" ? parsed.name : typeof parsed.tool === "string" ? parsed.tool : "";
-    if (!getTool(name)) {
+    /* a tool this account wrote itself is as real as a built-in one: it was tested before it was
+       saved, and the sandbox runs it exactly the same way */
+    const known = (value: string) => Boolean(getTool(value)) || own.includes(value);
+    if (!known(name)) {
       /* the model wrote the name in prose ("Plan: build_website ```tool {...}") and left it out */
       const before = text.slice(0, candidate.index);
-      const mentioned = toolNamedBefore(before);
-      if (mentioned) name = mentioned;
+      const mentioned = toolNamedBefore(before, own);
+      if (mentioned && known(mentioned)) name = mentioned;
     }
-    if (!getTool(name)) continue;
+    if (!known(name)) continue;
     /* {"name", "args"} as asked — or "arguments" / "parameters" / "input" (also as a JSON
        string), or the fields right next to "name", as small models sometimes write it */
     let args: unknown = parsed.args ?? parsed.arguments ?? parsed.parameters ?? parsed.input;
@@ -223,7 +231,31 @@ export async function POST(request: Request) {
       };
       /* what this account taught the agent, recalled for THIS question */
       const memory = accountId ? await briefing(accountId, lastUser.content, 5).catch(() => "") : "";
-      const messages: ChatMessage[] = [{ role: "system", content: systemPrompt() }, ...conversation];
+      /* the tools this account built for itself in earlier jobs */
+      const ownTools: DynamicTool[] = accountId ? await listDynamic(accountId).catch(() => []) : [];
+      const messages: ChatMessage[] = [{ role: "system", content: systemPrompt(dynamicPrompt(ownTools)) }, ...conversation];
+
+      /* mode "deep": the question is reasoned through in phases before any tool runs, and the
+         phases are streamed so the user can see the thinking that produced the answer */
+      if (body.mode === "deep" && !request.signal.aborted) {
+        try {
+          const deep = await reasonDeep({
+            question: lastUser.content,
+            context: memory,
+            signal: request.signal,
+            onPhase: (phase) => send({ type: "phase", phase: phase.phase, text: phase.text.slice(0, 600), model: phase.model, ms: phase.ms }),
+          });
+          if (deep.answer) {
+            messages.push({
+              role: "user",
+              content: `(Your own careful analysis of this question, worked through in ${deep.phases.length} phases${deep.check ? " with the arithmetic checked in a sandbox" : ""} — use it, correct it if a tool proves it wrong, and answer from it. Do not mention the phases.)\n${deep.answer}`,
+            });
+          }
+          send({ type: "deep", phases: deep.phases.length, names: deep.phases.map((phase) => phase.phase), models: deep.models, ms: deep.ms, checked: Boolean(deep.check) });
+        } catch (error) {
+          send({ type: "deep", phases: 0, models: [], ms: 0, error: error instanceof Error ? error.message.slice(0, 160) : "deep reasoning failed" });
+        }
+      }
 
       /* the room: several free models think in parallel behind this one face, a fixer
          reconciles them, and the visible agent (with its tools) writes the answer */
@@ -274,12 +306,14 @@ export async function POST(request: Request) {
             : messages;
           const reply = await routeChatComplete("auto", turn, { temperature: 0.4, signal: request.signal });
           send({ type: "model", provider: reply.provider, model: reply.model });
-          const call = last ? null : parseToolCall(reply.content);
+          const call = last ? null : parseToolCall(reply.content, ownTools.map((tool) => tool.name));
           if (!call) {
             /* A block was attempted but unreadable, or the model only announced a plan and
                stopped: send it back to work instead of showing raw JSON or a stub as the answer. */
             const stub = reply.content.trim();
-            const announcedPlan = /^plan\s*[:\-]/i.test(stub) || (stub.length < 220 && TOOLS.some((tool) => stub.includes(tool.name)));
+            const announcedPlan =
+              /^plan\s*[:\-]/i.test(stub) ||
+              (stub.length < 260 && [...TOOLS.map((tool) => tool.name), ...ownTools.map((tool) => tool.name)].some((name) => stub.includes(name)));
             /* a two-word "answer" is the model stopping mid-thought, not an answer: ask once more */
             if (!last && nudges < 2 && stub.length > 0 && stub.length < 30 && lastUser.content.trim().length > 8) {
               nudges += 1;
@@ -306,7 +340,29 @@ export async function POST(request: Request) {
             break;
           }
 
-          const tool = getTool(call.name)!;
+          const builtin = getTool(call.name);
+          const custom = builtin ? undefined : ownTools.find((entry) => entry.name === call.name);
+          if (!builtin && !custom && accountId) {
+            /* a tool created earlier in this same run is not in `ownTools` yet: look again */
+            const fresh = await listDynamic(accountId).catch(() => []);
+            const found = fresh.find((entry) => entry.name === call.name);
+            if (found) ownTools.unshift(found);
+          }
+          const late = builtin ? undefined : ownTools.find((entry) => entry.name === call.name);
+          if (!builtin && !late) {
+            messages.push({ role: "assistant", content: reply.content.slice(0, 400) });
+            messages.push({ role: "user", content: `There is no tool called “${call.name}”. Use one from the list, or call list_tools to see the account's own tools.` });
+            continue;
+          }
+          const tool: Tool = builtin ?? {
+            name: late!.name,
+            label: `Own tool · ${late!.name}`,
+            signature: JSON.stringify(late!.params),
+            description: late!.description,
+            cost: () => [],
+            needs: 10,
+            run: async (args) => runDynamic(late!, args, accountId ?? ""),
+          };
           const id = `s${step}`;
           const signature = `${call.name}:${JSON.stringify(call.args)}`;
           send({ type: "step", id, tool: tool.name, label: tool.label, detail: describeArgs(call.args), note: call.before.slice(0, 400) });

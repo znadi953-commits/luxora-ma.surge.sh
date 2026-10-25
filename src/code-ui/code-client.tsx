@@ -51,6 +51,9 @@ type AgentTurn = {
   kind: "agent";
   id: string;
   room?: { members: Member[]; models: string[]; ms?: number; round: number };
+  /** the phases of a deep run: frame → drafts → critique → repair → check */
+  phases?: { phase: string; text: string; model: string; ms: number }[];
+  deepMs?: number;
   steps: Step[];
   answer: string;
   status: string;
@@ -137,6 +140,7 @@ export function CodeClient({ name }: { name: string }) {
   const [tokens, setTokens] = useState<number | null>(null);
   const [planFirst, setPlanFirst] = useState(false);
   const [team, setTeam] = useState(false);
+  const [deep, setDeep] = useState(false);
   const [mindOpen, setMindOpen] = useState(false);
   const [mindCount, setMindCount] = useState<number | null>(null);
   const [mindNotes, setMindNotes] = useState<{ id: string; title: string; source: string; at: string; preview: string }[]>([]);
@@ -195,12 +199,17 @@ export function CodeClient({ name }: { name: string }) {
 
   useEffect(() => {
     setTeam(window.localStorage.getItem("zn.code.team") === "1");
+    setDeep(window.localStorage.getItem("zn.code.deep") === "1");
     setPlanFirst(window.localStorage.getItem("zn.code.planfirst") === "1");
   }, []);
 
   useEffect(() => {
     window.localStorage.setItem("zn.code.team", team ? "1" : "0");
   }, [team]);
+
+  useEffect(() => {
+    window.localStorage.setItem("zn.code.deep", deep ? "1" : "0");
+  }, [deep]);
   useEffect(() => {
     window.localStorage.setItem("zn.code.planfirst", planFirst ? "1" : "0");
   }, [planFirst]);
@@ -361,7 +370,7 @@ export function CodeClient({ name }: { name: string }) {
         const response = await fetch("/api/agent", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ messages, mode: team ? "team" : "agent" }),
+          body: JSON.stringify({ messages, mode: deep ? "deep" : team ? "team" : "agent" }),
           signal: abort.signal,
         });
         if (!response.ok || !response.body) {
@@ -465,6 +474,15 @@ export function CodeClient({ name }: { name: string }) {
                   },
                 }));
                 break;
+              case "phase": {
+                const phase = { phase: String(event.phase ?? ""), text: String(event.text ?? ""), model: String(event.model ?? ""), ms: Number(event.ms) || 0 };
+                patchTurn(agentTurn.id, (turn) => ({ ...turn, status: "", phases: [...(turn.phases ?? []), phase] }));
+                scrollDown();
+                break;
+              }
+              case "deep":
+                patchTurn(agentTurn.id, (turn) => ({ ...turn, deepMs: Number(event.ms) || 0 }));
+                break;
               case "tokens":
                 setTokens(Number(event.balance));
                 break;
@@ -492,7 +510,7 @@ export function CodeClient({ name }: { name: string }) {
         scrollDown();
       }
     },
-    [activeId, images, patch, patchTurn, pasted, planFirst, scrollDown, session, team],
+    [activeId, deep, images, patch, patchTurn, pasted, planFirst, scrollDown, session, team],
   );
 
   const stop = () => controller.current?.abort();
@@ -530,17 +548,26 @@ export function CodeClient({ name }: { name: string }) {
       },
       {
         kind: "act" as const,
+        label: deep ? "Deep think: on" : "Deep think: off",
+        hint: "frame → two drafts → critique → repair, before the tools",
+        run: () => setDeep((value) => !value),
+      },
+      {
+        kind: "act" as const,
         label: team ? "Team: on" : "Team: off",
         hint: "three free models + a fixer behind one face",
         run: () => setTeam((value) => !value),
       },
+      { kind: "act" as const, label: "Long context", hint: "a whole book or repo, askable — /context", run: () => (window.location.href = "/context") },
+      { kind: "act" as const, label: "Sandbox", hint: "run JS and Python, see the output — /sandbox", run: () => (window.location.href = "/sandbox") },
+      { kind: "act" as const, label: "My tools", hint: "tools the agent wrote for this account — /mytools", run: () => (window.location.href = "/mytools") },
       { kind: "act" as const, label: "Memory", hint: "what this account taught the agent", run: () => { setMindOpen(true); loadMind(); } },
       { kind: "act" as const, label: "Clear this session", hint: "wipe the transcript", run: () => patch(activeId, (item) => ({ ...item, turns: [], title: "New session" })) },
       { kind: "act" as const, label: "Checkpoints", hint: "every run is kept at /runs", run: () => (window.location.href = "/runs") },
     ];
     const filtered = needle ? items.filter((item) => `${item.label} ${item.hint}`.toLowerCase().includes(needle)) : items;
     return filtered.slice(0, 9);
-  }, [activeId, patch, planFirst, query]);
+  }, [activeId, deep, patch, planFirst, query, team]);
 
   const [picked, setPicked] = useState(0);
   useEffect(() => setPicked(0), [query, palette]);
@@ -684,6 +711,45 @@ export function CodeClient({ name }: { name: string }) {
               </div>
             ) : (
               <div key={turn.id} className="zc-run" data-live={!turn.done}>
+                {turn.phases?.length ? (
+                  <div className="zc-phases">
+                    <div className="zc-room-head">
+                      <span className="zc-room-title">
+                        deep · {turn.phases.length} phases{turn.deepMs ? ` · ${(turn.deepMs / 1000).toFixed(1)}s` : ""}
+                      </span>
+                      <span className="zc-room-sub">thought through before the tools ran — click a phase to read it</span>
+                    </div>
+                    <div className="zc-chips">
+                      {turn.phases.map((phase, index) => {
+                        const key = `${turn.id}:${index}`;
+                        const open = openMember === key;
+                        return (
+                          <button
+                            key={key}
+                            type="button"
+                            className="zc-chip"
+                            data-state={phase.phase === "check" && /WRONG/i.test(phase.text) ? "fail" : "ok"}
+                            data-open={open}
+                            title={phase.text.slice(0, 300)}
+                            onClick={() => setOpenMember(open ? "" : key)}
+                          >
+                            <span>{phase.phase === "check" && /WRONG/i.test(phase.text) ? "✕" : "✓"}</span>
+                            <span>{phase.phase === "check" ? "check · sandbox" : phase.phase}</span>
+                            <em>{phase.model}</em>
+                            <i>{phase.ms ? `${(phase.ms / 1000).toFixed(1)}s` : ""}</i>
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {turn.phases.map((phase, index) =>
+                      openMember === `${turn.id}:${index}` ? (
+                        <pre key={`note-${index}`} className="zc-note">
+                          {phase.text || "nothing came back"}
+                        </pre>
+                      ) : null,
+                    )}
+                  </div>
+                ) : null}
                 {turn.room && turn.room.members.length ? (
                   <div className="zc-room">
                     <div className="zc-room-head">
@@ -825,6 +891,9 @@ export function CodeClient({ name }: { name: string }) {
               <div className="zc-toggles">
                 <button type="button" data-on={planFirst} onClick={() => setPlanFirst((value) => !value)} title="The agent writes a plan with task_plan before it works">
                   plan first
+                </button>
+                <button type="button" data-on={deep} onClick={() => setDeep((value) => !value)} title="Reason in phases before answering: frame, two independent drafts, a critique of both, a repair, and the arithmetic checked in a real sandbox">
+                  deep
                 </button>
                 <button type="button" data-on={team} onClick={() => setTeam((value) => !value)} title="Three free models think in parallel behind one face, a fixer reconciles them, then the agent answers with the tools">
                   team

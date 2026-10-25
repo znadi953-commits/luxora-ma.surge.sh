@@ -1,0 +1,283 @@
+/* /context — the long reader: ingest on top, the question next, the answer with its citations,
+   then what is stored. Reuses the report frame (zs-page, zsg-head) and adds a zcx- prefix. */
+
+/* the page frame — every page that uses `.zs-page` needs this rule in its own stylesheet,
+   because each page only loads its own CSS. Without it the page is full-bleed and the right-hand
+   column is cut off on a 1360px screen (a screenshot caught exactly that). */
+.zs-page {
+  max-width: 1020px;
+  margin: 0 auto;
+  padding: 26px 18px 90px;
+}
+
+.zcx-ingest,
+.zcx-ask,
+.zcx-answer,
+.zcx-docs {
+  margin-top: 18px;
+  padding: 14px 16px;
+  border: 1px solid var(--zn-line);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--zn-panel) 72%, transparent);
+}
+
+.zcx-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.zcx-row input {
+  flex: 1 1 280px;
+  min-width: 0;
+  padding: 11px 13px;
+  border-radius: 11px;
+  border: 1px solid var(--zn-line);
+  background: var(--zn-bg, #0a0a0b);
+  color: var(--zn-text);
+  font: inherit;
+  font-size: 14px;
+}
+
+.zcx-title {
+  width: 100%;
+  margin: 8px 0;
+  padding: 10px 13px;
+  border-radius: 11px;
+  border: 1px solid var(--zn-line);
+  background: var(--zn-bg, #0a0a0b);
+  color: var(--zn-text);
+  font: inherit;
+  font-size: 13px;
+}
+
+.zcx-ingest textarea {
+  width: 100%;
+  padding: 11px 13px;
+  border-radius: 11px;
+  border: 1px solid var(--zn-line);
+  background: var(--zn-bg, #0a0a0b);
+  color: var(--zn-text);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.55;
+  resize: vertical;
+}
+
+.zcx-row button,
+.zcx-stats button,
+.zcx-docs button,
+.zcx-examples button {
+  padding: 10px 15px;
+  border-radius: 11px;
+  border: 1px solid var(--zn-line);
+  background: var(--zn-panel);
+  color: var(--zn-text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.zcx-row button:last-child,
+.zcx-ask .zcx-row button {
+  background: var(--zn-accent);
+  border-color: transparent;
+  color: #08090a;
+  font-weight: 600;
+}
+
+.zcx-row button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.zcx-end {
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8px;
+}
+
+.zcx-hint,
+.zcx-note {
+  font-family: var(--zc-mono, ui-monospace, monospace);
+  font-size: 11px;
+  color: var(--zn-faint);
+}
+
+.zcx-note {
+  margin: 10px 0 0;
+  color: var(--zn-accent);
+}
+
+.zcx-examples {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+.zcx-examples button {
+  padding: 5px 10px;
+  font-size: 11.5px;
+  color: var(--zn-faint);
+}
+
+.zcx-ask label {
+  display: block;
+  margin-bottom: 7px;
+  font-size: 12.5px;
+  color: var(--zn-faint);
+}
+
+.zcx-budget {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  font-family: var(--zc-mono, ui-monospace, monospace);
+  font-size: 11px;
+}
+
+.zcx-budget b {
+  color: var(--zn-accent);
+  font-weight: 600;
+}
+
+.zcx-budget input {
+  flex: 1 1 160px;
+  accent-color: var(--zn-accent);
+}
+
+.zcx-answer {
+  border-color: color-mix(in srgb, var(--zn-accent) 30%, var(--zn-line));
+}
+
+.zcx-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin-bottom: 10px;
+  font-family: var(--zc-mono, ui-monospace, monospace);
+  font-size: 10.5px;
+  color: var(--zn-faint);
+}
+
+.zcx-stats span {
+  padding: 3px 8px;
+  border: 1px solid var(--zn-line);
+  border-radius: 999px;
+}
+
+.zcx-stats button {
+  margin-left: auto;
+  padding: 4px 10px;
+  font-size: 11px;
+}
+
+.zcx-text {
+  font-size: 14px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+}
+
+.zcx-cites {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--zn-line);
+  font-size: 12px;
+}
+
+.zcx-cites ul {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 3px;
+}
+
+.zcx-cites code {
+  font-family: var(--zc-mono, ui-monospace, monospace);
+  font-size: 10.5px;
+  color: var(--zn-accent);
+}
+
+.zcx-cites em {
+  font-style: normal;
+  color: var(--zn-faint);
+  font-family: var(--zc-mono, ui-monospace, monospace);
+  font-size: 10px;
+}
+
+.zcx-docs h2 {
+  margin: 0 0 10px;
+  font-size: 15px;
+}
+
+.zcx-docs h2 small {
+  margin-left: 8px;
+  font-family: var(--zc-mono, ui-monospace, monospace);
+  font-size: 10.5px;
+  font-weight: 400;
+  color: var(--zn-faint);
+}
+
+.zcx-docs ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+}
+
+.zcx-docs li {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--zn-line) 18%, transparent);
+}
+
+.zcx-docs li div {
+  min-width: 0;
+}
+
+.zcx-docs li b {
+  display: block;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.zcx-docs li span {
+  font-family: var(--zc-mono, ui-monospace, monospace);
+  font-size: 10.5px;
+  color: var(--zn-faint);
+}
+
+.zcx-docs button {
+  padding: 5px 10px;
+  font-size: 11.5px;
+  color: var(--zn-faint);
+}
+
+.zcx-empty {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--zn-faint);
+}
+
+@media (max-width: 560px) {
+  .zcx-ingest,
+  .zcx-ask,
+  .zcx-answer,
+  .zcx-docs {
+    padding: 12px;
+  }
+
+  .zcx-row button {
+    flex: 1 1 100%;
+  }
+}

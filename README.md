@@ -485,6 +485,77 @@ POST /api/mind { action: "learn" | "recall" | "forget" | "list", text, title?, t
 POST /api/agent { messages, mode: "team" }   # SSE, plus member / round / room events
 ```
 
+### Long context (`/context`)
+
+A whole book, a contract, a codebase — 189,000 characters / 52,000 tokens of it — read and answered
+from the paragraph that matters, on a free model with a small window. `src/context/pack.ts` splits
+the source into sections at their own headings (and, when there are none, at paragraph boundaries),
+keeps each section whole, and stores it per account in `ctx_docs` / `ctx_chunks`. A question then
+picks the sections by meaning — the question rewritten as it would appear in the source, scored
+against every section, neighbours pulled in so a clause split across two headings is not lost — and
+sends **only** those, with the section name and number attached to each, so the answer can cite
+`§47` instead of guessing. The panel reports what it really did: sections read, tokens sent, and
+**coverage** (the share of the source that was opened) — 3% coverage with a right citation is the
+point of the feature, not a failure of it.
+
+Free and keyless: the ingestion and the search are local (no embedding bill, no provider key), and
+the one model call goes through the free router. Limits: 900k characters a document, 24 documents,
+40 asks per 10 minutes.
+
+```bash
+POST /api/context { action: "ingest" | "ask" | "list" | "drop", url? | text?, title?, q?, budget? }
+# ingest → { doc, replaced, coverage }   ·   ask → { answer, model, cites: [{ heading, seq, tokens }], tokens, coverage }
+```
+
+### Live sandbox (`/sandbox`)
+
+Write code, run it, read what it printed — for real, not a description of it. **JavaScript** runs in
+the server's `node:vm` with no network, no `require`, no disk, a 4-second wall clock and a capture of
+`console.log` plus the returned value; the pre-checks reject `fetch`, `require` and `while (true)`
+before anything starts, and an endless `for (;;)` is stopped by the timeout instead of the process.
+**Python** is deliberately *not* run on the server: there is no Python on a serverless function, so
+it runs in the browser on **Pyodide** (loaded from jsDelivr on first use, ~10 MB), and the page says
+so plainly when the CDN cannot be reached. **HTML** renders into a sandboxed `srcDoc` iframe with no
+same-origin access.
+
+The honest limit, written on the page and here: `node:vm` is a timeout / no-network / no-disk
+boundary, **not** a security boundary against code that is already inside the Node process.
+
+```bash
+POST /api/sandbox { code, args?, timeoutMs? }   # → { ok, output[], value, error, ms, timedOut, text }
+```
+
+### Deep thinking (`mode: "deep"`)
+
+For maths, architecture and money decisions, the console has a **deep** toggle: the same run goes
+through named phases — `frame` (what is really being asked, and what would make an answer wrong),
+`draft` ×2 on different free models, `critique` (what the drafts got wrong, what they skipped),
+`check` (the arithmetic or the claim re-run in the sandbox where that is possible), `repair` (one
+answer, with the fixed numbers) — and the phases are streamed as they happen. The console shows them
+as chips above the answer; clicking one reads exactly what that phase produced and which model
+produced it, and the private analysis is kept as a separate message, not mixed into the answer.
+Measured on dev: 6 phases, 35s, `checked: true`.
+
+```bash
+POST /api/agent { messages, mode: "deep" }   # SSE, plus { type: "phase" } and { type: "deep", phases, models, ms, checked }
+```
+
+### Tools it writes for itself (`/mytools`)
+
+When a job needs the same step twice, the agent writes a tool: `make_tool` produces the code, runs
+it once in the sandbox against a sample, and only saves it if it returned something — then
+`dynamicPrompt` puts the account's own tools into the system prompt of every later run, so they are
+called like any built-in one (measured on dev: `prix_ttc` created and tested, then called in the next
+message — `{ ht: 500, tva: 100, ttc: 600 }`). A tool that fails its test is never saved, and the
+error goes back to the model with the test output; a second tool that duplicates one already saved
+is refused and the model is told which one to call instead. Saved tools are listed, runnable and
+deletable on `/mytools`, 12 per account.
+
+```bash
+GET  /api/tools
+POST /api/tools { action: "create" | "run" | "drop", name, args?, description?, params?, code?, sample? }
+```
+
 ### Commands
 
 | Command | What it does |

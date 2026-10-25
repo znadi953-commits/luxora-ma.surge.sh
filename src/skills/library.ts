@@ -313,6 +313,16 @@ export const SKILLS: Skill[] = [
     brief:
       "Review the paper as a demanding but fair referee. Produce: a two-line summary of what the paper claims; the contribution judged against what already exists; then major issues ordered by how much they threaten the conclusion — each one naming the page or claim, why it is a problem, and what would fix it; then minor issues (clarity, citations, figures, statistics reporting); then the questions the authors must answer. Check specifically: is the claim supported by the data shown, is the method described well enough to repeat, are the statistics reported with effect sizes and uncertainty, and does the discussion admit the limits. End with a recommendation and the one change that matters most.",
   },
+  {
+    id: "whole-source",
+    area: "build",
+    name: "Whole source",
+    when: "a book, a contract or a codebase is bigger than the window and the answer is in one paragraph of it",
+    output: "the answer with the section it came from, what was read, and how much of the source was actually opened",
+    brief:
+      "Do not summarise from the beginning of a long source and hope. First map it: the sections and their sizes, so you know where each kind of answer lives. Then search by meaning, not by keyword alone — write the question as it would appear in the source, and open the sections that score highest, whole, before quoting anything. Read at most what the question needs, and say how much you read. Answer only from what you opened: every claim carries the section name and number, and a quote of the sentence it rests on. When the source does not contain the answer, say that plainly and name the nearest place it does talk about the subject. Never invent a clause, a page or a line. When the source is code, the same discipline: the file map first, then the files the change touches read in full, then the callers of each symbol you plan to change.",
+  },
+
 ];
 
 export function getSkill(id: string): Skill | undefined {

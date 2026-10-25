@@ -22,7 +22,21 @@ function db(): NeonQueryFunction<false, false> {
 const SCHEMA = (process.env.DB_SCHEMA?.trim() || "public").replace(/[^a-z0-9_]/gi, "") || "public";
 
 /** A table name qualified with the schema. */
-export function t(name: "users" | "ledger" | "payments" | "settings" | "attempts" | "plans" | "assets" | "agent_runs" | "mind_notes"): string {
+export function t(
+  name:
+    | "users"
+    | "ledger"
+    | "payments"
+    | "settings"
+    | "attempts"
+    | "plans"
+    | "assets"
+    | "agent_runs"
+    | "mind_notes"
+    | "ctx_docs"
+    | "ctx_chunks"
+    | "custom_tools",
+): string {
   return `"${SCHEMA}".${name}`;
 }
 
@@ -141,6 +155,48 @@ const MIGRATIONS = [
    )`,
   `create index if not exists mind_notes_user on ${t("mind_notes")} (user_id, created_at desc)`,
   `create index if not exists mind_notes_hash on ${t("mind_notes")} (user_id, hash)`,
+  /* A long document the account asked the agent to read whole: a book, a codebase dump,
+     a set of pages. The document is kept once, cut into chunks, and every question is
+     answered from the chunks that match — so a 300k-character source is readable in a
+     window of 8k, with the coverage reported instead of hidden. */
+  `create table if not exists ${t("ctx_docs")} (
+     id text primary key,
+     user_id text not null,
+     title text not null,
+     source text not null default 'paste',
+     chars integer not null default 0,
+     tokens integer not null default 0,
+     chunks integer not null default 0,
+     hash text not null default '',
+     created_at timestamptz not null default now()
+   )`,
+  `create index if not exists ctx_docs_user on ${t("ctx_docs")} (user_id, created_at desc)`,
+  `create table if not exists ${t("ctx_chunks")} (
+     id text primary key,
+     doc_id text not null,
+     user_id text not null,
+     seq integer not null default 0,
+     heading text not null default '',
+     body text not null,
+     tokens integer not null default 0,
+     created_at timestamptz not null default now()
+   )`,
+  `create index if not exists ctx_chunks_doc on ${t("ctx_chunks")} (doc_id, seq)`,
+  `create index if not exists ctx_chunks_user on ${t("ctx_chunks")} (user_id)`,
+  /* Tools the agent wrote for itself during a job, tested before they were kept. They are
+     ordinary rows: the account can read them, run them again, and delete them. */
+  `create table if not exists ${t("custom_tools")} (
+     id text primary key,
+     user_id text not null,
+     name text not null,
+     description text not null default '',
+     params text not null default '{}',
+     code text not null,
+     sample text not null default '',
+     uses integer not null default 0,
+     created_at timestamptz not null default now()
+   )`,
+  `create index if not exists custom_tools_user on ${t("custom_tools")} (user_id, created_at desc)`,
 ];
 
 let ready: Promise<void> | null = null;

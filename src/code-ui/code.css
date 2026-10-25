@@ -1105,6 +1105,13 @@
   color: var(--zn-faint);
 }
 
+/* the deep-thinking strip: same chips as the room, above the steps */
+.zc-phases {
+  margin: 0 0 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px dashed var(--zn-line);
+}
+
 /* ---- phone ---- */
 @media (max-width: 820px) {
   .zc {

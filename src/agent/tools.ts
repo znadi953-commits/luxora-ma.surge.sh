@@ -22,6 +22,11 @@ import { runTeam } from "@/agent/team";
 import { buildLesson, LANGS as CLASS_LANGS, LEVELS as CLASS_LEVELS } from "@/class/lesson";
 import { seoAudit } from "@/seo/audit";
 import { securityAudit } from "@/security/audit";
+import { gather, gatherOrLocate, ingest } from "@/context/store";
+import { coverageLine } from "@/context/pack";
+import { runJs, runText, staticCheck } from "@/sandbox/js";
+import { dropTool, listDynamic, makeTool } from "@/agent/dynamic";
+import { phasesText, reasonDeep } from "@/agent/reason";
 import { auditText, buildReport } from "@/security/report";
 import { getSkill as getMethodSkill, SKILL_IDS } from "@/skills/library";
 import { buildVault } from "@/study/vault";
@@ -553,6 +558,206 @@ export const TOOLS: Tool[] = [
         summary: `Security ${audit.grade} (${audit.score}/100) · ${audit.findings.length} findings`,
         artifact: { kind: "text", title: `Security · ${new URL(audit.finalUrl).hostname}`.slice(0, 80), text: report.markdown.slice(0, 20_000) },
       };
+    },
+  },
+  {
+    name: "read_deep",
+    label: "Reading the whole source",
+    signature: '{"url": "a page address", "text": "or paste the whole document", "title": "optional"}',
+    description:
+      "Reads a long source whole — a book, a report, a codebase dump, a set of pasted notes, a page — and keeps it in this account's reader: cut on its own headings into sections, indexed, and readable again a week later without pasting it twice. Returns the token count, the number of sections and the map of section titles. Use it BEFORE answering anything about a long document or a repository, then ask_context for the question. It does not summarise everything into the answer: it stores the whole thing, so any later question can go back to any part. Free and keyless.",
+    cost: () => [],
+    needs: 30,
+    run: async (args, context) => {
+      const userId = context.userId;
+      if (!userId) return { ok: false, forModel: "Error: the reader needs a signed-in account.", summary: "No account" };
+      if (context.signal?.aborted) return { ok: false, forModel: "Stopped.", summary: "Stopped" };
+      let text = str(args.text ?? args.document ?? args.body, 900_000);
+      let title = str(args.title ?? args.name, 160);
+      let source = "paste";
+      const url = str(args.url ?? args.link, 400);
+      if (!text.trim() && url) {
+        const response = await fetch(url, { headers: { "user-agent": "Mozilla/5.0 (compatible; ZinReader/1.0)" }, signal: context.signal, redirect: "follow" }).catch(() => null);
+        if (!response || !response.ok) return { ok: false, forModel: `Error: the page answered ${response?.status ?? "nothing"}.`, summary: "No page" };
+        const raw = (await response.text()).slice(0, 1_200_000);
+        text = raw
+          .replace(/<script[\s\S]*?<\/script>/gi, " ")
+          .replace(/<style[\s\S]*?<\/style>/gi, " ")
+          .replace(/<\/(p|div|h[1-6]|li|tr|section)>/gi, "\n")
+          .replace(/<h([1-6])[^>]*>/gi, (_all, level: string) => `\n${"#".repeat(Number(level))} `)
+          .replace(/<[^>]+>/g, " ")
+          .replace(/&nbsp;/gi, " ")
+          .replace(/&#(\d+);/g, (_all, code: string) => String.fromCodePoint(Number(code)))
+          .replace(/\n{3,}/g, "\n\n")
+          .trim();
+        title = title || (/<title[^>]*>([^<]{2,160})<\/title>/i.exec(raw)?.[1]?.trim() ?? new URL(url).hostname);
+        source = new URL(url).hostname;
+      }
+      const result = await ingest({ userId, title: title || "Document", text, source });
+      if ("error" in result) return { ok: false, forModel: `Error: ${result.error}`, summary: "Not stored" };
+      const doc = result.doc;
+      const packed = await gather(userId, title || "overview", 900).catch(() => null);
+      const map = packed?.chunks.slice(0, 18).map((chunk) => `- ${chunk.heading || `section ${chunk.seq + 1}`}`) ?? [];
+      return {
+        ok: true,
+        forModel: `Read and stored: “${doc.title}” · ${doc.tokens.toLocaleString("en-US")} tokens (estimated) · ${doc.chars.toLocaleString("en-US")} characters · ${doc.chunks} sections${result.replaced ? " · this exact document was already stored, nothing was duplicated" : ""}.\n${coverageLine({ chars: doc.chars, tokens: doc.tokens, sent: doc.tokens, budget: doc.tokens })}\n\nFirst sections:\n${map.join("\n")}\n\n(The whole source is kept. To answer about it, call ask_context with the real question — it will pull the sections that match and cite them. Do not claim to have read what you did not open: you opened all of it, but your answer must be based on the sections ask_context returns.)`,
+        summary: `Read · ${Math.round(doc.tokens / 1000)}k tokens · ${doc.chunks} sections`,
+      };
+    },
+  },
+  {
+    name: "ask_context",
+    label: "Answering from the long source",
+    signature: '{"q": "the question about what you read", "budget": 6000}',
+    description:
+      "Answers a question from the documents kept by read_deep (or pasted by the user earlier): it selects the sections that match, sends only those within a token budget, and returns the answer with the sections it used and the percentage of the stored text that was opened. Use it for any question about a long document, a book, a repository dump or a set of notes already given. Never answer such a question from memory.",
+    cost: () => [{ feature: "chat" }],
+    needs: 45,
+    run: async (args, context) => {
+      const userId = context.userId;
+      if (!userId) return { ok: false, forModel: "Error: reading needs a signed-in account.", summary: "No account" };
+      const q = str(args.q ?? args.question ?? args.query, 800);
+      if (!q.trim()) return { ok: false, forModel: "Error: ask a real question about the document.", summary: "No question" };
+      if (context.signal?.aborted) return { ok: false, forModel: "Stopped.", summary: "Stopped" };
+      const budget = Math.max(2_000, Math.min(20_000, Number(args.budget) || 7_000));
+      /* store first by meaning; when the words miss (another language, a synonym), the outline of
+         every section is read and the sections the model names are opened whole */
+      const packed = await gatherOrLocate(userId, q, budget, async (prompt) => {
+        const completion = await routeChatComplete("auto", [
+          { role: "system", content: "You locate the section of a document that answers a question. Reply with line numbers only, or NONE. Never explain." },
+          { role: "user", content: prompt },
+        ], { temperature: 0.1, maxTokens: 30, signal: context.signal });
+        return completion.content;
+      });
+      if (!packed.chunks.length) {
+        return {
+          ok: false,
+          forModel: packed.sections
+            ? `I read the outline of all ${packed.sections} sections of the stored documents and none of them covers this. Tell the user plainly that it is not in the document, say what the document does cover, and do not guess.`
+            : "Nothing has been read yet. Call read_deep first with the document or its address.",
+          summary: packed.sections ? `Not in the document · ${packed.sections} sections read` : "Nothing read yet",
+        };
+      }
+      const material = packed.chunks.map((chunk) => `§ ${chunk.heading || `section ${chunk.seq + 1}`}\n${chunk.body}`).join("\n\n---\n\n").slice(0, Math.round(budget * 4));
+      const completion = await routeChatComplete("auto", [
+        {
+          role: "system",
+          content: "You answer from the material given and from nothing else. If it is not there, say so in one line and say what is closest. Name the section (§) a claim comes from. Never invent a number, a name or a page. Answer in the user's language and register.",
+        },
+        {
+          role: "user",
+          content: `MATERIAL (${packed.chunks.length} of ${packed.sections} sections, ${packed.coverage}% of the stored text, the sections that match):\n\n${material}\n\nQUESTION: ${q}`,
+        },
+      ], { temperature: 0.25, maxTokens: 1_500, signal: context.signal });
+      const answer = completion.content.trim();
+      return {
+        ok: true,
+        forModel: `${answer}\n\n(sections used: ${packed.chunks.map((chunk) => chunk.heading || `#${chunk.seq + 1}`).join(" · ") || "none"} — ${packed.coverage}% of the stored text was opened. Give this answer to the user in their language, with the section names as the source, and never add facts that are not in it.)`,
+        summary: `Answered from ${packed.chunks.length} sections · ${packed.coverage}% of the text`,
+        artifact: { kind: "text", title: `From the document · ${q.slice(0, 50)}`, text: `${answer}\n\n---\nSections used: ${packed.chunks.map((chunk) => chunk.heading).join(" · ")}\nCoverage: ${packed.coverage}% of ${packed.sections} sections` },
+      };
+    },
+  },
+  {
+    name: "reason_deep",
+    label: "Thinking it through properly",
+    signature: '{"question": "the hard question", "context": "optional: what you already know"}',
+    description:
+      "Thinks before answering, in visible phases: it frames the question and its constraints, writes two independent answers, attacks both (a wrong fact, a step that does not follow, a case that breaks it, a cheaper option), checks any arithmetic in a real sandbox, then writes one answer from what survived. Costs several model calls and a few seconds. Use it for architecture, money, proofs, trade-offs, security decisions, plans with consequences — not for a simple question or a chat line.",
+    cost: () => [{ feature: "chat" }, { feature: "chat" }],
+    needs: 90,
+    run: async (args, context) => {
+      const question = str(args.question ?? args.q ?? args.task, 2_000);
+      if (question.trim().length < 8) return { ok: false, forModel: "Error: give the real question to think about.", summary: "No question" };
+      if (context.signal?.aborted) return { ok: false, forModel: "Stopped.", summary: "Stopped" };
+      const result = await reasonDeep({ question, context: str(args.context, 6_000), signal: context.signal });
+      return {
+        ok: true,
+        forModel: `${result.answer}\n\n(How it was reached — do not paste this, use it to be sure of yourself: ${result.phases.length} phases on ${result.models.join(", ") || "no model"}${result.check ? `; the arithmetic was run in the sandbox` : ""}. Give the user the answer itself, in their language.)`,
+        summary: `Reasoned · ${result.phases.length} phases · ${Math.round(result.ms / 1000)}s`,
+        artifact: { kind: "text", title: `Thinking · ${question.slice(0, 46)}`, text: `${result.answer}\n\n---\nWORKED THROUGH\n${phasesText(result.phases)}` },
+      };
+    },
+  },
+  {
+    name: "run_code",
+    label: "Running code to check it",
+    signature: '{"code": "JavaScript to run (a function body; return a value or console.log it)", "args": {}}',
+    description:
+      "Runs JavaScript in a locked sandbox on the server (no network, no files, no environment, 4 seconds) and returns what it printed, what it returned, or the exact error. Use it to CHECK your own work before you show it: test the function you are about to give the user, verify arithmetic, parse the data you just received, try the edge cases (empty, huge, missing), or prove that a fix fixes the bug. If it fails, fix the code and run it again — never hand the user code you have not run at least once when it is runnable.",
+    cost: () => [],
+    needs: 15,
+    run: async (args, context) => {
+      const code = str(args.code ?? args.js ?? args.script, 40_000);
+      const problem = staticCheck(code);
+      if (problem) return { ok: false, forModel: `Error: ${problem}`, summary: "Not run" };
+      if (context.signal?.aborted) return { ok: false, forModel: "Stopped.", summary: "Stopped" };
+      const result = await runJs(code, { args: args.args ?? {}, timeoutMs: 4_000 });
+      return {
+        ok: result.ok,
+        forModel: `${runText(result)}\n\n(That is the real output of the sandbox, not a guess. If it failed, fix the code and run it again; when it passes, you may show the user the code with the output attached.)`,
+        summary: result.ok ? `Ran · ${result.ms} ms` : `Failed · ${result.error?.slice(0, 60) ?? "error"}`,
+      };
+    },
+  },
+  {
+    name: "make_tool",
+    label: "Writing a tool for itself",
+    signature: '{"name": "lower_snake_name", "description": "when to use it", "params": {"arg": "what it is"}, "code": "function body using `args`", "sample": {"arg": "a real value to test with"}}',
+    description:
+      "Writes a NEW tool for this account and keeps it only if it passes its own test. The code is JavaScript, runs in the same locked sandbox as run_code, receives the call arguments as `args`, and must return a value (or print it). Give a realistic `sample`, because the tool is run with it immediately — a tool that fails that test is not saved, and you get the error back to fix. Use it when the job needs the same computation more than once (a parser, a formatter, a checker, a calculator for this user's prices), or when no built-in tool fits. The tool then appears in this account's tool list and can be called by name in the next step and in future runs.",
+    cost: () => [{ feature: "chat" }],
+    needs: 25,
+    run: async (args, context) => {
+      const userId = context.userId;
+      if (!userId) return { ok: false, forModel: "Error: a saved tool needs a signed-in account.", summary: "No account" };
+      if (context.signal?.aborted) return { ok: false, forModel: "Stopped.", summary: "Stopped" };
+      const params = (args.params && typeof args.params === "object" ? args.params : {}) as Record<string, string>;
+      const made = await makeTool({
+        userId,
+        name: str(args.name, 40),
+        description: str(args.description ?? args.when, 600),
+        params,
+        code: str(args.code ?? args.js, 8_000),
+        sample: args.sample ?? args.test ?? {},
+      });
+      if (!made.ok) return { ok: false, forModel: `Error: ${made.error}${made.test ? `\n\nThe test run said:\n${made.test}` : ""}\n\nNothing was saved. Fix it and call make_tool again.`, summary: `Tool not saved · ${made.error.slice(0, 90)}` };
+      return {
+        ok: true,
+        forModel: `Tool “${made.tool.name}” was created and passed its test.\n\n${made.test}\n\n(It is saved for this account. Call it by name in your next step with the real arguments — the result of that call is what you answer from.)`,
+        summary: `${made.tool.name} created · test passed`,
+      };
+    },
+  },
+  {
+    name: "list_tools",
+    label: "Listing its own tools",
+    signature: '{}',
+    description: "Lists the tools this account has built with make_tool — name, what each one does, its arguments, and how many times it was used. Use it before building a tool that may already exist, or when the user asks what the agent made for them.",
+    cost: () => [],
+    needs: 10,
+    run: async (_args, context) => {
+      const userId = context.userId;
+      if (!userId) return { ok: false, forModel: "Error: needs a signed-in account.", summary: "No account" };
+      const tools = await listDynamic(userId);
+      if (!tools.length) return { ok: true, forModel: "This account has no custom tools yet. Use make_tool to write one when the job needs it.", summary: "No custom tools" };
+      const lines = tools.map((tool) => `- ${tool.name} {${Object.keys(tool.params).join(", ")}} — ${tool.description} (used ${tool.uses}×)`);
+      return { ok: true, forModel: `${tools.length} tool(s):\n${lines.join("\n")}\n\n(Call one by name like any other tool.)`, summary: `${tools.length} custom tools` };
+    },
+  },
+  {
+    name: "drop_tool",
+    label: "Deleting a tool",
+    signature: '{"name": "the tool to delete"}',
+    description: "Deletes a tool this account built with make_tool. Use it when the tool is wrong, dangerous or no longer needed — and say what was removed.",
+    cost: () => [],
+    needs: 10,
+    run: async (args, context) => {
+      const userId = context.userId;
+      if (!userId) return { ok: false, forModel: "Error: needs a signed-in account.", summary: "No account" };
+      const name = str(args.name, 40);
+      const removed = await dropTool(userId, name);
+      return { ok: removed, forModel: removed ? `“${name}” was deleted.` : `No tool called “${name}” — call list_tools to see what exists.`, summary: removed ? `${name} deleted` : "Not found" };
     },
   },
   {
