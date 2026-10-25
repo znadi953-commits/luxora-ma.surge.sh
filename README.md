@@ -387,6 +387,29 @@ in Chrome, Edge and Safari, WebM in Firefox. Download it or **🎬 Send to Monta
 HTML or SVG, or with text laid over the canvas, get **🎬 Make it recordable**, which asks the model to
 redraw everything on one canvas.
 
+### Learn a field (`/learn`)
+
+Write a goal — "backend developer", "build my own database", "system design interview" — and the page
+returns one ordered path, built live from five free curricula read keyless from their own repositories:
+[roadmap.sh](https://roadmap.sh) (the field as a map, from `nilbuild/developer-roadmap`), the
+[sindresorhus/awesome](https://github.com/sindresorhus/awesome) index (the lists practitioners bookmark),
+[Build your own X](https://github.com/codecrafters-io/build-your-own-x) (frames, databases, shells,
+emulators from scratch), the [System Design Primer](https://github.com/donnemartin/system-design-primer)
+(trade-offs and the interview questions) and the [OpenAI Cookbook](https://github.com/openai/openai-cookbook)
+(runnable recipes, read from its `registry.yaml`). Parsing lives in `src/learn/sources.ts` (README and
+registry parsers, six-hour in-memory cache, four of five must answer before the cache is kept), the
+composition in `src/learn/plan.ts`.
+
+The order is the one people actually learn in: see the map → read the field → build one thing → think at
+scale → apply with a model → prove it here (`/understand`, `/agent`, `/class`). Every step is a real link
+with an hour estimate, and each one shows the words of the goal that pulled it in — so a wrong step is
+visible instead of mysterious. Common words ("developer", "list", "build your own") are weighted weak and
+may never justify a step on their own, and a pick must be at least 60% as relevant as the best one, which
+is what keeps "Tor" and "ArcGIS Developer" out of a backend path. The plan is cut into weeks at the
+learner's own minutes a day, ticking steps is kept in the browser, and **Copy** / **Download .md** turn it
+into a checklist. When no source answers, the page says so and hands over the foundation path. Free — the
+agent calls it as `learn_path`, and it costs no tokens.
+
 ### Commands
 
 | Command | What it does |
