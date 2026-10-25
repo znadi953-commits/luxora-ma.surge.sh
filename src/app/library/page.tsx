@@ -99,13 +99,13 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
   const devices = [...new Set([cookieDevice, user.device_id].filter((id): id is string => Boolean(id && id.trim())))];
   const primary = devices[0] ?? "";
 
-  /* files made before the index existed are still in the blob store: file them on the first visit
-     (or when the user asks), so "nothing yet" only ever means "nothing, really" */
-  let first = await libraryStats(primary);
+  /* Files made before the index existed (or by a page that never recorded) are still in the blob
+     store. The library files them on every unfiltered visit — idempotent, one listing call — so
+     "nothing yet" can only ever mean "nothing, really", and a file made last month still shows up
+     today. The filters skip it: they are a view of what this visit already indexed. */
   let synced = 0;
-  if ((params.sync === "1" || first.total === 0) && primary) {
+  if ((params.sync === "1" || !params.kind) && primary) {
     synced = await syncFromBlob(primary, user.role === "admin").catch(() => 0);
-    if (synced) first = await libraryStats(primary);
   }
 
   const [assets, stats, plan] = await Promise.all([
