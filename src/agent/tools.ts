@@ -33,6 +33,8 @@ import { academicWriter } from "@/research/write";
 import { taskPlan } from "@/agent/plan";
 import { libraryText, listAssets, libraryStats } from "@/gallery";
 import { searchStock } from "@/stock";
+import { buildGraph, graphText } from "@/understand/graph";
+import { locate as locatePhoto } from "@/geo/locate";
 import { channelInfo, info as youtubeInfo, providerCall, providerReady, searchVideos, transcript as youtubeTranscript, transcriptKey, videoId } from "@/youtube/client";
 
 /* The agent's tools: the same free engines the rest of the site uses (web search, page reader,
@@ -806,6 +808,55 @@ export const TOOLS: Tool[] = [
     },
   },
   {
+    name: "understand_repo",
+    label: "Mapping the repository",
+    signature: '{"repo": "owner/repo or https://github.com/owner/repo"}',
+    description:
+      "Reads a public GitHub repository and builds its map: every file, the symbols it exports, what it imports, the packages it leans on, the biggest folders, the hotspots, the orphans, any circular imports, and a reading order. Keyless (the tarball from GitHub, jsDelivr for very big repos). Use it for 'explain this repo', 'where do I start', 'how is this built', 'is this codebase healthy', or before proposing a change to someone's project. Answer from the map it returns — never invent files.",
+    cost: () => [{ feature: "chat" }],
+    needs: 45,
+    run: async (args, context) => {
+      const repo = str(args.repo ?? args.url ?? args.repo_url, 200);
+      if (!repo.trim()) return { ok: false, forModel: "Error: give the repository as owner/repo or a GitHub link.", summary: "No repository" };
+      if (context.signal?.aborted) return { ok: false, forModel: "Stopped.", summary: "Stopped" };
+      const graph = await buildGraph(repo);
+      const text = graphText(graph);
+      return {
+        ok: true,
+        forModel: `${text}\n\n(A real map: ${graph.stats.files} files, ${graph.stats.lines} lines, ${graph.stats.packages} packages. Tell the user what the project is, how it is put together, what to read first, and what looks risky. The interactive graph is at /understand?repo=${encodeURIComponent(graph.repo)} — send them there for the picture.)`,
+        summary: `${graph.repo} · ${graph.stats.files} files · ${graph.stats.symbols} symbols`,
+        artifact: { kind: "text", title: `Map · ${graph.repo}`.slice(0, 80), text: text.slice(0, 16_000) },
+      };
+    },
+  },
+  {
+    name: "geolocate_photo",
+    label: "Locating the picture",
+    signature: '{"hint": "anything the user already knows (optional)"}',
+    description:
+      "Finds where the picture the user attached was taken: the file's own EXIF GPS first (a fact), then a vision model naming what is visible, then every candidate checked against OpenStreetMap for real coordinates. Returns the place, the coordinates, the certainty and the evidence. Use it when a user attaches a photo and asks where it is, or asks you to identify a location from an image. If no picture is attached, say so — do not guess.",
+    cost: () => [{ feature: "chat" }],
+    needs: 35,
+    run: async (args, context) => {
+      const image = context.images[0] ?? "";
+      if (!image) return { ok: false, forModel: "Error: no picture is attached. Ask the user to attach it to their message, then call this again.", summary: "No picture" };
+      if (context.signal?.aborted) return { ok: false, forModel: "Stopped.", summary: "Stopped" };
+      const answer = await locatePhoto({ image, hint: str(args.hint, 200) });
+      const lines = [
+        `verdict: ${answer.verdict} (${answer.certainty} confidence)`,
+        ...answer.places.map((place, index) => `${index + 1}. ${place.name}${place.country ? `, ${place.country}` : ""} — ${Math.round(place.confidence * 100)}%${place.lat ? ` · ${place.lat.toFixed(5)}, ${place.lon?.toFixed(5)}` : " · no point found"}${place.why ? ` — ${place.why}` : ""}`),
+        answer.clues.length ? `what is visible: ${answer.clues.map((clue) => clue.text).join("; ")}` : "",
+        answer.textSeen.length ? `words in the picture: ${answer.textSeen.join(", ")}` : "",
+        `evidence: ${answer.evidence.join(" | ")}`,
+      ].filter(Boolean);
+      return {
+        ok: true,
+        forModel: `${lines.join("\n")}\n\n(Give the best answer with its certainty, then the alternatives with their coordinates. Say plainly that a guess is a lead and a file GPS is a fact. The map is at /geo.)`,
+        summary: answer.places[0] ? `${answer.places[0].name} (${answer.certainty})` : "No place found",
+      };
+    },
+  },
+  {
     name: "stock_footage",
     label: "Digging in the archives",
     signature: '{"query": "what the shot must show", "kind": "video | image | all", "limit": 8, "sources": "archive, wikimedia, nasa"}',
@@ -1008,6 +1059,10 @@ export const TOOLS: Tool[] = [
         { area: "rea", name: "reverse engineering of a whole site or app — stack, bundles, endpoints, secrets, exposure", how: "you: reverse_site" },
         { area: "watch", name: "live watch of a place — aircraft overhead, satellites and the next ISS pass, nearby earthquakes, storms, weather (public feeds)", how: "you: earth_watch" },
         { area: "create", name: "footage — real clips from Internet Archive, Wikimedia Commons and NASA, free and keyless (/stock), cut them in /montage", how: "you: stock_footage" },
+        { area: "create", name: "remix — a video's structure taken apart: beats, ten hooks, shot list (/remix)", how: "you: youtube (transcript) then write the plan yourself, or send the user to /remix" },
+        { area: "tools", name: "understand — a public GitHub repo drawn as a map: imports, symbols, hotspots, cycles, reading order (/understand)", how: "you: understand_repo" },
+        { area: "tools", name: "geo — where a photo was taken: EXIF, then what is visible, then OpenStreetMap (/geo)", how: "you: geolocate_photo" },
+        { area: "team", name: "checkpoints — every agent run kept with its steps and answer (/runs)", how: "the site records them; tell the user to look at /runs" },
         { area: "team", name: "a team of specialists on one goal — analyst, builder, critic, and designer or legal when asked", how: "you: delegate" },
         { area: "grow", name: "SEO audit — score a page, the fixes, the searches around it (/seo)", how: "you: seo_audit" },
         { area: "learn", name: "class — a topic becomes a lesson with a teacher, classmates and a quiz (/class)", how: "you: build_class" },
