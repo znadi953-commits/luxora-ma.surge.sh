@@ -780,7 +780,14 @@ export async function* routeChat(
          model to go on, stitched into the same answer (up to MAX_CONTINUATIONS times). */
       let finish = result.finish;
       let parts = 1;
-      while (finish === "length" && parts <= MAX_CONTINUATIONS && openFence(sink.text) && !options.signal?.aborted) {
+      /* a film cut off mid-code is continued even when the provider did not say "length"
+         (Groq and some others end the stream with "stop" at their own token cap) */
+      while (
+        (finish === "length" || (options.buffer && openFence(sink.text))) &&
+        parts <= MAX_CONTINUATIONS &&
+        openFence(sink.text) &&
+        !options.signal?.aborted
+      ) {
         let more: { finish?: string | null } | null = null;
         if (options.buffer) {
           const extra = continuation(config, { provider: target.provider, model: result.model }, messages, sink, options);
@@ -806,7 +813,8 @@ export async function* routeChat(
       /* A small fast model answers a film with a handful of shapes. Rather than hand that over,
          the next model gets a turn — but only while there is time left for another try. */
       const waiting = ordered.slice(ordered.indexOf(target) + 1).length;
-      if (options.buffer && waiting && thinDocument(sink.text) && Date.now() - chainStart < 150_000 && !options.signal?.aborted) {
+      const thin = options.buffer ? thinDocument(sink.text) : false;
+      if (thin && waiting && Date.now() - chainStart < 150_000 && !options.signal?.aborted) {
         const length = held.join("").length;
         if (!spare || length > spare.held.join("").length) spare = { provider: target.provider, model: result.model, held, ms: Date.now() - started };
         yield {
@@ -816,6 +824,16 @@ export async function* routeChat(
           error: "the answer was too thin to be a film (a few shapes, little drawing) — the next model was asked instead",
         };
         continue;
+      }
+      /* the last model answered thin too, but an earlier one wrote more: give the fuller one */
+      if (thin && spare && spare.held.join("").length > held.join("").length) {
+        yield {
+          type: "notice",
+          text: "The models that are free right now all wrote thin films — this is the fullest answer. Press 💎 Make it richer to ask for more detail.",
+        };
+        for (const piece of spare.held) yield { type: "delta", text: piece };
+        yield { type: "done", provider: spare.provider, model: spare.model, ms: spare.ms };
+        return;
       }
       for (const piece of held) yield { type: "delta", text: piece };
       yield { type: "done", provider: target.provider, model: result.model, ms: Date.now() - started };
@@ -869,6 +887,8 @@ async function* collected(source: AsyncGenerator<RouterEvent, Attempt>, sink: { 
     answer contains (lines of code and drawing functions), the same way the page's own
     “Make it richer” button measures it. */
 export function thinDocument(text: string): boolean {
+  /* a page that was opened and never closed was cut off mid-code: never hand it over */
+  if (/```html/i.test(text) && !/```html[\s\S]*?```/i.test(text)) return true;
   const block = /```html\s*\n([\s\S]*?)```/i.exec(text)?.[1] ?? /```\w*\s*\n([\s\S]*?)```/i.exec(text)?.[1];
   if (!block) return false;
   const lines = block.split("\n").filter((line) => line.trim()).length;
