@@ -111,7 +111,7 @@ export async function listModels(
 
   try {
     const response = await fetch(provider.modelsUrl ?? `${base}/models`, {
-      headers: { Accept: "application/json", ...(provider.modelHeaders && key ? provider.modelHeaders(key) : authHeaders(key)) },
+      headers: { Accept: "application/json", ...(provider.modelHeaders && key ? provider.modelHeaders(key) : authHeaders(key || provider.placeholderKey || "")) },
       signal: AbortSignal.timeout(10_000),
       cache: "no-store",
     });
@@ -306,6 +306,10 @@ export function coolingInfo(entry: AutoEntry): { seconds: number; reason: string
 const BILLING = /insufficient[ _-]?(balance|quota|credits?|funds)|payment required|credit balance is too low|out of credits|exceeded your (monthly )?(spending|credit)/i;
 
 export function isBillingProblem(status: number, body: string): boolean {
+  /* A 429 that says when to come back is a rate or daily quota, not an empty
+     wallet — LLM7 words its free quota "insufficient_quota", which the billing
+     pattern would otherwise catch and then lock the provider out for half an hour. */
+  if (status === 429 && /retry after/i.test(body)) return false;
   return status === 402 || BILLING.test(body);
 }
 
@@ -319,7 +323,7 @@ function cooldownFor(status: number, headers: Headers | null, body: string): num
     const seconds = header > 0 ? header : hinted > 0 ? hinted : reset > Date.now() ? (reset - Date.now()) / 1000 : 60;
     /* a daily free quota that is used up (Gemini “PerDay”, OpenRouter free-models-per-day)
        comes back only when it resets — no point retrying it every half hour */
-    const daily = /PerDay|per[ _-]?day|free-models-per-day/i.test(body);
+    const daily = /PerDay|per[ _-]?day|free-models-per-day|daily (token )?quota/i.test(body);
     return Math.min(Math.max(seconds, 5) * 1000, daily ? 24 * 3600_000 : 30 * 60_000);
   }
   if (status === 401 || status === 403) return 10 * 60_000;
@@ -341,6 +345,10 @@ const TOO_BIG = /tokens per minute|\bTPM\b|request too large|too many tokens|max
 function errorHint(provider: ProviderId, status: number, body: string, billing: boolean): string {
   const def = getProvider(provider);
   if (billing) return billingHint(provider);
+  if (provider === "llm7" && status === 429)
+    return "LLM7 gives each of its free models a small allowance a day, and this one is used up — it comes back after the wait it names. Auto uses the other free providers meanwhile; a free token from token.llm7.io raises the limit.";
+  if (provider === "ovh" && status === 429)
+    return "OVHcloud answers without a key but allows about 2 requests a minute, so it is busy — try again in a minute, or add a free OVH token to lift the limit. Auto falls back to the other providers meanwhile.";
   if (provider === "openrouter" && status === 429) {
     if (/free-models-per-day/i.test(body))
       return "That is OpenRouter's daily cap on free requests (50 a day; 1,000 once the account has bought $10 of credit). It resets at 00:00 UTC — meanwhile Auto uses the other providers.";
@@ -415,6 +423,7 @@ function wireMessages(messages: ChatMessage[]) {
    over to the next one in the chain. */
 const SEES = /(vision|[-_.]vl\b|\bvl[-_]|llava|pixtral|gemma-?[34]|llama-4|llama-3\.2-(11|90)b|qwen[\d.]*-?vl|qwen3\.[5-9]|omni|gpt-4o|gpt-4\.1|gpt-5|\bo[34]\b|claude|grok-(2-vision|4)|kimi-k2\.[5-9]|glm-4\.\dv|mistral-(small|medium)|minimax-(vl|m2))/i;
 export function seesImages(provider: ProviderId, model: string): boolean {
+  if (getProvider(provider)?.cantSee) return false;
   if (provider === "gemini") return !/tts|transcribe|embed|robotics/i.test(model);
   return SEES.test(model);
 }
@@ -494,7 +503,10 @@ async function* attempt(
 ): AsyncGenerator<RouterEvent, Attempt> {
   const provider = getProvider(target.provider)!;
   const base = baseUrlFor(config, target.provider);
+  /* keyless providers: no Authorization at all, unless the API insists on some
+     credential being present (LLM7) — then a harmless placeholder */
   const { key } = resolveKey(config, target.provider);
+  const authKey = key || provider.placeholderKey || "";
   const url = provider.chatUrl ?? `${base}/chat/completions`;
   const backups = target.provider === "openrouter" ? openrouterBackups(config, target.model, messages.some((message) => message.images?.length)) : null;
   /* the model that really answers (OpenRouter's backups or its free router can pick another) */
@@ -516,6 +528,8 @@ async function* attempt(
   };
 
   let emitted = false;
+  /* reasoning text, kept in case the model sends nothing else (see above) */
+  let reasoningAll = "";
   /* the finish_reason of the last choice: every OpenAI-style API sends one at the end */
   let finish: string | null = null;
   try {
@@ -526,7 +540,7 @@ async function* attempt(
         headers: {
           "Content-Type": "application/json",
           Accept: "text/event-stream, application/json",
-          ...authHeaders(key),
+          ...authHeaders(authKey),
           ...(target.provider === "openrouter" ? { "HTTP-Referer": "https://github.com/wide-trace/open-higgsfield", "X-Title": "Zin AI" } : {}),
         },
         body: JSON.stringify({
@@ -571,8 +585,12 @@ async function* attempt(
       const reasoning = textOf(message?.reasoning_content ?? message?.reasoning);
       const content = textOf(message?.content);
       if (reasoning) yield { type: "reasoning", text: reasoning };
-      if (!content) return { ok: false, emitted: false, error: "empty answer" };
-      yield { type: "delta", text: content };
+      /* Some models (OVH's Qwen3.5, several "thinking" models) put the whole
+         answer in the reasoning field and send no content — take it rather
+         than call the answer empty and hand over to another provider. */
+      const answer = content || reasoning;
+      if (!answer.trim()) return { ok: false, emitted: false, error: "empty answer" };
+      yield { type: "delta", text: answer };
       const reason = json.choices?.[0]?.finish_reason;
       return { ok: true, model: answered, finish: typeof reason === "string" ? reason : null };
     }
@@ -615,7 +633,10 @@ async function* attempt(
         const delta = chunk.choices?.[0]?.delta ?? chunk.choices?.[0]?.message;
         if (!delta) continue;
         const reasoning = textOf(delta.reasoning_content ?? delta.reasoning ?? delta.thinking);
-        if (reasoning) yield { type: "reasoning", text: reasoning };
+        if (reasoning) {
+          reasoningAll += reasoning;
+          yield { type: "reasoning", text: reasoning };
+        }
         const content = textOf(delta.content);
         if (content) {
           emitted = true;
@@ -624,6 +645,11 @@ async function* attempt(
       }
     }
     if (!emitted) {
+      /* nothing in content, but the model did think out loud: that text is the answer */
+      if (reasoningAll.trim()) {
+        yield { type: "delta", text: reasoningAll };
+        return { ok: true, model: answered, finish };
+      }
       cool(target, 20_000, "empty answer");
       return { ok: false, emitted: false, error: "empty answer" };
     }

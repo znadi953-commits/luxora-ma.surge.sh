@@ -30,7 +30,7 @@ export default function PrivacyPage() {
         <h2>How we use it</h2>
         <p>To run your account and the tools, count and bill tokens, prevent fraud and abuse, keep the Service secure, answer support requests, and improve the product. We do not sell your personal data.</p>
         <h2>AI and service providers</h2>
-        <p>To produce results, your prompts and attachments are sent to the AI providers that power each tool (such as Google Gemini, Groq, OpenRouter and Hugging Face) and stored with our hosting providers (Vercel, Neon). These providers process the data on our behalf under their own terms. Avoid sending sensitive personal data you don’t want processed by AI.</p>
+        <p>To produce results, your prompts and attachments are sent to the AI providers that power each tool (such as Google Gemini, Groq, OpenRouter, OVHcloud, LLM7 and Hugging Face) and stored with our hosting providers (Vercel, Neon). These providers process the data on our behalf under their own terms. Avoid sending sensitive personal data you don’t want processed by AI.</p>
         <h2>Cookies</h2>
         <p>We use essential cookies only: one to keep you signed in and one to remember your device for your gallery. No advertising cookies.</p>
         <h2>Retention</h2>

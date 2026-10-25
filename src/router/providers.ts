@@ -16,6 +16,8 @@ export type ProviderId =
   | "mistral"
   | "nvidia"
   | "sambanova"
+  | "ovh"
+  | "llm7"
   | "custom";
 
 export type ProviderTier = "keyless" | "free" | "paid";
@@ -29,6 +31,10 @@ export interface ProviderDef {
   chatUrl?: string;
   /** Full model-list URL when it is not `${baseUrl}/models`. */
   modelsUrl?: string;
+  /** A keyless provider that still wants some credential in the header (LLM7 reads it, does not check it). */
+  placeholderKey?: string;
+  /** Tested and cannot take pictures (or only over a public URL, not the inline data URLs we send). */
+  cantSee?: boolean;
   /** Environment variables that may already hold a key (first non-empty wins). */
   envKeys: string[];
   tier: ProviderTier;
@@ -204,6 +210,41 @@ export const PROVIDERS: ProviderDef[] = [
     keep: (id) => !NOT_CHAT.test(id),
   },
   {
+    id: "ovh",
+    name: "OVHcloud AI Endpoints",
+    baseUrl: "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1",
+    envKeys: ["OVH_AI_ENDPOINTS_ACCESS_TOKEN", "OVH_AI_TOKEN"],
+    tier: "keyless",
+    keyUrl: "https://endpoints.ai.cloud.ovh.net",
+    cantSee: true,
+    note: "Answers with no key at all (found through awesome-freellm-apis): Llama 3.3 70B and Mistral Small, both tested here, and Qwen3.5 which writes its answer in the reasoning field (the router now reads that too). The anonymous allowance is small — about 2 requests a minute — so it sits late in the Auto chain, just before Pollinations; a free OVH token lifts the limit.",
+    preferred: ["Meta-Llama-3_3-70B-Instruct", "Mistral-Small-3.2-24B-Instruct-2506", "Qwen3.5-397B-A17B"],
+    /* Tested 2026-10-25 with no key. Left out: gpt-oss-120b and Qwen3.8-27B (no tool call within
+       20–36 s), Qwen2.5-VL (refuses our inline images), the embeddings, the TTS voices,
+       Whisper, Stable Diffusion and the safety guards. */
+    verified: ["Meta-Llama-3_3-70B-Instruct", "Mistral-Small-3.2-24B-Instruct-2506", "Qwen3.5-397B-A17B"],
+    keep: (id) => !NOT_CHAT.test(id) && !/embedding|^bge-|whisper|nvr-tts|stable-diffusion|guard|-vl-/i.test(id),
+    fallbackModels: ["Meta-Llama-3_3-70B-Instruct", "Mistral-Small-3.2-24B-Instruct-2506"],
+  },
+  {
+    id: "llm7",
+    name: "LLM7.io",
+    baseUrl: "https://api.llm7.io/v1",
+    envKeys: ["LLM7_TOKEN", "LLM7_API_KEY"],
+    tier: "keyless",
+    keyUrl: "https://token.llm7.io",
+    placeholderKey: "unused",
+    cantSee: true,
+    note: "No key needed (found through awesome-freellm-apis; any placeholder is enough). GPT-OSS 20B and Nemotron 3 Nano 30B are the two tested to answer here — the rest of its 67 names are mirrors of other providers' paid models. Each model has a small daily allowance, and a free token from token.llm7.io raises it.",
+    preferred: ["gpt-oss:20b", "nemotron-3-nano:30b"],
+    /* Tested 2026-10-25: gpt-oss:20b answers fast and streams; nemotron-3-nano:30b also makes
+       tool calls. Left out: minimax-m2.7 (leaks its raw analysis, 23 s), the Claude/GPT/Gemini
+       mirror names and the image, video and whisper entries. */
+    verified: ["gpt-oss:20b", "nemotron-3-nano:30b"],
+    keep: (id) => !NOT_CHAT.test(id) && !/image|kling|seedance|whisper|voxtral|anthropic\/|claude|gpt-5|gpt-6|gemini|grok/i.test(id),
+    fallbackModels: ["gpt-oss:20b", "nemotron-3-nano:30b"],
+  },
+  {
     id: "custom",
     name: "Custom endpoint",
     baseUrl: "",
@@ -230,6 +271,9 @@ export const AUTO_PRIORITY: ProviderId[] = [
   "sambanova",
   "nvidia",
   "custom",
+  /* keyless, no account at all: both are late because their anonymous allowances are small */
+  "ovh",
+  "llm7",
   "pollinations",
 ];
 

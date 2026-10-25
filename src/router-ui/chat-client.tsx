@@ -76,6 +76,8 @@ const PROVIDER_LABELS: Record<string, string> = {
   mistral: "Mistral",
   nvidia: "NVIDIA",
   sambanova: "SambaNova",
+  ovh: "OVHcloud",
+  llm7: "LLM7",
   custom: "Custom",
 };
 

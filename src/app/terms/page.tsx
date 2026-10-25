@@ -29,7 +29,7 @@ export default function TermsPage() {
         <h2>5. Your content</h2>
         <p>You keep the rights to what you upload and to the results you create, and you may use them commercially, within the law and the licences of the underlying AI models. You give us the limited permission needed to process and store your content to run the Service. AI results can be inaccurate or similar to other content: check them before you rely on them or publish them.</p>
         <h2>6. Third-party services</h2>
-        <p>Zin uses third-party AI models and services (for example Google Gemini, Groq, OpenRouter, Hugging Face and public web sources). Their availability can change, and some tools may be slower or temporarily unavailable.</p>
+        <p>Zin uses third-party AI models and services (for example Google Gemini, Groq, OpenRouter, OVHcloud, LLM7, Hugging Face and public web sources). Their availability can change, and some tools may be slower or temporarily unavailable.</p>
         <h2>7. Availability and changes</h2>
         <p>We work to keep the Service available but do not guarantee it will be uninterrupted. We may change features and prices; price changes never affect tokens you already have.</p>
         <h2>8. Liability</h2>
