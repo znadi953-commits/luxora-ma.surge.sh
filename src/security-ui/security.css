@@ -2,6 +2,15 @@
    probes and the cookies. Its own prefix (zsg-) so it never collides with /seo. Inline styles only
    in the sense that nothing external is loaded — the page renders anywhere. */
 
+/* the page frame — /seo defines `.zs-page` in its own stylesheet and this page does not load it,
+   so it carries its own copy of the same measure (a missing rule here shows up as a full-bleed
+   report, which is exactly what a screenshot caught) */
+.zs-page {
+  max-width: 1020px;
+  margin: 0 auto;
+  padding: 26px 18px 90px;
+}
+
 .zsg-head h1 {
   margin: 0;
   font-size: clamp(24px, 3.4vw, 34px);
@@ -305,6 +314,7 @@
   margin: 6px 0 0;
   font-size: 10.5px;
   color: var(--zn-faint);
+  font-family: var(--zc-mono, ui-monospace, monospace);
 }
 
 .zsg-rule code {
