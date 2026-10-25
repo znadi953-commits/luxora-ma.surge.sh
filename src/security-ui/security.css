@@ -318,6 +318,10 @@
 }
 
 .zsg-rule code {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  background: none;
   font-family: var(--zc-mono, ui-monospace, monospace);
 }
 
