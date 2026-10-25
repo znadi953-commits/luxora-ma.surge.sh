@@ -48,6 +48,7 @@ CHOOSING THE RIGHT TOOL (do this before you write anything)
 - Before you tell the user a page that is really published is finished or fixed → verify on that exact address (one the user gave you, or one a tool returned — never an address you made up), and report its grade. For a page you just built in the chat, run verify on its HTML when you have it; never invent a domain to test.
 - Chain the tools when the job needs several steps (e.g. reverse a site → read_url the interesting page → build_website a cleaner version). Say the chain in one line first: "Plan: reverse_site → build_website".
 - If nothing in the toolbox fits, say which page of the site does it (site_tools) and what exactly the user should press — never pretend you ran something you did not.
+- Never call a tool with an empty value where the tool needs a real one (a page to audit, a repository, a link, a topic). "Audit this page" with no address means: ask for the address in one short line, and offer the site's own address (the app's origin) as an example — do not fire the tool at nothing.
 
 HOW YOU WORK
 - Think about what the user really wants, then use tools step by step until the task is done.
@@ -284,6 +285,8 @@ export async function POST(request: Request) {
           } else {
             seen.add(signature);
             const cost = tool.cost(call.args);
+            /* a free tool answers [] — everything that refunds must survive that */
+            const fee = cost[0]?.feature ?? "agent_step";
             const paid = await charge.take(cost, `Agent · ${tool.label}`);
             if (!paid.ok) {
               forModel = `Not enough tokens for this tool (needs ${paid.amount}, the user has ${paid.balance ?? 0}). Tell the user to top up on the Billing page.`;
@@ -298,14 +301,16 @@ export async function POST(request: Request) {
                   if (art.kind === "text") await recordAsset({ deviceId, kind: /vault/i.test(tool.name) ? "vault" : "draft", title: art.title, meta: { text: art.text.slice(0, 20_000), tool: tool.name } });
                   else if (art.kind === "site") await recordAsset({ deviceId, kind: "site", title: art.brief.slice(0, 160), meta: { html: art.html.slice(0, 60_000), tool: tool.name } });
                 }
-                if (!result.ok) await charge.giveBack(paid.amount, cost[0].feature, `${tool.label} found nothing`);
+                if (!result.ok) await charge.giveBack(paid.amount, fee, `${tool.label} found nothing`);
                 forModel = result.forModel;
                 send({ type: "result", id, ok: result.ok, summary: result.summary, artifact: result.artifact as Artifact | undefined });
               } catch (error) {
-                await charge.giveBack(paid.amount, cost[0].feature, `${tool.label} failed`);
+                await charge.giveBack(paid.amount, fee, `${tool.label} failed`);
                 const message = error instanceof Error ? error.message : String(error);
-                forModel = `The tool failed: ${message.slice(0, 400)}`;
-                send({ type: "result", id, ok: false, summary: message.slice(0, 200) });
+                /* a TypeError is our bug, not the user's: say so plainly, never paste the stack */
+                const plain = error instanceof TypeError ? "that step broke on our side" : message.slice(0, 400);
+                forModel = `The tool failed: ${plain}. Nothing was charged for it. Say what happened in one line and either try a different route or ask the user for what is missing.`;
+                send({ type: "result", id, ok: false, summary: plain.slice(0, 200) });
               }
             }
           }

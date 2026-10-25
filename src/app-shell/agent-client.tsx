@@ -450,7 +450,7 @@ export function AgentClient() {
     { label: "Clone a video's structure", text: "Take this video apart and give me new hooks and a shot list for my own version: " },
     { label: "Find where a photo was taken", text: "I attached a photo — where was it taken? Use the file's GPS first, then what is visible, and show your evidence." },
     { label: "Cut a film from free footage", text: "Find me 6 free archive clips about a rainy night in a city, then tell me how to cut them into a 30-second vertical film." },
-    { label: "Audit my page", text: "Audit this page and tell me the three fixes worth doing first: " },
+    { label: "Audit my page", text: "Audit this page and tell me the three fixes worth doing first: {origin}" },
     { label: "Leads in a city", text: "Find 20 cafés in Casablanca with their phone numbers and websites, and tell me which three are worth visiting first." },
     { label: "Teach me something", text: "Build me a short lesson on how compound interest works, with a quiz at the end." },
     { label: "Check a contract", text: "Read this contract and tell me what is risky for me as the tenant — plainly, not as legal advice:" },
@@ -479,7 +479,7 @@ export function AgentClient() {
             <div className="zn-commands" aria-label="Ready-made commands">
               <span>Commands</span>
               {COMMANDS.map((command) => (
-                <button key={command.label} type="button" onClick={() => setText(command.text)} title={command.text}>
+                <button key={command.label} type="button" onClick={() => setText(command.text.replace("{origin}", window.location.origin))} title={command.text}>
                   {command.label}
                 </button>
               ))}
@@ -543,7 +543,7 @@ export function AgentClient() {
       <div className="zn-composer-wrap">
         <div className="zn-commands zn-commands--bar" aria-label="Ready-made commands">
           {COMMANDS.slice(0, 6).map((command) => (
-            <button key={command.label} type="button" onClick={() => setText(command.text)} title={command.text}>
+            <button key={command.label} type="button" onClick={() => setText(command.text.replace("{origin}", window.location.origin))} title={command.text}>
               {command.label}
             </button>
           ))}
