@@ -15,7 +15,12 @@ import { routeChatComplete, type ChatMessage } from "@/router/engine";
 import { gatherWeb } from "@/router/web";
 import { runReaCommand } from "@/rea/tools";
 import { reverseTarget } from "@/agent/reverse";
+import { prove } from "@/agent/aegis";
 import { runTeam } from "@/agent/team";
+import { buildLesson, LANGS as CLASS_LANGS, LEVELS as CLASS_LEVELS } from "@/class/lesson";
+import { seoAudit } from "@/seo/audit";
+import { getSkill as getMethodSkill, SKILL_IDS } from "@/skills/library";
+import { buildVault } from "@/study/vault";
 import { earthWatch } from "@/live/earth";
 import { runShell } from "@/tools/run";
 import type { Line } from "@/tools/types";
@@ -488,6 +493,139 @@ export const TOOLS: Tool[] = [
     },
   },
   {
+    name: "seo_audit",
+    label: "Auditing a page for search",
+    signature: '{"url": "the page address, e.g. mariasnack.ma"}',
+    description:
+      "Crawls a real page now and scores it out of 100 on what search engines read: title, meta description, headings, alt text, canonical, Open Graph, schema, robots.txt, sitemap, internal links, mobile viewport and first-byte speed — each failure with the fix, in the order that matters. Also returns the phrases people actually type around the page's subject (Google's suggestions), so you can propose the pages to write. Free and keyless. Use it when the user asks why their site gets no visitors, or wants SEO work done on a real address.",
+    cost: () => [],
+    needs: 25,
+    run: async (args, context) => {
+      const url = str(args.url ?? args.site ?? args.domain, 300);
+      if (!url) return { ok: false, forModel: "Error: give the address of the page to audit.", summary: "No address" };
+      if (context.signal?.aborted) return { ok: false, forModel: "Stopped.", summary: "Stopped" };
+      const audit = await seoAudit({ url });
+      if (!audit.ok) return { ok: false, forModel: `Error: ${audit.error}`, summary: "No page" };
+      return {
+        ok: true,
+        forModel: `${audit.text}\n\n(These are the measured checks with their fixes. Tell the user the score, the three fixes that matter most for THEIR page, and the pages worth writing — do not paste the whole table, and never promise rankings.)`,
+        summary: `SEO ${audit.score}/100 (${audit.grade})`,
+        artifact: { kind: "text", title: `SEO · ${audit.finalUrl.replace(/^https?:\/\//, "").slice(0, 60)}`, text: audit.text },
+      };
+    },
+  },
+  {
+    name: "build_class",
+    label: "Building a class",
+    signature: '{"topic": "what the class teaches", "level": "beginner | intermediate | advanced", "minutes": 20, "language": "darija | en | fr | ar"}',
+    description: `Builds a whole lesson the user can watch and keep: ${CLASS_LEVELS.join("/")}, 10–45 minutes, in ${CLASS_LANGS.map((entry) => entry.id).join("/")} — slides with a teacher's narration for each, the questions AI classmates ask with the teacher's answers, a quiz that explains every answer, homework, and one offline HTML deck (arrow keys, read aloud) shown with a preview and a Publish button. Use it when the user wants to learn or teach a subject, asks for a course, a lesson, a training or an explanation built for beginners.`,
+    cost: () => [{ feature: "chat" }],
+    needs: 95,
+    run: async (args, context) => {
+      const topic = str(args.topic ?? args.subject ?? args.title, 600);
+      if (!topic) return { ok: false, forModel: "Error: say what the class is about.", summary: "No topic" };
+      if (context.signal?.aborted) return { ok: false, forModel: "Stopped.", summary: "Stopped" };
+      const lesson = await buildLesson({
+        topic,
+        level: str(args.level, 20),
+        minutes: Number(args.minutes),
+        language: str(args.language, 10),
+        signal: context.signal,
+      });
+      if (!lesson.ok) return { ok: false, forModel: `Error: ${lesson.error}`, summary: "No class" };
+      return {
+        ok: true,
+        forModel: `Class "${lesson.title}" built: ${lesson.slides.length} slides, ${lesson.quiz.length} quiz questions, ${lesson.questions.length} classmates, in ${lesson.ms / 1000}s. It is shown to the user with a preview, a Play button and a download. Do not paste the deck. Tell them what the class covers and that they can download it.`,
+        summary: `${lesson.slides.length} slides · ${lesson.quiz.length} quiz`,
+        artifact: { kind: "site", html: lesson.deckHtml, brief: `Class: ${lesson.title}` },
+      };
+    },
+  },
+  {
+    name: "study_vault",
+    label: "Building a study vault",
+    signature: '{"url": "the source link", "text": "or paste the source here", "language": "darija | en | fr | ar"}',
+    description:
+      "Turns a link or pasted document into a study vault — a map of contents, one note per area with the facts that matter, the traps people fall into and a glossary — plus a quiz whose correct answer is never hinted at, tracked per concept. Returns the vault as Markdown ([[links]] open in Obsidian) so the user can keep it. Use it when the user has to learn or revise something (a course, a contract, a manual, an article) and wants notes and questions, not a summary.",
+    cost: () => [{ feature: "chat" }],
+    needs: 95,
+    run: async (args, context) => {
+      const url = str(args.url ?? args.link ?? args.source, 500);
+      const text = typeof args.text === "string" ? args.text.slice(0, 30_000) : "";
+      if (!url && text.trim().length < 200) return { ok: false, forModel: "Error: give a link, or paste the document (at least a few paragraphs).", summary: "No source" };
+      if (context.signal?.aborted) return { ok: false, forModel: "Stopped.", summary: "Stopped" };
+      const vault = await buildVault({ url, text, language: str(args.language, 10), signal: context.signal });
+      if (!vault.ok) return { ok: false, forModel: `Error: ${vault.error}`, summary: "No vault" };
+      return {
+        ok: true,
+        forModel: `Vault "${vault.title}" built: ${vault.areas.length} areas, ${vault.questions.length} questions. The Markdown is saved as an artifact. Summarise what it covers and name the areas — never paste the whole vault.`,
+        summary: `${vault.areas.length} areas · ${vault.questions.length} questions`,
+        artifact: { kind: "text", title: `Study vault · ${vault.title}`.slice(0, 90), text: vault.markdown.slice(0, 20_000) },
+      };
+    },
+  },
+  {
+    name: "use_skill",
+    label: "Working from a skill",
+    signature: '{"skill": "the skill id", "task": "the actual job, with the user\'s facts and numbers"}',
+    description: `Runs one of Zin's method briefs on the user's job and returns the finished deliverable. Available skills: ${SKILL_IDS}. Founder skills (pitch-deck, fundraising-email, cold-outreach, sales-script, pricing, mvp-scoping, prd-writing, job-description, launch-plan, seo-basics, startup-context), design rules (web-wcag, ios-hig, android-m3, dashboard-design, landing-page), build discipline (plan-first, systematic-debug, verify-before-done, code-review, security-review) and learning (study-vault, quiz-master). Call it instead of improvising whenever the job matches one of those names.`,
+    cost: () => [{ feature: "chat" }],
+    needs: 60,
+    run: async (args, context) => {
+      const skill = getMethodSkill(str(args.skill ?? args.name, 60).toLowerCase());
+      if (!skill) {
+        return {
+          ok: false,
+          forModel: `Error: unknown skill. Use one of: ${SKILL_IDS}.`,
+          summary: "Unknown skill",
+        };
+      }
+      const task = str(args.task ?? args.brief ?? args.goal ?? args.text, 4000);
+      if (task.length < 8) return { ok: false, forModel: `Error: give the job to run the "${skill.id}" skill on.`, summary: "No task" };
+      if (context.signal?.aborted) return { ok: false, forModel: "Stopped.", summary: "Stopped" };
+      const answer = await routeChatComplete(
+        "auto",
+        [
+          { role: "system", content: `You are working from the "${skill.name}" skill. Follow it exactly.
+
+${skill.brief}` },
+          { role: "user", content: task },
+        ],
+        { temperature: 0.7, signal: context.signal },
+      );
+      const body = answer.content.trim();
+      if (body.length < 40) return { ok: false, forModel: "The skill run came back empty. Try again.", summary: "Empty" };
+      return {
+        ok: true,
+        forModel: `${body}\n\n(That is the "${skill.name}" deliverable, written by ${answer.model}. Give it to the user as it is, or take what they need from it — do not re-summarise it into nothing.)`,
+        summary: `${skill.name} done`,
+        artifact: { kind: "text", title: `${skill.name} · ${task.slice(0, 60)}`, text: body.slice(0, 20_000) },
+      };
+    },
+  },
+  {
+    name: "verify",
+    label: "Proving the work",
+    signature: '{"url": "the published page", "html": "or the page source itself", "note": "anything the check cannot see"}',
+    description:
+      "Proof before you say done. Runs fresh, deterministic checks on a page and returns the evidence: does it answer, how fast, are the tags closed, is the language and viewport set, is every image described and every button named, are the internal links and images alive, is there placeholder text left. Then it states what was covered, what was NOT covered, the residual risk and a confidence grade (A/B/C). Run it on a real address the user gave you or a tool returned (never one you invented), or on the HTML you built, before telling the user it is finished — and report its grade, not your opinion.",
+    cost: () => [],
+    needs: 30,
+    run: async (args) => {
+      const url = str(args.url ?? args.site ?? args.link, 400);
+      const html = typeof args.html === "string" ? args.html.slice(0, 800_000) : "";
+      const note = str(args.note, 200);
+      const proof = await prove({ ...(url ? { url } : {}), ...(html ? { html } : {}), ...(note ? { note } : {}) });
+      if (!proof.ok) return { ok: false, forModel: `Error: ${proof.error}`, summary: "Nothing to prove" };
+      return {
+        ok: true,
+        forModel: `${proof.text}\n\n(Report this honestly: the count, the failing checks with their fixes, what the check could not see, and the confidence grade. If it is C, say the work is not verified — do not call it finished.)`,
+        summary: `${proof.passed} passed · ${proof.failed} failed · ${proof.confidence}`,
+        artifact: { kind: "text", title: `Proof · ${proof.target.replace(/^https?:\/\//, "").slice(0, 60)}`, text: proof.text },
+      };
+    },
+  },
+  {
     name: "convert_script",
     label: "Converting the script",
     signature: '{"text": "the text", "to": "arabic | latin | english | french | darija"}',
@@ -512,7 +650,7 @@ export const TOOLS: Tool[] = [
   {
     name: "site_tools",
     label: "Checking the toolbox",
-    signature: '{"area": "all | tools | rea | watch | team | create | grow | money"}',
+    signature: '{"area": "all | tools | rea | watch | team | create | grow | learn | money"}',
     description:
       "The catalogue of everything Zin itself can do, and which of them you can run yourself: the Linux tools, the RE lab, image and video, films, voice, Instagram, leads, websites, workflows and the browser editors that only the user can press (the video editor, the motion studio, the voice recorder, the workflow builder). Call it when the user asks what the site can do, or when a job belongs to a tool you cannot run and you need to send them to the right page.",
     cost: () => [],
@@ -525,6 +663,11 @@ export const TOOLS: Tool[] = [
         { area: "rea", name: "reverse engineering of a whole site or app — stack, bundles, endpoints, secrets, exposure", how: "you: reverse_site" },
         { area: "watch", name: "live watch of a place — aircraft overhead, satellites and the next ISS pass, nearby earthquakes, storms, weather (public feeds)", how: "you: earth_watch" },
         { area: "team", name: "a team of specialists on one goal — analyst, builder, critic side by side", how: "you: delegate" },
+        { area: "grow", name: "SEO audit — score a page, the fixes, the searches around it (/seo)", how: "you: seo_audit" },
+        { area: "learn", name: "class — a topic becomes a lesson with a teacher, classmates and a quiz (/class)", how: "you: build_class" },
+        { area: "learn", name: "study vault — a link or a document becomes notes and a concept-tracked quiz (/study)", how: "you: study_vault" },
+        { area: "learn", name: "skills — 23 method briefs (founder, design, build, learn) the agent runs on a job (/skills)", how: "you: use_skill" },
+        { area: "learn", name: "proof — fresh checks on a page before anyone says done (/seo, /class)", how: "you: verify" },
         { area: "create", name: "images and image-to-video (/studio)", how: "you: generate_image, generate_video" },
         { area: "create", name: "films — 157 styles drawn in code (/films)", how: "you: make_film" },
         { area: "create", name: "voice-overs (/voice)", how: "you: speak (TTS). Recording and transcription: the user, on /voice" },

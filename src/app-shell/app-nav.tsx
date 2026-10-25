@@ -25,6 +25,10 @@ export type NavPage =
   | "tools"
   | "rea"
   | "watch"
+  | "seo"
+  | "class"
+  | "study"
+  | "skills"
   | "insta"
   | "leads"
   | "flow"
@@ -63,6 +67,16 @@ export const GROUPS: { id: string; label: string; items: Item[] }[] = [
       { id: "insta", href: "/insta", label: "Instagram", desc: "Reels, captions, carousels, plans", icon: "insta" },
       { id: "leads", href: "/leads", label: "Leads", desc: "Find businesses, phones and e-mails", icon: "leads" },
       { id: "flow", href: "/flow", label: "Workflows", desc: "Chain AI steps and automate", icon: "flow" },
+      { id: "seo", href: "/seo", label: "SEO audit", desc: "Score a page, find the fixes, see the searches", icon: "globe" },
+    ],
+  },
+  {
+    id: "learn",
+    label: "Learn",
+    items: [
+      { id: "class", href: "/class", label: "Class", desc: "A topic becomes a lesson, with a quiz", icon: "chat" },
+      { id: "study", href: "/study", label: "Study", desc: "A source becomes a vault and a tutor", icon: "film" },
+      { id: "skills", href: "/skills", label: "Skills", desc: "The briefs the agent works from", icon: "chip" },
     ],
   },
 ];

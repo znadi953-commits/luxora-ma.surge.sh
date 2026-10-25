@@ -85,7 +85,7 @@ async function fetchText(url: string, ms: number, signal?: AbortSignal): Promise
   return { type, body };
 }
 
-async function readPage(url: string, signal?: AbortSignal): Promise<{ title: string; text: string } | null> {
+export async function readPage(url: string, signal?: AbortSignal): Promise<{ title: string; text: string } | null> {
   const direct = await fetchText(url, 8_000, signal);
   if (direct) {
     const page = /html|xml/i.test(direct.type) ? htmlToText(direct.body) : { title: "", text: direct.body.trim() };

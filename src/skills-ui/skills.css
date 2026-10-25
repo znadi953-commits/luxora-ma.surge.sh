@@ -1,0 +1,205 @@
+/* /skills — cards of briefs, filterable, each one readable in place. */
+
+.zk-page {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 26px 18px 90px;
+}
+
+.zk-head h1 {
+  margin: 0;
+  font-size: clamp(24px, 3.4vw, 34px);
+  letter-spacing: -0.02em;
+}
+
+.zk-head p {
+  margin: 6px 0 0;
+  max-width: 76ch;
+  color: var(--zn-faint);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.zk-head code,
+.zk-foot code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12.5px;
+  color: #9fc3ff;
+}
+
+.zk-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+  margin: 18px 0 4px;
+}
+
+.zk-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.zk-tabs button,
+.zk-actions button {
+  padding: 8px 12px;
+  min-height: 38px;
+  border-radius: 11px;
+  border: 1px solid var(--zn-line);
+  background: var(--zn-panel);
+  color: var(--zn-faint);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.zk-tabs button[data-on="true"] {
+  border-color: var(--zn-accent);
+  color: var(--zn-text);
+}
+
+.zk-controls input[type="search"] {
+  flex: 1 1 220px;
+  max-width: 320px;
+  padding: 10px 13px;
+  min-height: 38px;
+  border-radius: 11px;
+  border: 1px solid var(--zn-line);
+  background: var(--zn-panel);
+  color: var(--zn-text);
+  font: inherit;
+  font-size: 13.5px;
+}
+
+.zk-controls input:focus-visible,
+.zk-tabs button:focus-visible,
+.zk-actions button:focus-visible {
+  outline: 2px solid var(--zn-accent);
+  outline-offset: 1px;
+}
+
+.zk-note {
+  color: var(--zn-faint);
+  font-size: 12.5px;
+  margin: 4px 0 14px;
+}
+
+.zk-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+
+.zk-card {
+  border: 1px solid var(--zn-line);
+  border-radius: 16px;
+  background: var(--zn-panel);
+  padding: 15px 16px;
+  display: grid;
+  gap: 10px;
+}
+
+.zk-card[data-open="true"] {
+  border-color: #2c8f66;
+}
+
+.zk-area {
+  display: inline-block;
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #6fd3a0;
+  border: 1px solid #24513c;
+  background: #10241b;
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+
+.zk-card h2 {
+  margin: 8px 0 4px;
+  font-size: 17px;
+  letter-spacing: -0.01em;
+}
+
+.zk-card header p {
+  margin: 0;
+  color: var(--zn-faint);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.zk-meta {
+  font-size: 12.5px;
+  color: #a9bbd4;
+  line-height: 1.5;
+}
+
+.zk-meta strong {
+  color: var(--zn-faint);
+  font-weight: 500;
+  text-transform: uppercase;
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  margin-right: 4px;
+}
+
+.zk-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.zk-actions button {
+  color: var(--zn-text);
+  min-height: 34px;
+  padding: 6px 11px;
+  font-size: 12.5px;
+}
+
+.zk-brief {
+  border-top: 1px dashed var(--zn-line);
+  padding-top: 10px;
+}
+
+.zk-brief p {
+  margin: 0 0 8px;
+  color: #c9d7ea;
+  font-size: 13.5px;
+  line-height: 1.65;
+}
+
+.zk-brief small {
+  color: var(--zn-faint);
+  font-size: 12px;
+}
+
+.zk-empty {
+  color: var(--zn-faint);
+  font-size: 14px;
+}
+
+.zk-foot {
+  margin-top: 28px;
+  border-top: 1px solid var(--zn-line);
+  padding-top: 16px;
+}
+
+.zk-foot h2 {
+  font-size: 15px;
+  margin: 0 0 8px;
+}
+
+.zk-foot p {
+  margin: 0 0 8px;
+  max-width: 76ch;
+  color: var(--zn-faint);
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+
+.zk-foot a {
+  color: var(--zn-accent);
+}
