@@ -11,6 +11,7 @@ import {
   twitterFor,
 } from "@/site";
 
+import { CrashGuard } from "@/app-shell/crash-guard";
 import { shellFont } from "@/app-shell/font";
 
 import "./base.css";
@@ -99,6 +100,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="en" translate="no" className="notranslate">
       <body className={shellFont.variable}>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(STRUCTURED_DATA) }} />
+        <CrashGuard />
         {children}
       </body>
     </html>
