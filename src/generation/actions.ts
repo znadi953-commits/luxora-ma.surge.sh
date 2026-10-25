@@ -123,7 +123,7 @@ async function submitFree(plane: GenerationPlane): Promise<string> {
   if (plane.model === FREE_IMAGE_HD_ID) {
     return finishFree("image", async (name) => {
       const image = await generateHdImageNow({ prompt, enhance, ...freeHdDimensions(aspectRatio) });
-      return storeFreeMedia(`${name}.${image.ext}`, image.bytes, image.contentType);
+      return storeFreeMedia(`${name}.${image.ext}`, image.bytes, image.contentType, prompt);
     });
   }
 
@@ -139,7 +139,7 @@ async function submitFree(plane: GenerationPlane): Promise<string> {
         image,
         ...freeWanDimensions(aspectRatio),
       });
-      return storeFreeMedia(`${name}.mp4`, bytes, "video/mp4");
+      return storeFreeMedia(`${name}.mp4`, bytes, "video/mp4", prompt);
     });
   }
 
@@ -155,7 +155,7 @@ async function submitFree(plane: GenerationPlane): Promise<string> {
       lastImage: plane.media.end?.[0]?.url,
     };
     const run = plane.model === FREE_VIDEO_H3_ID ? generateH3VideoNow : generateLtx2VideoNow;
-    return finishFree("video", async (name) => storeFreeMedia(`${name}.mp4`, await run(input), "video/mp4"));
+    return finishFree("video", async (name) => storeFreeMedia(`${name}.mp4`, await run(input), "video/mp4", prompt));
   }
 
   const isVideo = getModel(plane.model).surface === "video";
@@ -170,10 +170,10 @@ async function submitFree(plane: GenerationPlane): Promise<string> {
   if (!runFreeInRequest()) return isVideo ? enqueueFreeVideo(video) : enqueueFreeImage(image);
   return isVideo
     ? finishFree("video", async (name) =>
-        storeFreeMedia(`${name}.mp4`, await generateFreeVideoNow(video), "video/mp4"),
+        storeFreeMedia(`${name}.mp4`, await generateFreeVideoNow(video), "video/mp4", prompt),
       )
     : finishFree("image", async (name) =>
-        storeFreeMedia(`${name}.jpg`, await generateFreeImageNow(image), "image/jpeg"),
+        storeFreeMedia(`${name}.jpg`, await generateFreeImageNow(image), "image/jpeg", prompt),
       );
 }
 

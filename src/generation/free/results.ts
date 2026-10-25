@@ -3,6 +3,8 @@ import path from "node:path";
 
 import { put } from "@vercel/blob";
 
+import { currentDeviceId, kindOfContentType, recordAsset } from "@/gallery";
+
 import type { GenerationStatus } from "../platform";
 import { FREE_MEDIA_DIR } from "./pollinations";
 
@@ -28,8 +30,22 @@ export function blobToken(): string {
   );
 }
 
-/** Stores finished media and returns the URL the gallery will keep. */
-export async function storeFreeMedia(name: string, bytes: Buffer, contentType: string): Promise<string> {
+/** Stores finished media and returns the URL the gallery will keep. `title` is what the library
+    shows instead of the file name: the prompt for a picture, the first words for a voice-over. */
+export async function storeFreeMedia(name: string, bytes: Buffer, contentType: string, title?: string): Promise<string> {
+  const url = await storeFreeMediaBytes(name, bytes, contentType);
+  /* one index entry per finished file, so the library can list it later */
+  await recordAsset({
+    deviceId: await currentDeviceId(),
+    kind: kindOfContentType(contentType, name),
+    title: (title ?? "").trim().slice(0, 160) || name.replace(/^free_/, "").replace(/\.[a-z0-9]+$/i, ""),
+    url,
+    meta: { bytes: bytes.byteLength, contentType },
+  });
+  return url;
+}
+
+async function storeFreeMediaBytes(name: string, bytes: Buffer, contentType: string): Promise<string> {
   const token = blobToken();
   /* A store connected to a Vercel project gives either a read-write token or
      (newer connections) BLOB_STORE_ID + the function's OIDC token, which the

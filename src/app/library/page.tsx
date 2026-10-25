@@ -1,0 +1,167 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+
+import { AppNav } from "@/app-shell/app-nav";
+import { shellFont } from "@/app-shell/font";
+import { currentUser } from "@/auth/current";
+import { latestPlan } from "@/agent/plan";
+import { currentDeviceId, listAssets, libraryStats, type Asset, type AssetKind } from "@/gallery";
+
+import "@/app-shell/shell.css";
+import "@/library-ui/library.css";
+
+export const metadata: Metadata = {
+  title: "Library",
+  description: "Everything made on this device — images, videos, voice-overs, decks, films, sites and drafts — in one list.",
+  robots: { index: false, follow: false },
+};
+export const dynamic = "force-dynamic";
+
+const FILTERS: { id: AssetKind | "all"; label: string }[] = [
+  { id: "all", label: "Everything" },
+  { id: "image", label: "Images" },
+  { id: "video", label: "Video" },
+  { id: "audio", label: "Voice" },
+  { id: "deck", label: "Decks" },
+  { id: "film", label: "Films" },
+  { id: "site", label: "Sites" },
+  { id: "vault", label: "Vaults" },
+  { id: "draft", label: "Drafts" },
+];
+
+function size(bytes: number): string {
+  if (!bytes) return "";
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+}
+
+function when(iso: string): string {
+  const date = new Date(iso);
+  const days = Math.round((Date.now() - date.getTime()) / 86_400_000);
+  if (days <= 0) return "today";
+  if (days === 1) return "yesterday";
+  if (days < 30) return `${days} days ago`;
+  return date.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+}
+
+function Card({ asset }: { asset: Asset }) {
+  const bytes = Number(asset.meta.bytes ?? 0);
+  const meta = [size(bytes), when(asset.createdAt)].filter(Boolean).join(" · ");
+  const preview =
+    asset.kind === "image" && asset.url ? (
+      /* eslint-disable-next-line @next/next/no-img-element */
+      <img src={asset.url} alt={asset.title || "image"} loading="lazy" />
+    ) : asset.kind === "video" && asset.url ? (
+      <video src={asset.url} muted playsInline preload="metadata" />
+    ) : asset.kind === "audio" && asset.url ? (
+      <audio src={asset.url} controls preload="none" />
+    ) : (
+      <span className="lib-glyph" aria-hidden>
+        {asset.kind === "deck" ? "▤" : asset.kind === "film" ? "▷" : asset.kind === "vault" ? "▦" : asset.kind === "site" ? "◫" : "✎"}
+      </span>
+    );
+  return (
+    <li className="lib-card">
+      <div className="lib-shot">{preview}</div>
+      <div className="lib-body">
+        <p className="lib-kind">{asset.kind}</p>
+        <p className="lib-title">{asset.title || "(untitled)"}</p>
+        <p className="lib-meta">{meta}</p>
+        {asset.url ? (
+          <a className="lib-link" href={asset.url} target="_blank" rel="noreferrer">
+            Open
+          </a>
+        ) : (
+          <span className="lib-link lib-link-off">saved here</span>
+        )}
+        {typeof asset.meta.text === "string" && asset.meta.text ? (
+          <details className="lib-details">
+            <summary>Read it</summary>
+            <pre>{String(asset.meta.text).slice(0, 4000)}</pre>
+          </details>
+        ) : null}
+      </div>
+    </li>
+  );
+}
+
+export default async function LibraryPage({ searchParams }: { searchParams: Promise<{ kind?: string }> }) {
+  const user = await currentUser();
+  if (!user) redirect("/login");
+  const params = await searchParams;
+  const kind = (FILTERS.find((filter) => filter.id === params.kind)?.id ?? "all") as AssetKind | "all";
+
+  /* the index is keyed by the browser's device id — the same key the media store and the agent
+     write with — and falls back to the account's device for a browser that has no cookie yet */
+  const deviceId = (await currentDeviceId()) ?? user.device_id ?? "";
+  const [assets, stats, plan] = await Promise.all([listAssets(deviceId, { kind, limit: 60 }), libraryStats(deviceId), latestPlan(deviceId)]);
+
+  return (
+    <div className={`zn ${shellFont.variable}`}>
+      <AppNav current="library" />
+      <main className="lib">
+        <header className="lib-head">
+          <div>
+            <p className="lib-eyebrow">Library</p>
+            <h1>Everything you made</h1>
+            <p className="lib-sub">
+              {stats.total
+                ? `${stats.total} items${stats.bytes ? ` · ${size(stats.bytes)} of media` : ""}${stats.last ? ` · last one ${when(stats.last)}` : ""}, filed by this browser. Images and videos live in the blob store, decks and drafts stay in the chat — this is the index over both.`
+                : "Nothing yet. Make an image, a class, a film or a draft and it lands here by itself."}
+            </p>
+          </div>
+          <div className="lib-counts">
+            {stats.byKind.slice(0, 5).map((entry) => (
+              <span key={entry.kind} className="lib-pill">
+                {entry.n} {entry.kind}
+              </span>
+            ))}
+          </div>
+        </header>
+
+        {plan ? (
+          <section className="lib-plan" aria-label="The job in progress">
+            <p className="lib-eyebrow">Job in progress</p>
+            <h2>{plan.goal}</h2>
+            <ol>
+              {plan.steps.map((step, index) => (
+                <li key={`${step.title}-${index}`} data-state={step.state}>
+                  <span className="lib-step-icon" aria-hidden>
+                    {step.state === "done" ? "✔" : step.state === "doing" ? "▶" : step.state === "blocked" ? "✖" : "○"}
+                  </span>
+                  <span>{step.title}</span>
+                  {step.note ? <em>{step.note}</em> : null}
+                </li>
+              ))}
+            </ol>
+            <p className="lib-meta">
+              {plan.steps.filter((step) => step.state === "done").length}/{plan.steps.length} done · updated {when(plan.updatedAt)} · the agent moves it, you can ask it “where are we?”
+            </p>
+          </section>
+        ) : null}
+
+        <nav className="lib-filters" aria-label="Filter by kind">
+          {FILTERS.map((filter) => (
+            <Link key={filter.id} href={filter.id === "all" ? "/library" : `/library?kind=${filter.id}`} aria-current={kind === filter.id ? "page" : undefined}>
+              {filter.label}
+            </Link>
+          ))}
+        </nav>
+
+        {assets.length ? (
+          <ul className="lib-grid">
+            {assets.map((asset) => (
+              <Card key={asset.id} asset={asset} />
+            ))}
+          </ul>
+        ) : (
+          <p className="lib-empty">
+            {stats.total ? "Nothing of that kind yet." : "The library fills itself: the agent's images, videos and voice-overs, the decks from /class, the vaults from /study and every draft it writes."}
+          </p>
+        )}
+      </main>
+    </div>
+  );
+}

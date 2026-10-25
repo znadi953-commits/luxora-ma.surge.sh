@@ -28,6 +28,10 @@ import { runShell } from "@/tools/run";
 import type { Line } from "@/tools/types";
 import { convertText, CONVERSIONS, type Conversion } from "@/voice/convert";
 import { speakGemini } from "@/voice/tts-gemini";
+import { searchPapers } from "@/research/papers";
+import { academicWriter } from "@/research/write";
+import { taskPlan } from "@/agent/plan";
+import { libraryText, listAssets, libraryStats } from "@/gallery";
 
 /* The agent's tools: the same free engines the rest of the site uses (web search, page reader,
    image and video models, Google Maps leads, voice, the website builder, Instagram skills). */
@@ -48,6 +52,8 @@ export type ToolContext = {
   origin: string;
   /** the pictures the user attached to the latest message (data: URLs) */
   images: string[];
+  /** the browser's device id — the key the library and the plan are filed under */
+  deviceId?: string;
   /** seconds left before the function's time runs out */
   secondsLeft: () => number;
 };
@@ -155,9 +161,9 @@ export const TOOLS: Tool[] = [
       let url: string;
       if (args.hd === true) {
         const image = await generateHdImageNow({ prompt, enhance: false, ...freeHdDimensions(ratio) });
-        url = await storeFreeMedia(`${name}.${image.ext}`, image.bytes, image.contentType);
+        url = await storeFreeMedia(`${name}.${image.ext}`, image.bytes, image.contentType, prompt);
       } else {
-        url = await storeFreeMedia(`${name}.jpg`, await generateFreeImageNow({ prompt, enhance: false, ...freeDimensions(ratio) }), "image/jpeg");
+        url = await storeFreeMedia(`${name}.jpg`, await generateFreeImageNow({ prompt, enhance: false, ...freeDimensions(ratio) }), "image/jpeg", prompt);
       }
       return { ok: true, forModel: `Image created and shown to the user: ${url}`, summary: ratio, artifact: { kind: "image", url, prompt } };
     },
@@ -176,7 +182,7 @@ export const TOOLS: Tool[] = [
       const bytes = args.sound === true
         ? await generateLtx2VideoNow({ prompt, enhance: false, duration: 4, aspectRatio: soundAspect(ratio) })
         : await generateWanVideoNow({ prompt, enhance: false, duration: 3, ...freeWanDimensions(ratio) });
-      const url = await storeFreeMedia(`${newName("v")}.mp4`, bytes, "video/mp4");
+      const url = await storeFreeMedia(`${newName("v")}.mp4`, bytes, "video/mp4", prompt);
       return { ok: true, forModel: `Video created and shown to the user: ${url}`, summary: ratio, artifact: { kind: "video", url, prompt } };
     },
   },
@@ -324,7 +330,7 @@ export const TOOLS: Tool[] = [
       const text = str(args.text, 5000);
       if (!text) return { ok: false, forModel: "Error: empty text.", summary: "No text" };
       const audio = await speakGemini(text, str(args.voice, 20) || "Kore");
-      const url = await storeFreeMedia(`free_a_${crypto.randomUUID()}.wav`, audio, "audio/wav");
+      const url = await storeFreeMedia(`free_a_${crypto.randomUUID()}.wav`, audio, "audio/wav", text.slice(0, 120));
       return { ok: true, forModel: `Voice-over created and shown to the user: ${url}`, summary: `${text.length} characters`, artifact: { kind: "audio", url, text } };
     },
   },
@@ -687,6 +693,117 @@ export const TOOLS: Tool[] = [
     },
   },
   {
+    name: "find_papers",
+    label: "Searching the papers",
+    signature: '{"query": "the topic, in the words a paper would use", "limit": 10, "from": 2018, "sort": "relevance | new | cited"}',
+    description:
+      "Searches real scholarly literature — OpenAlex, Crossref and arXiv, all free and keyless — and returns numbered papers with authors, year, venue, citation count, DOI, an open-access link and the abstract. Use it before any academic writing, for a literature review, to check whether something has already been studied, or when the user asks what the research says. Everything it returns exists: cite from this list only.",
+    cost: () => [{ feature: "chat" }],
+    needs: 25,
+    run: async (args, context) => {
+      const query = str(args.query ?? args.topic ?? args.q, 300);
+      if (query.trim().length < 3) return { ok: false, forModel: "Error: give the topic to search the literature for.", summary: "No topic" };
+      if (context.signal?.aborted) return { ok: false, forModel: "Stopped.", summary: "Stopped" };
+      const found = await searchPapers({
+        query,
+        limit: Number(args.limit) || 10,
+        from: Number(args.from) || undefined,
+        sort: (["relevance", "new", "cited"] as const).find((value) => value === String(args.sort ?? "").toLowerCase()),
+      });
+      if (!found.ok) return { ok: false, forModel: `Error: ${found.error}`, summary: "Nothing found" };
+      return {
+        ok: true,
+        forModel: `${found.text}\n\n(Report the papers that actually answer the question, with their numbers: author, year, venue, citations. Say which ones are open access. Do not invent papers beyond this list.)`,
+        summary: `${found.papers.length} papers · ${found.openAccessShare}% open access`,
+        artifact: { kind: "text", title: `Literature · ${query}`.slice(0, 80), text: found.text.slice(0, 18_000) },
+      };
+    },
+  },
+  {
+    name: "academic_writer",
+    label: "Drafting the paper",
+    signature: '{"topic": "the research question", "kind": "literature-review | abstract | essay | method | discussion | proposal", "words": 900, "language": "en | fr | ar", "style": "any register the user asked for"}',
+    description:
+      "Writes a piece of academic text on the real literature: it searches OpenAlex, Crossref and arXiv first, gives the model ONLY those numbered sources, then audits the draft — every [n] must point at a source that exists, unused sources and unsourced statistics are reported, and the reference list is built from the DOIs. Use it for a literature review, an abstract, a methods or discussion section, an essay or a research proposal. Returns Markdown saved as an artifact, never pasted whole.",
+    cost: () => [{ feature: "chat" }],
+    needs: 110,
+    run: async (args, context) => {
+      const topic = str(args.topic ?? args.question ?? args.brief ?? args.title, 600);
+      if (topic.trim().length < 8) return { ok: false, forModel: "Error: give the topic or the research question in a sentence.", summary: "No topic" };
+      if (context.signal?.aborted) return { ok: false, forModel: "Stopped.", summary: "Stopped" };
+      const draft = await academicWriter({
+        topic,
+        kind: str(args.kind ?? args.type, 40),
+        words: Number(args.words) || undefined,
+        language: str(args.language ?? args.lang, 12),
+        style: str(args.style, 200),
+        signal: context.signal,
+      });
+      if (!draft.ok) return { ok: false, forModel: `Error: ${draft.error}`, summary: "No draft" };
+      const citedLine = draft.cited.length ? `cites [${draft.cited.join(", ")}]` : "cites nothing";
+      return {
+        ok: true,
+        forModel: `${draft.markdown.slice(0, 9000)}\n\n(Created: "${draft.title}", ${draft.words} words, ${citedLine} out of ${draft.sources.length} sources found — the Markdown is saved as an artifact with the full reference list. Warnings to pass on${draft.warnings.length ? `: ${draft.warnings.join(" | ")}` : ": none"}. Summarise it, name the sources by author and year, and say it is a draft to check at the DOI — do not claim it is submission-ready.)`,
+        summary: `${draft.kind} · ${draft.words} words · ${draft.cited.length}/${draft.sources.length} sources cited`,
+        artifact: { kind: "text", title: `${draft.title}`.slice(0, 90), text: draft.markdown.slice(0, 24_000) },
+      };
+    },
+  },
+  {
+    name: "task_plan",
+    label: "Moving the plan",
+    signature: '{"action": "show | create | add | start | done | block | note | close | replace", "goal": "the finished job", "steps": ["step 1", "step 2"], "step": 2, "note": "what happened"}',
+    description:
+      "The job that takes more than one turn, written down in the database: a goal, ordered steps (todo / doing / done / blocked) and a note. Create it for any real multi-step project, then at the start of every later turn call show, move exactly one step with start or done and quote its note as evidence. It survives the chat: nobody has to remember where the work stopped. Use the show action whenever the user asks where things stand, and the block action when something stops a step.",
+    cost: () => [],
+    needs: 8,
+    run: async (args, context) => {
+      if (!context.deviceId) return { ok: false, forModel: "Error: this request has no device identity, so a plan cannot be saved.", summary: "No device" };
+      const action = (str(args.action ?? args.op, 20) || "show").toLowerCase();
+      const result = await taskPlan({
+        action: action as "show",
+        goal: str(args.goal ?? args.title ?? args.objective, 300),
+        steps: Array.isArray(args.steps) ? (args.steps as unknown[]).map((step) => String(step)).slice(0, 40) : str(args.steps, 3000),
+        step: typeof args.step === "number" ? args.step : str(args.step ?? args.index, 80),
+        note: str(args.note ?? args.result ?? args.evidence, 500),
+        deviceId: context.deviceId,
+      });
+      if (!result.ok) return { ok: false, forModel: `Error: ${result.error}`, summary: "No plan" };
+      const open = result.plan.steps.filter((step) => step.state !== "done").length;
+      return {
+        ok: true,
+        forModel: `${result.text}\n\n(Read that back to the user in their own language: finished steps, the step in flight, and what is next. Do not invent a state that is not in the list.)`,
+        summary: `${result.plan.steps.length - open}/${result.plan.steps.length} done${result.plan.status === "closed" ? " · closed" : ""}`,
+        artifact: { kind: "text", title: `Plan · ${result.plan.goal}`.slice(0, 80), text: result.text },
+      };
+    },
+  },
+  {
+    name: "library",
+    label: "Opening the library",
+    signature: '{"kind": "all | image | video | audio | deck | film | site | vault | draft", "limit": 25}',
+    description:
+      "The user's own library: every image, video, voice-over, deck, film, site and draft made on this browser/device, newest first, with dates, links and sizes. Use it when the user asks what they made, where a file is, or to reuse/pick among their old work — instead of guessing or asking them to find it.",
+    cost: () => [],
+    needs: 10,
+    run: async (args, context) => {
+      if (!context.deviceId) return { ok: false, forModel: "Error: no device identity on this request, so the library cannot be read.", summary: "No device" };
+      const kind = (str(args.kind, 20) || "all").toLowerCase() as "all";
+      const limit = Math.min(60, Math.max(5, Number(args.limit) || 25));
+      const [text, stats, items] = await Promise.all([libraryText(context.deviceId, kind, limit), libraryStats(context.deviceId), listAssets(context.deviceId, { kind, limit })]);
+      if (!stats.total) {
+        return { ok: false, forModel: "The library is empty: nothing has been made on this device yet. Offer to make something.", summary: "Empty library" };
+      }
+      const list = items.slice(0, 12).map((asset) => `[${asset.kind}] ${asset.title || "(untitled)"}${asset.url ? ` — ${asset.url}` : ""}`);
+      return {
+        ok: true,
+        forModel: `${text}\n\n${list.length ? `Most recent:\n${list.join("\n")}\n\n` : ""}(Answer with what is in the library. Give links only for the items that have one. Never invent an entry.)`,
+        summary: `${stats.total} items · ${stats.byKind.slice(0, 3).map((entry) => `${entry.n} ${entry.kind}`).join(", ")}`,
+        artifact: { kind: "text", title: "Library", text },
+      };
+    },
+  },
+  {
     name: "convert_script",
     label: "Converting the script",
     signature: '{"text": "the text", "to": "arabic | latin | english | french | darija"}',
@@ -727,7 +844,11 @@ export const TOOLS: Tool[] = [
         { area: "grow", name: "SEO audit — score a page, the fixes, the searches around it (/seo)", how: "you: seo_audit" },
         { area: "learn", name: "class — a topic becomes a lesson with a teacher, classmates and a quiz (/class)", how: "you: build_class" },
         { area: "learn", name: "study vault — a link or a document becomes notes and a concept-tracked quiz (/study)", how: "you: study_vault" },
-        { area: "learn", name: "skills — 23 method briefs (founder, design, build, learn) the agent runs on a job (/skills)", how: "you: use_skill" },
+        { area: "learn", name: "skills — 28 method briefs (founder, design, build, learn, research) the agent runs on a job (/skills)", how: "you: use_skill" },
+        { area: "learn", name: "research — real papers from OpenAlex, Crossref and arXiv, numbered, with DOIs and open-access links", how: "you: find_papers" },
+        { area: "learn", name: "academic writer — a literature review, abstract, method, discussion or proposal drafted on those papers, then citation-audited", how: "you: academic_writer" },
+        { area: "tools", name: "library — everything this device made (images, videos, voice, decks, films, sites, vaults, drafts) in one list (/library)", how: "you: library" },
+        { area: "tools", name: "task plan — a multi-step job saved in the database with todo / doing / done / blocked steps, so it survives the chat", how: "you: task_plan" },
         { area: "learn", name: "proof — fresh checks on a page before anyone says done (/seo, /class)", how: "you: verify" },
         { area: "grow", name: "design review — a page or a screenshot against HIG / Material 3 / WCAG, with measured contrast", how: "you: design_review" },
         { area: "grow", name: "contract review — clauses, missing clauses, the risks with their fix, not legal advice", how: "you: contract_review" },

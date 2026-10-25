@@ -25,6 +25,7 @@ export type NavPage =
   | "tools"
   | "rea"
   | "watch"
+  | "library"
   | "seo"
   | "class"
   | "study"
@@ -46,6 +47,7 @@ export const PRIMARY: Item[] = [
   { id: "tools", href: "/tools", label: "Tools", desc: "Linux toolbox: sherlock, nmap, yt-dlp, scrapy…", icon: "terminal" },
   { id: "rea", href: "/rea", label: "RE lab", desc: "Reverse engineering: APK, ELF, PCAP, bundles", icon: "chip" },
   { id: "watch", href: "/watch", label: "Live watch", desc: "Aircraft, satellites, quakes over a place", icon: "globe" },
+  { id: "library", href: "/library", label: "Library", desc: "Everything you made, in one list", icon: "clip" },
 ];
 
 export const GROUPS: { id: string; label: string; items: Item[] }[] = [

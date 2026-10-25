@@ -11,12 +11,17 @@
      round, never hinting at the right answer.
    - Aegis (© 2025 Jesse Vincent) is a method pack for coding agents: plan against the real
      baseline, prove completion with fresh evidence, close the loop instead of declaring "done".
+   - academic-research-skills (© 2026 Imbad0202) covers the research pipeline end to end — the
+     question, the literature, the method, the screen, the paper, the referee's answer. Its files
+     are CC BY-NC 4.0 (non-commercial), so no text is reused: the coverage became the "research"
+     area below, written for Zin, and src/research/* is the runnable half (real papers, audited
+     citations) that a brief alone could not do.
 
    What travelled here is the coverage and the discipline, in Zin's own words and shaped for one
    serverless function: each brief is sent as the system prompt of the skill's run, and returns a
    deliverable the user can copy. No file is copied from those repositories. */
 
-export type SkillArea = "founder" | "design" | "build" | "learn";
+export type SkillArea = "founder" | "design" | "build" | "learn" | "research";
 
 export type Skill = {
   id: string;
@@ -35,6 +40,7 @@ export const AREAS: { id: SkillArea; label: string; note: string }[] = [
   { id: "design", label: "Design", note: "iOS HIG, Material 3, WCAG 2.2, dashboards" },
   { id: "build", label: "Build", note: "the Aegis discipline: plan, debug, prove, review" },
   { id: "learn", label: "Learn", note: "a source becomes a vault, a vault becomes a quiz" },
+  { id: "research", label: "Research", note: "the question, the literature, the method, the referee" },
 ];
 
 export const SKILLS: Skill[] = [
@@ -251,6 +257,52 @@ export const SKILLS: Skill[] = [
     output: "questions whose answers only someone who studied can pick",
     brief:
       "Every question tests one named concept and is answerable only from knowing the material: ask about behaviour, purpose, output, or a scenario — never a wording detail, never the answer echoed in the options, never '(all of the above)'. Four options, three of them real misconceptions from the same domain, none carrying a hint ('recommended', 'obviously', the longest one). Put the right answer in a different position each time. Mix easy / medium / hard, and for each question write why the right one is right and why the tempting wrong one is wrong. When re-testing a weak concept, change the context, never the same sentence.",
+  },
+  /* ---------- research ---------- */
+  {
+    id: "research-question",
+    area: "research",
+    name: "Research question",
+    when: "a vague interest has to become a question a study can answer",
+    output: "one question, its scope, its variables and what would count as an answer",
+    brief:
+      "Turn the topic into a question that can be answered with evidence. Produce: three candidate questions ranked, and for the winner — the population, the phenomenon, the comparison if any, the outcome, the time window; the concepts that must be defined operationally (how they will be measured, with what instrument); the scope limits (what this study will NOT cover, said out loud); the three literatures it sits between; and the finding that would make you change your mind. Name the confounders and the likely sampling problem. Refuse a question that cannot be answered with the means the author has — then offer the version that can.",
+  },
+  {
+    id: "literature-matrix",
+    area: "research",
+    name: "Literature matrix",
+    when: "a pile of papers has to become an argument instead of a list",
+    output: "a matrix of sources, the camps, the contradictions and the gap",
+    brief:
+      "For each source record: what it studied, on whom, with what method, what it found, its main limit, and the sentence you would quote. Then group the sources into 2–4 camps by what they claim — not by year or author. Show where the camps agree (the settled ground), where they contradict each other (and whether the contradiction is method, sample or definition), and which question no camp answers. End with the gap stated as one sentence the author's study can fill. Never invent a source; if a claim has no source, mark it 'unsupported' rather than decorating it.",
+  },
+  {
+    id: "method-design",
+    area: "research",
+    name: "Method design",
+    when: "the study has to be repeatable, ethical and actually feasible",
+    output: "design, sample, instruments, procedure, analysis and ethics",
+    brief:
+      "Design the study so a stranger could repeat it. Produce: the design and why it fits the question; the sample (who, how many, how recruited, inclusion and exclusion, and a power or saturation argument that is honest about its assumptions); the instruments and their validity; the exact procedure step by step with timings; the variables and how each is coded; the analysis plan named in advance with the test for each hypothesis; the threats to validity and how each is handled; and the ethics (consent, data protection, storage, who can see the raw data, how long it is kept). If the plan cannot be carried out with the resources named, say so and give the smaller study that can.",
+  },
+  {
+    id: "review-screen",
+    area: "research",
+    name: "Screening & PRISMA",
+    when: "a review needs reproducible inclusion, not cherry-picking",
+    output: "criteria, the flow of records, the extraction table, the bias check",
+    brief:
+      "Build the systematic-review scaffolding: the search strings per database, the inclusion and exclusion criteria written as decision rules, the screening procedure (title/abstract then full text, two passes, how disagreements are settled), and the PRISMA flow with the numbers at every stage. Then the extraction table columns and the quality/bias appraisal you will apply to each study. Flag the places where a reviewer could bend the rules and add the guard. If the number of included studies is small, say what that means for the strength of the conclusion instead of over-claiming it.",
+  },
+  {
+    id: "referee-report",
+    area: "research",
+    name: "Referee report",
+    when: "a paper has been read and the author needs the honest verdict",
+    output: "a structured review: summary, major, minor, recommendation",
+    brief:
+      "Review the paper as a demanding but fair referee. Produce: a two-line summary of what the paper claims; the contribution judged against what already exists; then major issues ordered by how much they threaten the conclusion — each one naming the page or claim, why it is a problem, and what would fix it; then minor issues (clarity, citations, figures, statistics reporting); then the questions the authors must answer. Check specifically: is the claim supported by the data shown, is the method described well enough to repeat, are the statistics reported with effect sizes and uncertainty, and does the discussion admit the limits. End with a recommendation and the one change that matters most.",
   },
 ];
 

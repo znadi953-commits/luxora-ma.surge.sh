@@ -32,7 +32,7 @@ export async function POST(request: Request) {
   const farmed = (await signupsFromIp(ip, 24)) >= 30 || (device !== "" && (await signupsFromDevice(device)) >= 2);
   const bonus = farmed ? 0 : pricing.signupBonus;
 
-  const user = await createUser({ email, name, passwordHash: await hashPassword(password), bonus, ip, device });
+  const user = await createUser({ email, name, passwordHash: await hashPassword(password), bonus, ip, device: device || null });
   if (user === "taken") return jsonError("An account with this e-mail already exists. Sign in instead.", 409);
   return signedIn(request, user, {
     notice: farmed ? "Your account is ready. The free welcome tokens were already claimed from this device or network." : undefined,

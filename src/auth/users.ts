@@ -87,7 +87,9 @@ export async function createUser(input: {
   passwordHash: string;
   bonus: number;
   ip: string;
-  device: string;
+  /** the browser's device id, when it has one — an empty one is stored as null so a later
+      sign-in can adopt it instead of minting a fresh library key every time */
+  device: string | null;
 }): Promise<UserRow | "taken"> {
   const email = normalizeEmail(input.email);
   const role = adminEmails().includes(email) ? "admin" : "user";
@@ -95,14 +97,14 @@ export async function createUser(input: {
     const rows = await query<UserRow>(
       `with u as (
          insert into ${t("users")} (id, email, name, password_hash, tokens, role, signup_ip, signup_device, device_id, last_seen_at)
-         values ($1, $2, $3, $4, $5, $6, $7, $8, $8, now())
+         values ($1, $2, $3, $4, $5, $6, $7, nullif($8, ''), nullif($8, ''), now())
          returning *
        ), l as (
          insert into ${t("ledger")} (user_id, delta, balance_after, kind, note)
          select id, tokens, tokens, 'bonus', 'Welcome bonus' from u where tokens > 0
        )
        select * from u`,
-      [newId(), email, input.name.trim().slice(0, 80), input.passwordHash, Math.max(0, input.bonus), role, input.ip.slice(0, 64), input.device.slice(0, 64)],
+      [newId(), email, input.name.trim().slice(0, 80), input.passwordHash, Math.max(0, input.bonus), role, input.ip.slice(0, 64), (input.device ?? "").slice(0, 64)],
     );
     return rows[0] ?? "taken";
   } catch (error) {
@@ -179,7 +181,7 @@ export async function ledgerFor(userId: string, limit = 50): Promise<LedgerRow[]
 }
 
 export async function setDeviceId(userId: string, deviceId: string): Promise<void> {
-  await query(`update ${t("users")} set device_id = $2 where id = $1 and device_id is null`, [userId, deviceId]);
+  await query(`update ${t("users")} set device_id = $2 where id = $1 and coalesce(device_id, '') = ''`, [userId, deviceId]);
 }
 
 export async function touchUser(userId: string): Promise<void> {

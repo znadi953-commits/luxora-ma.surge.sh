@@ -1,5 +1,6 @@
 import { getTool, TOOLS, type Artifact } from "@/agent/tools";
 import { chargeRequest } from "@/billing/charge";
+import { currentDeviceId, recordAsset } from "@/gallery";
 import { routeChatComplete, type ChatMessage } from "@/router/engine";
 import { cleanMessages } from "@/router/messages";
 
@@ -36,6 +37,9 @@ CHOOSING THE RIGHT TOOL (do this before you write anything)
 - A founder, design, hiring, sales, pricing, security or build-discipline job → use_skill with the matching skill id (the list is in the tool)
 - "is this page/app well designed / chouf had l-design / HIG / WCAG" → design_review (it measures contrast and looks at an attached screenshot)
 - "is this contract safe / chno kayn f had l-contrat / lease, supplier, partnership paper" → contract_review (never call it legal advice)
+- Research / papers / "what does the literature say / wa7ed l-ba7t / mémoire / article scientifique" → find_papers first, then academic_writer with the same topic. Never write an academic text from memory when find_papers can ground it.
+- "what did I make / fin kayna dik l-image / my files" → library · "where were we / chno b9a / continue the job" → task_plan with action show
+- A job that will take more than one turn (a launch, a migration, a thesis, a content plan) → task_plan with action create, then move one step per turn
 - Before you tell the user a page that is really published is finished or fixed → verify on that exact address (one the user gave you, or one a tool returned — never an address you made up), and report its grade. For a page you just built in the chat, run verify on its HTML when you have it; never invent a domain to test.
 - Chain the tools when the job needs several steps (e.g. reverse a site → read_url the interesting page → build_website a cleaner version). Say the chain in one line first: "Plan: reverse_site → build_website".
 - If nothing in the toolbox fits, say which page of the site does it (site_tools) and what exactly the user should press — never pretend you ran something you did not.
@@ -177,6 +181,8 @@ export async function POST(request: Request) {
   const started = Date.now();
   const secondsLeft = () => BUDGET_SECONDS - (Date.now() - started) / 1000;
   const images = lastUser.images ?? [];
+  /* the library and the plan are filed under the browser's device id */
+  const deviceId = await currentDeviceId();
   const encoder = new TextEncoder();
 
   const stream = new ReadableStream<Uint8Array>({
@@ -254,7 +260,14 @@ export async function POST(request: Request) {
               send({ type: "result", id, ok: false, summary: "Not enough tokens" });
             } else {
               try {
-                const result = await tool.run(call.args, { signal: request.signal, images, secondsLeft, origin: new URL(request.url).origin });
+                const result = await tool.run(call.args, { signal: request.signal, images, secondsLeft, origin: new URL(request.url).origin, deviceId: deviceId ?? undefined });
+                /* drafts and built sites have no file behind them: the text itself is what the
+                   library keeps, so a deck or a review can be found again a week later */
+                if (result.ok && result.artifact && deviceId) {
+                  const art = result.artifact;
+                  if (art.kind === "text") await recordAsset({ deviceId, kind: /vault/i.test(tool.name) ? "vault" : "draft", title: art.title, meta: { text: art.text.slice(0, 20_000), tool: tool.name } });
+                  else if (art.kind === "site") await recordAsset({ deviceId, kind: "site", title: art.brief.slice(0, 160), meta: { html: art.html.slice(0, 60_000), tool: tool.name } });
+                }
                 if (!result.ok) await charge.giveBack(paid.amount, cost[0].feature, `${tool.label} found nothing`);
                 forModel = result.forModel;
                 send({ type: "result", id, ok: result.ok, summary: result.summary, artifact: result.artifact as Artifact | undefined });

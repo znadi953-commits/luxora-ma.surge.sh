@@ -1,0 +1,259 @@
+/* /library — the index over everything made on this browser. */
+
+.lib {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 32px 20px 80px;
+  color: var(--fg, #f4f1ea);
+}
+
+.lib-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+.lib-eyebrow {
+  margin: 0 0 6px;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(244, 241, 234, 0.5);
+}
+
+.lib h1 {
+  margin: 0;
+  font-size: clamp(26px, 3.4vw, 40px);
+  letter-spacing: -0.02em;
+}
+
+.lib-sub {
+  margin: 10px 0 0;
+  max-width: 62ch;
+  font-size: 14px;
+  line-height: 1.6;
+  color: rgba(244, 241, 234, 0.66);
+}
+
+.lib-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.lib-pill {
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  padding: 5px 11px;
+  font-size: 12px;
+  color: rgba(244, 241, 234, 0.72);
+}
+
+.lib-plan {
+  margin: 22px 0 6px;
+  padding: 18px 20px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.lib-plan h2 {
+  margin: 0 0 12px;
+  font-size: 18px;
+}
+
+.lib-plan ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+
+.lib-plan li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 14px;
+  color: rgba(244, 241, 234, 0.82);
+}
+
+.lib-plan li[data-state="done"] span:nth-child(2) {
+  color: rgba(244, 241, 234, 0.45);
+  text-decoration: line-through;
+}
+
+.lib-plan li[data-state="doing"] {
+  color: #ffd58a;
+}
+
+.lib-plan li[data-state="blocked"] {
+  color: #ff9b8a;
+}
+
+.lib-step-icon {
+  width: 16px;
+  text-align: center;
+  font-size: 12px;
+}
+
+.lib-plan em {
+  font-style: normal;
+  font-size: 12.5px;
+  color: rgba(244, 241, 234, 0.5);
+}
+
+.lib-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 24px 0 20px;
+}
+
+.lib-filters a {
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  border-radius: 999px;
+  padding: 7px 13px;
+  font-size: 13px;
+  color: rgba(244, 241, 234, 0.72);
+  text-decoration: none;
+}
+
+.lib-filters a:hover {
+  border-color: rgba(255, 255, 255, 0.28);
+  color: #fff;
+}
+
+.lib-filters a[aria-current="page"] {
+  border-color: transparent;
+  background: #f4f1ea;
+  color: #11100e;
+}
+
+.lib-grid {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(232px, 1fr));
+}
+
+.lib-card {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.lib-shot {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  background: rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+}
+
+.lib-shot img,
+.lib-shot video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.lib-shot audio {
+  width: 88%;
+}
+
+.lib-glyph {
+  font-size: 30px;
+  color: rgba(244, 241, 234, 0.4);
+}
+
+.lib-body {
+  padding: 12px 14px 14px;
+  display: grid;
+  gap: 3px;
+}
+
+.lib-kind {
+  margin: 0;
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(244, 241, 234, 0.45);
+}
+
+.lib-title {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.35;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.lib-meta {
+  margin: 0;
+  font-size: 12px;
+  color: rgba(244, 241, 234, 0.45);
+}
+
+.lib-link {
+  margin-top: 6px;
+  font-size: 12.5px;
+  color: #ffd58a;
+  text-decoration: none;
+}
+
+.lib-link:hover {
+  text-decoration: underline;
+}
+
+.lib-details summary {
+  cursor: pointer;
+  font-size: 12.5px;
+  color: rgba(244, 241, 234, 0.6);
+}
+
+.lib-details pre {
+  margin: 8px 0 0;
+  max-height: 260px;
+  overflow: auto;
+  white-space: pre-wrap;
+  font: 12px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: rgba(244, 241, 234, 0.72);
+  background: rgba(0, 0, 0, 0.32);
+  border-radius: 10px;
+  padding: 10px;
+}
+
+.lib-link-off {
+  color: rgba(244, 241, 234, 0.35);
+}
+
+.lib-empty {
+  margin: 34px 0;
+  font-size: 14.5px;
+  line-height: 1.65;
+  color: rgba(244, 241, 234, 0.6);
+  max-width: 66ch;
+}
+
+@media (max-width: 640px) {
+  .lib {
+    padding: 22px 14px 64px;
+  }
+  .lib-grid {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 12px;
+  }
+}

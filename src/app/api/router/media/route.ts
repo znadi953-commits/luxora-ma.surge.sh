@@ -41,7 +41,7 @@ export async function POST(request: Request) {
     if (kind === "video" && body.hd === true) {
       /* "With sound": LTX-2 makes the soundtrack together with the picture */
       const bytes = await generateLtx2VideoNow({ prompt, enhance: false, duration: 4, aspectRatio: soundAspect(ratio) });
-      const url = await storeFreeMedia(`${name}.mp4`, bytes, "video/mp4");
+      const url = await storeFreeMedia(`${name}.mp4`, bytes, "video/mp4", prompt);
       return reply({ url, kind, ratio, model: "LTX-2 with sound · Hugging Face", ms: Date.now() - started });
     }
     if (kind === "video") {
@@ -58,16 +58,16 @@ export async function POST(request: Request) {
         bytes = await generateFreeVideoNow({ prompt, enhance: false, duration: 3, ...freeVideoDimensions(ratio) });
         model = "LTX-Video · Hugging Face";
       }
-      const url = await storeFreeMedia(`${name}.mp4`, bytes, "video/mp4");
+      const url = await storeFreeMedia(`${name}.mp4`, bytes, "video/mp4", prompt);
       return reply({ url, kind, ratio, model, ms: Date.now() - started });
     }
     if (body.hd === true) {
       const image = await generateHdImageNow({ prompt, enhance: false, ...freeHdDimensions(ratio) });
-      const url = await storeFreeMedia(`${name}.${image.ext}`, image.bytes, image.contentType);
+      const url = await storeFreeMedia(`${name}.${image.ext}`, image.bytes, image.contentType, prompt);
       return reply({ url, kind, ratio, model: "FLUX.1 HD · Hugging Face", ms: Date.now() - started });
     }
     const bytes = await generateFreeImageNow({ prompt, enhance, ...freeDimensions(ratio) });
-    const url = await storeFreeMedia(`${name}.jpg`, bytes, "image/jpeg");
+    const url = await storeFreeMedia(`${name}.jpg`, bytes, "image/jpeg", prompt);
     return reply({ url, kind, ratio, model: "Pollinations", ms: Date.now() - started });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);

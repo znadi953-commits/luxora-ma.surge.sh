@@ -22,7 +22,7 @@ function db(): NeonQueryFunction<false, false> {
 const SCHEMA = (process.env.DB_SCHEMA?.trim() || "public").replace(/[^a-z0-9_]/gi, "") || "public";
 
 /** A table name qualified with the schema. */
-export function t(name: "users" | "ledger" | "payments" | "settings" | "attempts"): string {
+export function t(name: "users" | "ledger" | "payments" | "settings" | "attempts" | "plans" | "assets"): string {
   return `"${SCHEMA}".${name}`;
 }
 
@@ -86,6 +86,32 @@ const MIGRATIONS = [
      count integer not null default 0,
      reset_at timestamptz not null
    )`,
+  /* task_plan: a job that spans more turns than one context can hold. Steps live as JSON so the
+     agent can move one forward without rewriting the rest. */
+  `create table if not exists ${t("plans")} (
+     id text primary key,
+     user_id text not null,
+     goal text not null,
+     status text not null default 'open',
+     steps jsonb not null default '[]'::jsonb,
+     note text not null default '',
+     created_at timestamptz not null default now(),
+     updated_at timestamptz not null default now()
+   )`,
+  `create index if not exists plans_user on ${t("plans")} (user_id, updated_at desc)`,
+  /* gallery: one index of everything a device made (images, video, decks, films, vaults), so the
+     library can be read as a list instead of guessed from blob pathnames. */
+  `create table if not exists ${t("assets")} (
+     id text primary key,
+     device_id text not null,
+     kind text not null,
+     title text not null default '',
+     url text not null default '',
+     meta jsonb not null default '{}'::jsonb,
+     created_at timestamptz not null default now()
+   )`,
+  `create index if not exists assets_device on ${t("assets")} (device_id, created_at desc)`,
+  `create index if not exists assets_bytes on ${t("assets")} (device_id, kind, created_at desc)`,
 ];
 
 let ready: Promise<void> | null = null;
