@@ -99,6 +99,26 @@ function visibleText(html: string): string {
     .trim();
 }
 
+/** The tab icon: what the page declares, then the two defaults a browser tries. */
+async function iconFound(html: string, base: string): Promise<{ ok: boolean; detail: string }> {
+  const declared = /<link[^>]+rel=["']?(?:shortcut\s+)?icon["']?[^>]*>/gi.exec(html)?.[0] ?? "";
+  const href = /href=["']([^"']+)["']/i.exec(declared)?.[1] ?? "";
+  if (href) {
+    try {
+      const target = new URL(href, base).toString();
+      const answer = await head(target);
+      return { ok: answer.ok, detail: answer.ok ? `Found (declared: ${href.split("?")[0]}).` : `Declared ${href} but it did not answer.` };
+    } catch {
+      /* a broken href: fall through to the defaults */
+    }
+  }
+  for (const path of ["/favicon.ico", "/icon.svg", "/icon.png", "/apple-icon.png"]) {
+    const answer = await head(new URL(path, base).toString());
+    if (answer.ok) return { ok: true, detail: `Found ${path}.` };
+  }
+  return { ok: false, detail: "Not found — no <link rel=\"icon\"> and no /favicon.ico." };
+}
+
 async function head(url: string): Promise<{ ok: boolean; status: number; type: string }> {
   const response = await fetch(url, { method: "GET", headers: { "User-Agent": UA }, redirect: "follow", signal: AbortSignal.timeout(7_000) }).catch(() => null);
   if (!response) return { ok: false, status: 0, type: "" };
@@ -220,7 +240,7 @@ export async function seoAudit(input: { url: string; keywords?: boolean }): Prom
   const [robotsFile, sitemapFile, faviconFile] = await Promise.all([
     head(new URL("/robots.txt", base).toString()),
     head(new URL("/sitemap.xml", base).toString()),
-    head(new URL("/favicon.ico", base).toString()),
+    iconFound(html, base.toString()),
   ]);
   const robotsBody = robotsFile.ok ? await fetch(new URL("/robots.txt", base).toString(), { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(6_000) }).then((r) => r.text()).catch(() => "") : "";
   const sitemapInRobots = /sitemap:/i.test(robotsBody);
@@ -287,7 +307,17 @@ export async function seoAudit(input: { url: string; keywords?: boolean }): Prom
     detail: sitemapFile.ok ? "Found." : sitemapInRobots ? "Listed in robots.txt." : "Not found.",
     fix: "Generate /sitemap.xml with every page and submit it in Google Search Console.",
   });
-  add({ id: "favicon", label: "Favicon", ok: faviconFile.ok, weight: 2, detail: faviconFile.ok ? "Found." : "Not found.", fix: "Add a favicon — it shows in the tab and beside the site in search." });
+  /* a declared <link rel="icon"> counts from its base too: Next serves the icon at
+     /icon.svg?<hash>, so testing only /favicon.ico had it wrong twice */
+  const faviconOk = faviconFile.ok;
+  add({
+    id: "favicon",
+    label: "Favicon",
+    ok: faviconOk,
+    weight: 2,
+    detail: faviconFile.detail,
+    fix: "Add a favicon — it shows in the tab and beside the site in search.",
+  });
   add({ id: "speed", label: "Fast first byte (<800 ms)", ok: ttfbMs < 800, weight: 3, detail: `${ttfbMs} ms to first byte, ${totalMs} ms for the page, ${Math.round(html.length / 1024)} KB of HTML.`, fix: "Cache the page, shrink images, and drop scripts that are not needed on first paint." });
 
   const total = checks.reduce((sum, check) => sum + check.weight, 0);
@@ -328,7 +358,7 @@ export async function seoAudit(input: { url: string; keywords?: boolean }): Prom
     images: { total: imageTags.length, missingAlt },
     links: { internal: internal.length, external: external.length, sample: internal.slice(0, 12) },
     social: { og, twitter, jsonLd },
-    files: { robots: robotsFile.ok, sitemap: sitemapFile.ok || sitemapInRobots, favicon: faviconFile.ok },
+    files: { robots: robotsFile.ok, sitemap: sitemapFile.ok || sitemapInRobots, favicon: faviconOk },
     keywords,
     seed,
     text,

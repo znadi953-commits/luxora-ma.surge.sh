@@ -20,7 +20,7 @@ export const SITE_DESCRIPTOR = "AI agent, chat, images, video and websites";
 export const SITE_TITLE = `${SITE_NAME} — ${SITE_DESCRIPTOR}`;
 
 export const SITE_DESCRIPTION =
-  "Zin is your AI team: an agent that does the work, chat that sees pictures, a website builder, image and video studio, voice-overs, Instagram content and a leads finder. Start with 7,000 free tokens.";
+  "Zin is your AI team: an agent that does the work, chat that sees pictures, images, video, voice-overs, websites and leads. Start with 7,000 free tokens.";
 
 /** Near-black studio ground; also the installed-app and browser-chrome color. */
 export const STUDIO_BG = "#0a0a0b";

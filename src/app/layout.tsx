@@ -48,10 +48,55 @@ export const viewport: Viewport = {
   themeColor: STUDIO_BG,
 };
 
+/* What the site is, in the form search engines read. It says only what is true:
+   a web application, free to start, made by Zin — no ratings or prices invented. */
+const STRUCTURED_DATA = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": `${SITE_URL}/#website`,
+      url: SITE_URL,
+      name: SITE_NAME,
+      description: SITE_DESCRIPTION,
+      inLanguage: "en",
+      publisher: { "@id": `${SITE_URL}/#app` },
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": `${SITE_URL}/#app`,
+      name: SITE_NAME,
+      applicationCategory: "BusinessApplication",
+      applicationSubCategory: "AI agent studio",
+      operatingSystem: "Web",
+      url: SITE_URL,
+      description: SITE_DESCRIPTION,
+      featureList: [
+        "An agent that runs tools step by step",
+        "Chat that reads pictures",
+        "Image and video generation",
+        "Voice-overs and transcription",
+        "Website building",
+        "Free stock footage and a browser video editor",
+        "Search-engine and contract reviews",
+      ],
+      offers: {
+        "@type": "Offer",
+        price: "0",
+        priceCurrency: "USD",
+        description: "Free to start: 7,000 tokens on sign-up, no card.",
+      },
+    },
+  ],
+};
+
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
-      <body className={shellFont.variable}>{children}</body>
+      <body className={shellFont.variable}>
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(STRUCTURED_DATA) }} />
+        {children}
+      </body>
     </html>
   );
 }
