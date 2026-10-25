@@ -36,6 +36,8 @@ const TOOL_ICONS: Record<string, IconName> = {
 const EXAMPLES: { title: string; text: string }[] = [
   { title: "Lead list + pitch", text: "Find 15 restaurants in Marrakech with their phone numbers and websites, then write a short WhatsApp message offering them a new website." },
   { title: "Website from an idea", text: "Build a modern website for a beauty salon in Casablanca called Lina Beauty: services, prices in MAD, gallery, reviews, booking form and WhatsApp button." },
+  { title: "Reverse-engineer a site", text: "Reverse-engineer https://stripe.com: what is it built with, which bundles and libraries does it load, which endpoints does the code call, and is anything leaking?" },
+  { title: "Build me a small app", text: "Build me a Moroccan VAT calculator app: enter the amount before tax, pick 20% / 13% / 10%, show VAT and the total in MAD, copy the result, and keep a history of the last calculations." },
   { title: "Research a topic", text: "What are the latest news about electric cars in Morocco? Give me a short summary with sources." },
   { title: "Instagram launch", text: "Plan a 7-day Instagram launch for my new coffee shop: post ideas, captions with hashtags, and one image for the first post." },
   { title: "Promo video", text: "Make a 9:16 promo video of a steaming cup of Moroccan mint tea on a riad terrace at sunset." },

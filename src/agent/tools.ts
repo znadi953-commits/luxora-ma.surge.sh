@@ -14,6 +14,7 @@ import { chatSystemPrompt } from "@/router/creator";
 import { routeChatComplete, type ChatMessage } from "@/router/engine";
 import { gatherWeb } from "@/router/web";
 import { runReaCommand } from "@/rea/tools";
+import { reverseTarget } from "@/agent/reverse";
 import { runShell } from "@/tools/run";
 import type { Line } from "@/tools/types";
 import { convertText, CONVERSIONS, type Conversion } from "@/voice/convert";
@@ -174,7 +175,7 @@ export const TOOLS: Tool[] = [
     name: "build_website",
     label: "Building a website",
     signature: '{"brief": "what to build: purpose, sections, style, content, language"}',
-    description: "Builds a complete, professional one-file website or web app (HTML/CSS/JS) and shows it with live preview and a Publish button. If the user attached a screenshot, the builder sees it and copies its design. Write a full brief with real content.",
+    description: "Builds anything that runs in a browser, as one HTML/CSS/JS file with a live preview and a Publish button: a business site, a landing page, a portfolio, a shop, a dashboard, a calculator, a booking form, a small game, an internal tool. If the user attached a screenshot, the builder sees it and follows that design. Write a full brief: purpose, every section, real texts in the user's language, colours, and how each button should behave. Never answer \"I cannot build apps\" — this builds them.",
     cost: () => [{ feature: "site" }],
     needs: 120,
     run: async (args, context) => {
@@ -390,6 +391,32 @@ export const TOOLS: Tool[] = [
     },
   },
   {
+    name: "reverse_site",
+    label: "Reverse engineering the target",
+    signature: '{"target": "https://site.com  — or a link to an app/build/file"}',
+    description:
+      "Deep reverse engineering of a whole target, passive and public. For a website or web app it reports: the stack (framework, CMS, CDN, analytics, payments), every bundle with its libraries and whether it is minified or obfuscated, API endpoints and the hosts the code calls, third-party services, forms and their fields, public files (robots.txt, sitemap.xml, security.txt, manifest), security headers, cookies, e-mails, and any API keys or tokens leaked in the JavaScript — plus whether the source maps are public (meaning the original code can be recovered). Point it at a file link (APK, EXE, ELF, WASM, ZIP, PCAP) and it analyses the artefact instead. Use it whenever the user says reverse engineer, analyse, inspect, clone, audit, 'how is this built' or 'is this site/app safe', and you do not already have a single file to feed to reverse_engineering.",
+    cost: () => [],
+    needs: 90,
+    run: async (args, context) => {
+      const target = str(args.target ?? args.url ?? args.site, 500);
+      if (!target) return { ok: false, forModel: "Error: give the site or app to reverse engineer.", summary: "No target" };
+      if (context.signal?.aborted) return { ok: false, forModel: "Stopped.", summary: "Stopped" };
+      try {
+        const report = await reverseTarget(target);
+        if (!report.ok) return { ok: false, forModel: report.text, summary: report.headline };
+        return {
+          ok: true,
+          forModel: `${report.text}\n\n(Report shown to the user too. Explain what it means: what the stack is, what is exposed, what to fix if it is their own site — and never claim you recovered code that the report does not list.)`,
+          summary: report.headline,
+          artifact: { kind: "text", title: `Reverse engineering · ${report.host}`, text: report.text },
+        };
+      } catch (error) {
+        return { ok: false, forModel: `Error: ${error instanceof Error ? error.message : String(error)}`, summary: "Failed" };
+      }
+    },
+  },
+  {
     name: "convert_script",
     label: "Converting the script",
     signature: '{"text": "the text", "to": "arabic | latin | english | french | darija"}',
@@ -423,7 +450,8 @@ export const TOOLS: Tool[] = [
       const area = (str(args.area, 20) || "all").toLowerCase();
       const rows: { area: string; name: string; how: string }[] = [
         { area: "tools", name: "sherlock / domain / crawl / http / media / host / kit", how: "you: linux_tools" },
-        { area: "rea", name: "inspect / hash / strings / entropy / hex / headers / archive / dex / js / iocs / pcap", how: "you: reverse_engineering" },
+        { area: "rea", name: "inspect / hash / strings / entropy / hex / headers / archive / dex / js / iocs / pcap on one file", how: "you: reverse_engineering" },
+        { area: "rea", name: "reverse engineering of a whole site or app — stack, bundles, endpoints, secrets, exposure", how: "you: reverse_site" },
         { area: "create", name: "images and image-to-video (/studio)", how: "you: generate_image, generate_video" },
         { area: "create", name: "films — 157 styles drawn in code (/films)", how: "you: make_film" },
         { area: "create", name: "voice-overs (/voice)", how: "you: speak (TTS). Recording and transcription: the user, on /voice" },
@@ -432,9 +460,8 @@ export const TOOLS: Tool[] = [
         { area: "grow", name: "Instagram skills — reels, captions, carousels (/insta)", how: "you: instagram" },
         { area: "grow", name: "leads — businesses, phones, e-mails (/leads)", how: "you: find_businesses, business_contacts" },
         { area: "grow", name: "workflows — chain steps and automate (/flow)", how: "the user: /flow saves flows in their browser; you can still do the same chain yourself with your tools" },
-        { area: "all", name: "websites (/chat)", how: "you: build_website" },
+        { area: "all", name: "websites, web apps, dashboards, small games (/chat)", how: "you: build_website" },
         { area: "all", name: "script converter — Darija ⇄ Arabic letters (/voice)", how: "you: convert_script" },
-        { area: "create", name: "Zin Ops — the 3D wave shooter (/game)", how: "the user: /game runs three.js in their browser; there is nothing for you to run there, but you can write the code for a new mode if they ask" },
         { area: "money", name: "tokens, plans and top-up (/billing)", how: "the user: /billing — 7,000 bonus tokens, $3 packs, Starter/Pro/Business" },
         { area: "money", name: "AI providers and models (/router)", how: "the user: /router, or hand me a key and I use it" },
       ];

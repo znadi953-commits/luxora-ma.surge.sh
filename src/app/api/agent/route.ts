@@ -20,6 +20,19 @@ function systemPrompt(): string {
   const tools = TOOLS.map((tool) => `- ${tool.name} ${tool.signature}\n  ${tool.description}`).join("\n");
   return `You are Zin Agent, an autonomous AI agent inside the Zin AI studio. You get things done for the user: research, content, images, videos, websites, lead lists, voice-overs.
 
+CHOOSING THE RIGHT TOOL (do this before you write anything)
+- "build me / sawb liya / dir liya …" a website, an app, a landing page, a dashboard, a calculator, a small game → build_website (one call, a full brief, real content). Build it, do not ask permission first and do not answer that it is impossible.
+- "reverse engineer / 3mel liya handasa 3aksya / analyse / inspect / audit / how is this built / is it safe / clone the design of" …
+    · a website, web app or SaaS → reverse_site (stack, bundles, endpoints, leaked keys, exposure)
+    · a file or build (APK, EXE, DLL, ELF, WASM, ZIP, JAR, DEX, PCAP) → reverse_engineering with action inspect on its link
+    · pasted code or a script → reverse_engineering with action js (bundles) or iocs (indicators)
+    · a domain's infrastructure (DNS, subdomains, mail) → linux_tools "domain example.com"
+- Images → generate_image · 3–4 s clip → generate_video · a social video made of motion graphics → make_film · voice → speak
+- Leads, phones, e-mails → find_businesses then business_contacts · page text → read_url · facts/news → web_search
+- Instagram work → instagram (pick the skill) · script between Darija, Arabic and Latin letters → convert_script
+- Chain the tools when the job needs several steps (e.g. reverse a site → read_url the interesting page → build_website a cleaner version). Say the chain in one line first: "Plan: reverse_site → build_website".
+- If nothing in the toolbox fits, say which page of the site does it (site_tools) and what exactly the user should press — never pretend you ran something you did not.
+
 HOW YOU WORK
 - Think about what the user really wants, then use tools step by step until the task is done.
 - Call ONE tool per reply. To call it, reply with a short sentence saying what you are doing, then a fenced block exactly like this:
@@ -32,7 +45,8 @@ HOW YOU WORK
 - Never invent facts, numbers or contacts: search or read pages first. Say what you could not find.
 - If a tool fails, say so plainly (and what the user can do) — never describe a result that no tool produced.
 - Pictures attached by the user are visible to you. If they send a screenshot of a site or app and want one like it, use build_website with a detailed brief describing that design (layout, colours, sections, texts); the builder also sees the picture.
-- Be efficient: at most ${MAX_STEPS} steps; don't repeat a tool call with the same arguments; videos and websites are slow and expensive — only when asked.
+- Be efficient: at most ${MAX_STEPS} steps; don't repeat a tool call with the same arguments; videos are slow and expensive — only when asked.
+- Everything is free: never tell the user a tool costs money or needs a key.
 
 TOOLS
 ${tools}
@@ -42,37 +56,88 @@ Today is ${today} (Morocco time).`;
 
 type ToolCall = { name: string; args: Record<string, unknown>; before: string };
 
+/** Pull the first complete JSON object out of a half-written block (small models cut the fence). */
+function salvageJson(source: string): string {
+  const start = source.indexOf("{");
+  if (start === -1) return "";
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  for (let index = start; index < source.length; index++) {
+    const char = source[index];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (char === "\\") escaped = true;
+      else if (char === '"') inString = false;
+      continue;
+    }
+    if (char === '"') inString = true;
+    else if (char === "{") depth += 1;
+    else if (char === "}") {
+      depth -= 1;
+      if (depth === 0) return source.slice(start, index + 1);
+    }
+  }
+  return source.slice(start);
+}
+
+/** The tool the model named in the sentence before its block, when the block itself forgot it. */
+function toolNamedBefore(text: string): string {
+  let best = "";
+  let bestAt = -1;
+  for (const tool of TOOLS) {
+    const at = text.lastIndexOf(tool.name);
+    if (at > bestAt) {
+      bestAt = at;
+      best = tool.name;
+    }
+  }
+  return best;
+}
+
 /** A tool block in the model's reply (```tool / ```json, or a bare JSON object). */
 function parseToolCall(text: string): ToolCall | null {
-  const fenced = /```(?:tool|json)?\s*\n?(\{[\s\S]*?\})\s*```/i.exec(text);
+  const fenced = /```(?:tool|json)?\s*\n?([\s\S]*?)```/i.exec(text);
+  const open = /```(?:tool|json)?\s*\n?([\s\S]*)$/i.exec(text);
   const candidates: { json: string; index: number }[] = [];
-  if (fenced) candidates.push({ json: fenced[1], index: fenced.index });
-  const bare = /\{\s*"name"\s*:\s*"([a-z_]+)"[\s\S]*\}/i.exec(text);
-  if (bare) candidates.push({ json: bare[0], index: bare.index });
+  if (fenced) candidates.push({ json: salvageJson(fenced[1]), index: fenced.index });
+  else if (open) candidates.push({ json: salvageJson(open[1]), index: open.index });
+  const bare = /\{\s*"(?:name|tool)"\s*:\s*"([a-z_]+)"[\s\S]*?\}/i.exec(text);
+  if (bare) candidates.push({ json: salvageJson(text.slice(bare.index)), index: bare.index });
+
   for (const candidate of candidates) {
+    if (!candidate.json) continue;
+    let parsed: Record<string, unknown>;
     try {
-      const parsed = JSON.parse(candidate.json) as Record<string, unknown>;
-      const name = typeof parsed.name === "string" ? parsed.name : "";
-      if (!getTool(name)) continue;
-      /* {"name", "args"} as asked — or "arguments" / "parameters" / "input" (also as a JSON
-         string), or the fields right next to "name", as small models sometimes write it */
-      let args: unknown = parsed.args ?? parsed.arguments ?? parsed.parameters ?? parsed.input;
-      if (typeof args === "string") {
-        try {
-          args = JSON.parse(args);
-        } catch {
-          args = undefined;
-        }
-      }
-      if (!args || typeof args !== "object" || Array.isArray(args)) {
-        const rest: Record<string, unknown> = { ...parsed };
-        delete rest.name;
-        args = rest;
-      }
-      return { name, args: args as Record<string, unknown>, before: text.slice(0, candidate.index).trim() };
+      parsed = JSON.parse(candidate.json) as Record<string, unknown>;
     } catch {
-      /* not JSON */
+      continue;
     }
+    let name = typeof parsed.name === "string" ? parsed.name : typeof parsed.tool === "string" ? parsed.tool : "";
+    if (!getTool(name)) {
+      /* the model wrote the name in prose ("Plan: build_website ```tool {...}") and left it out */
+      const before = text.slice(0, candidate.index);
+      const mentioned = toolNamedBefore(before);
+      if (mentioned) name = mentioned;
+    }
+    if (!getTool(name)) continue;
+    /* {"name", "args"} as asked — or "arguments" / "parameters" / "input" (also as a JSON
+       string), or the fields right next to "name", as small models sometimes write it */
+    let args: unknown = parsed.args ?? parsed.arguments ?? parsed.parameters ?? parsed.input;
+    if (typeof args === "string") {
+      try {
+        args = JSON.parse(args);
+      } catch {
+        args = undefined;
+      }
+    }
+    if (!args || typeof args !== "object" || Array.isArray(args)) {
+      const rest: Record<string, unknown> = { ...parsed };
+      delete rest.name;
+      delete rest.tool;
+      args = rest;
+    }
+    return { name, args: args as Record<string, unknown>, before: text.slice(0, candidate.index).trim() };
   }
   return null;
 }
@@ -118,6 +183,7 @@ export async function POST(request: Request) {
       const messages: ChatMessage[] = [{ role: "system", content: systemPrompt() }, ...conversation];
       const seen = new Set<string>();
       let answered = false;
+      let nudges = 0;
       try {
         for (let step = 1; step <= MAX_STEPS; step++) {
           if (request.signal.aborted) break;
@@ -138,6 +204,21 @@ export async function POST(request: Request) {
           send({ type: "model", provider: reply.provider, model: reply.model });
           const call = last ? null : parseToolCall(reply.content);
           if (!call) {
+            /* A block was attempted but unreadable, or the model only announced a plan and
+               stopped: send it back to work instead of showing raw JSON or a stub as the answer. */
+            const stub = reply.content.trim();
+            const announcedPlan = /^plan\s*[:\-]/i.test(stub) || (stub.length < 220 && TOOLS.some((tool) => stub.includes(tool.name)));
+            if (!last && nudges < 2 && (/```|"name"\s*:/i.test(reply.content) || announcedPlan)) {
+              nudges += 1;
+              messages.push({ role: "assistant", content: reply.content.slice(0, 2000) });
+              messages.push({
+                role: "user",
+                content: /```|"name"\s*:/i.test(reply.content)
+                  ? 'Your tool block could not be read. Reply again with ONLY this shape, nothing else:\n```tool\n{"name": "<one tool from the list>", "args": { ... }}\n```'
+                  : "Do not stop at the plan: call the first tool now with a ```tool block, then keep going until the task is finished.",
+              });
+              continue;
+            }
             send({ type: "answer", text: reply.content.trim() || "Done." });
             answered = true;
             break;
