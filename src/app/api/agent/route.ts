@@ -1,4 +1,6 @@
+import { recordRun, type RunStep } from "@/agent/runs";
 import { getTool, TOOLS, type Artifact } from "@/agent/tools";
+import { requireUser } from "@/auth/guard";
 import { chargeRequest } from "@/billing/charge";
 import { currentDeviceId, recordAsset } from "@/gallery";
 import { routeChatComplete, type ChatMessage } from "@/router/engine";
@@ -181,6 +183,11 @@ export async function POST(request: Request) {
 
   const started = Date.now();
   const secondsLeft = () => BUDGET_SECONDS - (Date.now() - started) / 1000;
+  /* what this run did, kept for /runs afterwards */
+  const account = await requireUser(request).catch(() => null as unknown as Awaited<ReturnType<typeof requireUser>>);
+  const runSteps: RunStep[] = [];
+  let runAnswer = "";
+  let runModel = "";
   const images = lastUser.images ?? [];
   /* the library and the plan are filed under the browser's device id */
   const deviceId = await currentDeviceId();
@@ -189,6 +196,16 @@ export async function POST(request: Request) {
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
       const send = (event: unknown) => {
+        /* the checkpoint is written from what the browser was told, so nothing
+           can be in it that the user did not see */
+        const one = event as { type?: string; tool?: string; label?: string; detail?: string; ok?: boolean; summary?: string; text?: string; model?: string };
+        if (one?.type === "step" && one.tool) runSteps.push({ tool: one.tool, label: one.label ?? "", detail: one.detail ?? "", ok: true, summary: "" });
+        else if (one?.type === "result" && runSteps.length) {
+          const last = runSteps[runSteps.length - 1];
+          last.ok = Boolean(one.ok);
+          last.summary = one.summary ?? "";
+        } else if (one?.type === "answer" && one.text) runAnswer = one.text;
+        else if (one?.type === "route" && one.model) runModel = one.model;
         try {
           controller.enqueue(encoder.encode(`data: ${JSON.stringify(event)}\n\n`));
         } catch {
@@ -298,6 +315,17 @@ export async function POST(request: Request) {
         const message = error instanceof Error ? error.message : String(error);
         send({ type: "error", error: message });
       } finally {
+        if (account && !(account instanceof Response) && runAnswer.trim()) {
+          await recordRun({
+            userId: (account as { id: string }).id,
+            deviceId,
+            prompt: lastUser.content.slice(0, 1200) || "(picture)",
+            answer: runAnswer,
+            steps: runSteps,
+            ms: Date.now() - started,
+            model: runModel,
+          }).catch(() => undefined);
+        }
         if (charge.balance !== null) send({ type: "tokens", balance: charge.balance });
         send({ type: "done", ms: Date.now() - started });
         try {

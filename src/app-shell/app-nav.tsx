@@ -21,6 +21,10 @@ export type NavPage =
   | "voice"
   | "montage"
   | "stock"
+  | "understand"
+  | "geo"
+  | "remix"
+  | "runs"
   | "motion"
   | "films"
   | "tools"
@@ -46,6 +50,8 @@ export const PRIMARY: Item[] = [
   { id: "agent", href: "/agent", label: "Agent", desc: "Give a task, it does the work", icon: "agent" },
   { id: "chat", href: "/chat", label: "Chat", desc: "Ask, write, build sites from a prompt", icon: "chat" },
   { id: "tools", href: "/tools", label: "Tools", desc: "Linux toolbox: sherlock, nmap, yt-dlp, scrapy…", icon: "terminal" },
+  { id: "understand", href: "/understand", label: "Understand", desc: "A GitHub repo drawn as a map you can walk", icon: "clip" },
+  { id: "geo", href: "/geo", label: "Geo", desc: "Find where a photo was taken, with the evidence", icon: "globe" },
   { id: "rea", href: "/rea", label: "RE lab", desc: "Reverse engineering: APK, ELF, PCAP, bundles", icon: "chip" },
   { id: "watch", href: "/watch", label: "Live watch", desc: "Aircraft, satellites, quakes over a place", icon: "globe" },
   { id: "library", href: "/library", label: "Library", desc: "Everything you made, in one list", icon: "clip" },
@@ -68,6 +74,7 @@ export const GROUPS: { id: string; label: string; items: Item[] }[] = [
     id: "grow",
     label: "Grow",
     items: [
+      { id: "remix", href: "/remix", label: "Remix", desc: "Take a hit video apart, rebuild it yours", icon: "film" },
       { id: "insta", href: "/insta", label: "Instagram", desc: "Reels, captions, carousels, plans", icon: "insta" },
       { id: "leads", href: "/leads", label: "Leads", desc: "Find businesses, phones and e-mails", icon: "leads" },
       { id: "flow", href: "/flow", label: "Workflows", desc: "Chain AI steps and automate", icon: "flow" },

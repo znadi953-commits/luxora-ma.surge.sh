@@ -1,0 +1,396 @@
+/* /understand — the repository map: one canvas, the numbers beside it, the tour under it. */
+
+.zu-page {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 24px 16px 100px;
+}
+
+.zu-head {
+  max-width: 74ch;
+}
+
+.zu-kicker {
+  margin: 0;
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--zn-accent);
+}
+
+.zu-head h1 {
+  margin: 6px 0 0;
+  font-size: clamp(24px, 3.4vw, 34px);
+  letter-spacing: -0.02em;
+}
+
+.zu-head p {
+  margin: 8px 0 0;
+  color: var(--zn-faint);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.zu-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 18px 0 10px;
+}
+
+.zu-form input,
+.zu-tools input {
+  flex: 1 1 300px;
+  min-width: 0;
+  padding: 12px 14px;
+  min-height: 46px;
+  border-radius: 12px;
+  border: 1px solid var(--zn-line);
+  background: var(--zn-panel);
+  color: var(--zn-text);
+  font: inherit;
+  font-size: 14.5px;
+}
+
+.zu-form input:focus-visible,
+.zu-tools input:focus-visible {
+  outline: 2px solid var(--zn-accent);
+  outline-offset: 1px;
+}
+
+.zu-go {
+  padding: 11px 18px;
+  min-height: 46px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: var(--zn-accent);
+  color: #08131c;
+  font: inherit;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.zu-go:disabled {
+  opacity: 0.65;
+  cursor: progress;
+}
+
+.zu-mini {
+  display: inline-grid;
+  place-items: center;
+  padding: 9px 12px;
+  min-height: 40px;
+  border-radius: 10px;
+  border: 1px solid var(--zn-line);
+  background: transparent;
+  color: var(--zn-faint);
+  font: inherit;
+  font-size: 12.5px;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.zu-examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin: 4px 0 18px;
+  font-size: 13px;
+  color: var(--zn-faint);
+}
+
+.zu-examples button {
+  padding: 8px 13px;
+  min-height: 38px;
+  border-radius: 999px;
+  border: 1px solid var(--zn-line);
+  background: var(--zn-panel);
+  color: var(--zn-text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.zu-error {
+  margin: 10px 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, #ff6b6b 45%, transparent);
+  background: color-mix(in srgb, #ff6b6b 10%, transparent);
+  font-size: 13px;
+}
+
+.zu-loading {
+  margin: 12px 0;
+  font-size: 13px;
+  color: var(--zn-faint);
+}
+
+.zu-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 14px 0 12px;
+}
+
+.zu-stats > div {
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--zn-line);
+  background: var(--zn-panel);
+  min-width: 92px;
+}
+
+.zu-stats > div:first-child {
+  flex: 1 1 260px;
+}
+
+.zu-stats b {
+  display: block;
+  font-size: 16px;
+  letter-spacing: -0.01em;
+}
+
+.zu-stats small {
+  font-size: 11.5px;
+  color: var(--zn-faint);
+}
+
+.zu-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+
+.zu-matches {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.zu-matches button {
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--zn-line);
+  background: var(--zn-panel);
+  color: var(--zn-text);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.zu-canvas {
+  position: relative;
+  border-radius: 16px;
+  border: 1px solid var(--zn-line);
+  background: radial-gradient(circle at 50% 40%, #131a1f, #0a0d10 70%);
+  overflow: hidden;
+}
+
+.zu-canvas svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.zu-node {
+  cursor: pointer;
+}
+
+.zu-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--zn-line);
+  font-size: 11.5px;
+  color: var(--zn-faint);
+}
+
+.zu-key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.zu-key i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.zu-inspect {
+  margin: 12px 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--zn-line);
+  background: var(--zn-panel);
+}
+
+.zu-inspect-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.zu-inspect p {
+  margin: 8px 0;
+  font-size: 13px;
+  line-height: 1.9;
+}
+
+.zu-label {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--zn-faint);
+  margin-right: 6px;
+}
+
+.zu-chip {
+  padding: 4px 9px;
+  margin: 0 4px 4px 0;
+  border-radius: 8px;
+  border: 1px solid var(--zn-line);
+  background: transparent;
+  color: var(--zn-text);
+  font: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+.zu-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 12px;
+  margin: 14px 0;
+}
+
+.zu-card {
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid var(--zn-line);
+  background: var(--zn-panel);
+}
+
+.zu-card h2 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--zn-faint);
+  font-weight: 600;
+}
+
+.zu-card h2 + h2 {
+  margin-top: 14px;
+}
+
+.zu-card ul,
+.zu-card ol {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.zu-card li {
+  margin-bottom: 6px;
+}
+
+.zu-card li button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--zn-text);
+  font: inherit;
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+  word-break: break-all;
+}
+
+.zu-card li button:hover {
+  color: var(--zn-accent);
+}
+
+.zu-card li small {
+  display: block;
+  color: var(--zn-faint);
+  font-size: 11.5px;
+  word-break: break-all;
+}
+
+.zu-pkgs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.zu-pkgs span {
+  padding: 5px 9px;
+  border-radius: 8px;
+  border: 1px solid var(--zn-line);
+  font-size: 12px;
+}
+
+.zu-pkgs i {
+  font-style: normal;
+  color: var(--zn-accent);
+  font-size: 11px;
+}
+
+.zu-faint {
+  color: var(--zn-faint);
+  font-size: 12.5px;
+}
+
+.zu-tour {
+  margin: 16px 0;
+  padding: 16px;
+  border-radius: 14px;
+  border: 1px solid var(--zn-line);
+  background: var(--zn-panel-2, var(--zn-panel));
+}
+
+.zu-tour h2 {
+  margin: 0 0 10px;
+  font-size: 14px;
+}
+
+.zu-prose {
+  white-space: pre-wrap;
+  font-size: 13.5px;
+  line-height: 1.65;
+}
+
+.zu-foot {
+  margin: 18px 0 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--zn-faint);
+  max-width: 78ch;
+}
+
+.zu-foot a {
+  color: var(--zn-accent);
+}
+
+@media (max-width: 620px) {
+  .zu-stats > div {
+    min-width: 76px;
+    padding: 8px 10px;
+  }
+
+  .zu-stats b {
+    font-size: 14px;
+  }
+}

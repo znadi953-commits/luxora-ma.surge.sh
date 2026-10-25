@@ -1952,3 +1952,70 @@
     padding: 11px 12px;
   }
 }
+
+/* The agent's ready-made commands — one line of jobs, above the box and in the empty state. */
+.zn-commands {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin: 14px 0 0;
+}
+
+.zn-commands > span {
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--tx3);
+  margin-right: 2px;
+}
+
+.zn-commands button,
+.zn-commands-link {
+  padding: 6px 11px;
+  min-height: 32px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 999px;
+  border: 1px solid var(--line-2);
+  background: transparent;
+  color: var(--tx2);
+  font: inherit;
+  font-size: 12px;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.zn-commands button:hover,
+.zn-commands-link:hover {
+  border-color: var(--accent);
+  color: var(--tx);
+}
+
+.zn-commands--bar {
+  margin: 0 0 8px;
+  padding: 0 4px;
+}
+
+.zn-commands-link {
+  margin-left: auto;
+  color: var(--accent);
+  border-color: var(--accent-25);
+}
+
+@media (max-width: 620px) {
+  .zn-commands--bar {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    padding-bottom: 4px;
+  }
+
+  .zn-commands--bar button {
+    flex: 0 0 auto;
+  }
+
+  .zn-commands-link {
+    margin-left: 0;
+    flex: 0 0 auto;
+  }
+}

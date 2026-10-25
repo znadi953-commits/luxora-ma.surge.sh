@@ -22,7 +22,7 @@ function db(): NeonQueryFunction<false, false> {
 const SCHEMA = (process.env.DB_SCHEMA?.trim() || "public").replace(/[^a-z0-9_]/gi, "") || "public";
 
 /** A table name qualified with the schema. */
-export function t(name: "users" | "ledger" | "payments" | "settings" | "attempts" | "plans" | "assets"): string {
+export function t(name: "users" | "ledger" | "payments" | "settings" | "attempts" | "plans" | "assets" | "agent_runs"): string {
   return `"${SCHEMA}".${name}`;
 }
 
@@ -112,6 +112,20 @@ const MIGRATIONS = [
    )`,
   `create index if not exists assets_device on ${t("assets")} (device_id, created_at desc)`,
   `create index if not exists assets_bytes on ${t("assets")} (device_id, kind, created_at desc)`,
+  /* checkpoints: one row per agent run — the prompt, the tools it used in order,
+     the answer it ended on — so the work can be read back months later */
+  `create table if not exists ${t("agent_runs")} (
+     id text primary key,
+     user_id text not null,
+     device_id text not null default '',
+     prompt text not null,
+     answer text not null default '',
+     steps jsonb not null default '[]'::jsonb,
+     ms int not null default 0,
+     model text not null default '',
+     created_at timestamptz not null default now()
+   )`,
+  `create index if not exists agent_runs_user on ${t("agent_runs")} (user_id, created_at desc)`,
 ];
 
 let ready: Promise<void> | null = null;

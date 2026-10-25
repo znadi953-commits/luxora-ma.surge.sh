@@ -68,6 +68,15 @@ export function StockClient() {
   const [lastQuery, setLastQuery] = useState("");
   const input = useRef<HTMLInputElement | null>(null);
 
+  /* the shot list on /remix links here with the search already typed */
+  useEffect(() => {
+    const asked = new URLSearchParams(window.location.search).get("q");
+    if (!asked) return;
+    setQuery(asked);
+    void search(asked);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const search = useCallback(
     async (what: string) => {
       const q = what.trim();

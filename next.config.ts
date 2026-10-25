@@ -7,6 +7,10 @@ const devOrigins = (process.env.DEV_ALLOWED_ORIGINS ?? "")
   .split(",")
   .map((origin) => origin.trim())
   .filter(Boolean);
+/* the local test rig drives the dev server from 127.0.0.1, which Next 16 blocks by
+   default — and a blocked dev origin silently stops React hydrating, so forms do
+   native GETs and the page looks broken when it is not */
+const localDevOrigins = ["127.0.0.1", "localhost", "[::1]"];
 
 /* Headers every answer carries. No CSP: the app shows AI-written HTML in frames and loads
    media from third parties, so a strict policy would break the studio; these are the ones
@@ -24,7 +28,8 @@ const SECURITY_HEADERS = [
 ];
 
 const nextConfig: NextConfig = {
-  ...(devOrigins.length ? { allowedDevOrigins: devOrigins } : {}),
+  /* dev server reached through a preview proxy, plus the local test rig */
+  allowedDevOrigins: [...new Set([...devOrigins, ...localDevOrigins])],
   async headers() {
     return [
       { source: "/(.*)", headers: SECURITY_HEADERS },
