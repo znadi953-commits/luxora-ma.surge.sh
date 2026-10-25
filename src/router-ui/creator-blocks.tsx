@@ -7,7 +7,20 @@ import { sendClipToMontage } from "@/montage/inbox";
 import { withStorageShim } from "@/router/storage-shim";
 
 import { repairFilm } from "./film-runtime";
-import { MAKE_RECORDABLE, RECORD_FORMATS, RECORD_SECONDS, looksRecordable, recordErrorText, recordSize, videoHint, withRecorder, type RecordFormat, type RecordMessage } from "./recorder";
+import {
+  MAKE_RECORDABLE,
+  RECORD_FORMATS,
+  RECORD_SECONDS,
+  drawingScore,
+  looksRecordable,
+  recordErrorText,
+  recordSize,
+  richerAsk,
+  videoHint,
+  withRecorder,
+  type RecordFormat,
+  type RecordMessage,
+} from "./recorder";
 import { phoneFixRequest, stockPhotos, swapPhotos, withPhoneChecker, type PhoneIssue } from "./site-tools";
 
 /* What the chat makes, rendered in place of the model's fenced blocks:
@@ -434,6 +447,9 @@ export function SiteBlock({
   const [photoJob, setPhotoJob] = useState<PhotoJob | null>(null);
   const [photoNote, setPhotoNote] = useState("");
   const canRecord = useMemo(() => done && looksRecordable(code), [done, code]);
+  /* a film or video page can come back thin (a small fast model writes a test card) — offer
+     the model a concrete, measurable brief for a richer one */
+  const thin = useMemo(() => (done && canRecord ? drawingScore(code) : null), [done, canRecord, code]);
   const [recFormat, setRecFormat] = useState<RecordFormat>("9:16");
   const [recSeconds, setRecSeconds] = useState<number>(10);
   const [recHd, setRecHd] = useState(false);
@@ -787,6 +803,16 @@ export function SiteBlock({
               <button type="button" className="rt-btn rt-btn--sm rt-btn--primary" onClick={startRecording} title="Plays the animation from the start at the video size and records it">
                 🎥 Record
               </button>
+              {thin?.thin && onFix ? (
+                <button
+                  type="button"
+                  className="rt-btn rt-btn--sm"
+                  onClick={() => onFix(richerAsk(thin))}
+                  title={`${thin.lines} lines of drawing code in ${thin.functions} functions — a fuller film has far more. Ask for a richer one.`}
+                >
+                  💎 Make it richer
+                </button>
+              ) : null}
             </>
           )}
         </div>

@@ -108,3 +108,27 @@ export function withRecorder(doc: string, token: string, seconds: number): strin
   if (head) return doc.slice(0, head.index + head[0].length) + script + doc.slice(head.index + head[0].length);
   return script + doc;
 }
+
+/* ─────────────── how rich is the drawing? ─────────────── */
+
+/** A rough measure of how much real drawing a recordable page has: lines of code, drawing
+    functions and shots. Big models return 300–650 lines with a function per subject; a small
+    fast model often returns ~150 lines, which plays like a test card. (Counting ctx calls does
+    not work: a loop that scatters 120 leaves is one call.) */
+export function drawingScore(code: string): { lines: number; functions: number; shots: number; thin: boolean } {
+  const lines = code.split("\n").filter((line) => line.trim().length > 0).length;
+  const functions = new Set(code.match(/function\s+(\w+)/g) ?? []).size;
+  const shots = (code.match(/\bfrom\s*:\s*[\d.]/g) ?? []).length;
+  return { lines, functions, shots, thin: lines < 250 || functions < 8 };
+}
+
+/** Sent to the model when a recorded-looking page is too thin to be a film. */
+export function richerAsk(score: { lines: number; functions: number; shots: number }): string {
+  return `This film is too thin to look good: it is about ${score.lines} lines of drawing code in ${score.functions} functions for ${score.shots} shots, where a real film needs 400–800 lines, one drawing function per recurring subject and setting (at least 6), and every shot painting its own full-frame setting before the subject. Send the FULL HTML again — same style, same topic, same words, same length and shape — but richer:
+- a signature rendering function for the style (its materials and textures), then one function per subject and per setting;
+- each shot paints setting, then middle layer, then the detailed hero subject, then small details (texture, particles, light) — no empty frame, no lone object on a blank background;
+- subjects built from many parts (trunk + branches + 120 leaf dabs; bottle = body, neck, cap, label, highlight, shadow; person = head, hair, body, arms, hands);
+- something always moving: camera drift/push/parallax on every shot, the subject animating, the picture building itself in the style's way, then the style's transition — the next shot starts before the last one leaves;
+- keep it 30 fps on a phone: cache static layers once, a few thousand shapes per frame.
+Do not change the story, the palette or the words on screen.`;
+}

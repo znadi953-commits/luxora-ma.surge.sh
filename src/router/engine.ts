@@ -31,6 +31,10 @@ export interface ChatOptions {
   signal?: AbortSignal;
   /** exactly the model asked for — no Auto stand-in when it is unknown or was removed (the dashboard's Test button) */
   strict?: boolean;
+  /** a long, code-heavy answer (a film, a whole site): try the strongest connected free models
+      first, whatever the Auto order says — a film from Flash-Lite is a test card, the same film
+      from Flash is a film. The rest of the Auto chain still follows as fallback. */
+  strong?: boolean;
 }
 
 export type RouterEvent =
@@ -190,6 +194,32 @@ export async function warmModels(config: RouterConfig, ids?: ProviderId[], budge
     }),
   ]);
   clearTimeout(timer);
+}
+
+/* Free models differ enormously at writing hundreds of lines of canvas code. This is the order
+   tried first for films and whole pages (tested 2026-10-25): Gemini Flash, then the big free
+   open models, and only then the small/fast ones the ordinary Auto chain prefers. */
+const STRONG_FIRST: AutoEntry[] = [
+  { provider: "gemini", model: "gemini-3.5-flash" },
+  { provider: "gemini", model: "gemini-3-flash-preview" },
+  { provider: "groq", model: "qwen/qwen3.8-27b" },
+  { provider: "groq", model: "openai/gpt-oss-120b" },
+  { provider: "cerebras", model: "gpt-oss-120b" },
+  { provider: "openrouter", model: "nvidia/nemotron-3-ultra-550b-a55b:free" },
+  { provider: "nvidia", model: "deepseek-ai/deepseek-v4.1-flash" },
+  { provider: "ovh", model: "Meta-Llama-3_3-70B-Instruct" },
+];
+
+/** The strongest connected free models first, then whatever else Auto had, unchanged. */
+export function strongestFirst(config: RouterConfig, targets: AutoEntry[]): AutoEntry[] {
+  const front: AutoEntry[] = [];
+  for (const entry of STRONG_FIRST) {
+    if (!isConnected(config, entry.provider) || !isOffered(config, entry)) continue;
+    if (front.some((have) => have.provider === entry.provider && have.model === entry.model)) continue;
+    front.push(entry);
+  }
+  const rest = targets.filter((entry) => !front.some((have) => have.provider === entry.provider && have.model === entry.model));
+  return [...front, ...rest];
 }
 
 /** The model a provider answers with when it is picked without one. */
@@ -688,6 +718,8 @@ export async function* routeChat(
   let targets: AutoEntry[];
   try {
     targets = resolveTargets(config, requested);
+    /* a film or a whole page: the big models first, the small fast ones as fallback */
+    if (options.strong) targets = strongestFirst(config, targets);
     /* a model left out after testing (retired, paid-only, broken) that an old setting still asks for */
     if (!options.strict && targets.length === 1 && !isOffered(config, targets[0])) {
       const fallback = autoChain(config);

@@ -114,6 +114,33 @@ function say(text, x, y, size, o = {}) {               // words that always fit:
   ctx.textAlign = o.align || 'center'; ctx.textBaseline = 'middle'; ctx.globalAlpha = o.alpha ?? 1; ctx.fillStyle = o.color || INK;
   lines.forEach((l, i) => ctx.fillText(l, x, y + (i - (lines.length - 1) / 2) * px * 1.15)); ctx.globalAlpha = 1;
 }
+// ── THE KIT — texture, light, camera and print tools that make code look filmed instead of flat.
+//    Use them in every shot (a plain gradient background with flat shapes is what makes a film look cheap).
+function makeNoise(size = 128, seed = 11) { const c = document.createElement('canvas'); c.width = c.height = size; const x = c.getContext('2d'), d = x.createImageData(size, size), r = rng(seed); for (let i = 0; i < d.data.length; i += 4) { const v = 128 + (r() - 0.5) * 255; d.data[i] = v; d.data[i + 1] = v; d.data[i + 2] = v; d.data[i + 3] = 255; } x.putImageData(d, 0, 0); return c; }
+let NOISE = null;
+function grain(alpha = 0.07) {                       // film grain: finish EVERY frame with it (0.04–0.10)
+  NOISE ||= makeNoise(); ctx.save(); ctx.globalAlpha = alpha; ctx.globalCompositeOperation = 'overlay'; const k = Math.max(2, Math.round(S / 260));
+  for (let x = 0; x < W; x += 128 * k) for (let y = 0; y < H; y += 128 * k) ctx.drawImage(NOISE, x, y, 128 * k, 128 * k);
+  ctx.restore();
+}
+function vignette(strength = 0.35) {                 // darkened corners: focus, depth (0.25–0.5)
+  const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.max(W, H) * 0.72);
+  g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, \`rgba(0,0,0,\${strength})\`); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+}
+function filmLight(x, y, rad, color = '#fff', alpha = 0.25) {   // a soft light or lamp glow
+  const g = ctx.createRadialGradient(x, y, 0, x, y, rad); g.addColorStop(0, color); g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.save(); ctx.globalAlpha = alpha; ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+}
+function push(p, amount = 0.08, cx = 0.5, cy = 0.5) { // camera push / pull inside ctx.save() … ctx.restore()
+  ctx.translate(W * cx, H * cy); const k = 1 + amount * p; ctx.scale(k, k); ctx.translate(-W * cx, -H * cy);
+}
+function slide(p, dx = 0.04, dy = 0) { ctx.translate(-W * dx * p, -H * dy * p); }   // pan / parallax
+function dab(x, y, r, seed, angle = 0) { blob(0, 0, r, seed, 0.45, 9); }            // a brush / ink / paint dab at x,y: call inside ctx.save(); ctx.translate(x,y); ctx.rotate(angle); dab(0,0,r,seed); ctx.fill(); ctx.restore();
+function halftone(x, y, w, h, cell = 9, color = '#000', dark = 0.75) {             // print dots that fade down the area
+  ctx.fillStyle = color;
+  for (let j = 0; j < h; j += cell) for (let i = 0; i < w; i += cell) { const k = Math.pow(1 - j / h, 1.4) * dark; if (k < 0.02) continue; ctx.beginPath(); ctx.arc(x + i + cell / 2, y + j + cell / 2, cell * 0.62 * Math.sqrt(k), 0, Math.PI * 2); ctx.fill(); }
+}
+function inked(path) { ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; path(); ctx.restore(); }
 function build() { /* pre-render textures (paper, grain, noise) to off-screen canvases and make seeded geometry for this W × H */ }
 function resize() { const d = Math.min(devicePixelRatio || 1, 2); W = cv.width = Math.round(innerWidth * d); H = cv.height = Math.round(innerHeight * d); S = Math.min(W, H); build(); }
 const SHOTS = [ /* { from: 0, to: 6, draw(p, t) { … } } — p goes 0 → 1 through the shot; neighbours overlap for the transitions */ ];
@@ -128,6 +155,7 @@ Promise.race([Promise.all(FONTS.map((f) => document.fonts.load(f))), new Promise
 - Nothing on top of the canvas: titles, subtitles and labels are drawn on it. No pictures, videos or sounds from other sites (they block recording); Google Fonts are fine.
 - A 3D style may use Three.js (import map "three" → https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js, in a <script type="module">): render into an off-screen canvas made with preserveDrawingBuffer: true, copy it onto the main canvas every frame with ctx.drawImage, then draw the words on top.
 - Keep it fast (30 fps on a phone): cache static layers in build(), at most a few thousand shapes per frame.
+- Texture and light are what separate a film from a slideshow: use the kit above in every shot — grain() and vignette() at the end of render(), filmLight() for lamps, windows and glows, push()/slide() inside save()/restore() for the camera, dab() for brush, halftone() for print, blob() for organic shapes. A frame made only of solid rectangles and gradients looks cheap.
 - File or function names in a style prompt (engine.js, mk, drawS…) belong to its original toolkit and do not exist here: write your own helpers. The film is silent — the user adds voice or music later in the video editor.`;
 
 const MODE_INSTRUCTIONS: Record<Exclude<CreatorMode, "auto">, string> = {
