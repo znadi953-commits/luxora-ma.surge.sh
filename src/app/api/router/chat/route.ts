@@ -101,7 +101,7 @@ export async function POST(request: Request) {
         }
         let answer = "";
         let failed = false;
-        for await (const event of routeChat(model, messages, { temperature, signal: request.signal, strong: builds })) {
+        for await (const event of routeChat(model, messages, { temperature, signal: request.signal, strong: builds, buffer: mode === "film" })) {
           if (event.type === "delta") answer += event.text;
           if (event.type === "error") failed = true;
           send(event);

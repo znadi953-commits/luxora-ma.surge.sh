@@ -35,6 +35,9 @@ export interface ChatOptions {
       first, whatever the Auto order says — a film from Flash-Lite is a test card, the same film
       from Flash is a film. The rest of the Auto chain still follows as fallback. */
   strong?: boolean;
+  /** hold the answer back until it passes the check (films): a test card is not handed over,
+      the next model gets a turn. */
+  buffer?: boolean;
 }
 
 export type RouterEvent =
@@ -759,19 +762,40 @@ export async function* routeChat(
   const ordered = [...targets.filter((entry) => !coolingInfo(entry)), ...targets.filter((entry) => coolingInfo(entry))];
 
   let lastError = "";
+  const chainStart = Date.now();
+  /* the fullest thin answer, kept in case no model writes a good one */
+  let spare: { provider: ProviderId; model: string; held: string[]; ms: number } | null = null;
   for (const target of ordered) {
     if (options.signal?.aborted) return;
     const started = Date.now();
     yield { type: "route", provider: target.provider, model: target.model };
     const sink = { text: "" };
-    const result = yield* collected(attempt(config, target, messages, options), sink);
+    /* films: the answer is held back so a thin one can be rejected (see below) */
+    const held: string[] = [];
+    const result = options.buffer
+      ? yield* heldBack(attempt(config, target, messages, options), sink, held)
+      : yield* collected(attempt(config, target, messages, options), sink);
     if (result.ok) {
       /* A long page cut off by the model's output limit is finished by asking the same
          model to go on, stitched into the same answer (up to MAX_CONTINUATIONS times). */
       let finish = result.finish;
       let parts = 1;
       while (finish === "length" && parts <= MAX_CONTINUATIONS && openFence(sink.text) && !options.signal?.aborted) {
-        const more = yield* continuation(config, { provider: target.provider, model: result.model }, messages, sink, options);
+        let more: { finish?: string | null } | null = null;
+        if (options.buffer) {
+          const extra = continuation(config, { provider: target.provider, model: result.model }, messages, sink, options);
+          for (;;) {
+            const next = await extra.next();
+            if (next.done) {
+              more = next.value;
+              break;
+            }
+            if (next.value.type === "delta") held.push(next.value.text);
+            else yield next.value;
+          }
+        } else {
+          more = yield* continuation(config, { provider: target.provider, model: result.model }, messages, sink, options);
+        }
         if (!more) break;
         parts++;
         finish = more.finish;
@@ -779,6 +803,21 @@ export async function* routeChat(
       /* a finished page whose ``` was never closed (common after a continuation) */
       if (openFence(sink.text) && /<\/html>\s*$/i.test(sink.text)) yield { type: "delta", text: "\n```\n" };
       if (parts > 1) yield { type: "notice", text: `Long answer: the model hit its length limit, so it was continued automatically (${parts} parts joined).` };
+      /* A small fast model answers a film with a handful of shapes. Rather than hand that over,
+         the next model gets a turn — but only while there is time left for another try. */
+      const waiting = ordered.slice(ordered.indexOf(target) + 1).length;
+      if (options.buffer && waiting && thinDocument(sink.text) && Date.now() - chainStart < 150_000 && !options.signal?.aborted) {
+        const length = held.join("").length;
+        if (!spare || length > spare.held.join("").length) spare = { provider: target.provider, model: result.model, held, ms: Date.now() - started };
+        yield {
+          type: "fallback",
+          provider: target.provider,
+          model: result.model,
+          error: "the answer was too thin to be a film (a few shapes, little drawing) — the next model was asked instead",
+        };
+        continue;
+      }
+      for (const piece of held) yield { type: "delta", text: piece };
       yield { type: "done", provider: target.provider, model: result.model, ms: Date.now() - started };
       return;
     }
@@ -789,6 +828,16 @@ export async function* routeChat(
     }
     lastError = `${getProvider(target.provider)?.name} (${target.model}): ${result.error}`;
     yield { type: "fallback", provider: target.provider, model: target.model, error: result.error };
+  }
+  /* no model wrote a full film, but one wrote a thin one: hand over the fullest */
+  if (spare) {
+    yield {
+      type: "notice",
+      text: "Every model that answered wrote a thin film (the strong ones are out of free quota right now). This is the fullest answer — press 💎 Make it richer to ask for more.",
+    };
+    for (const piece of spare.held) yield { type: "delta", text: piece };
+    yield { type: "done", provider: spare.provider, model: spare.model, ms: spare.ms };
+    return;
   }
   yield {
     type: "error",
@@ -810,6 +859,37 @@ async function* collected(source: AsyncGenerator<RouterEvent, Attempt>, sink: { 
     const next = await source.next();
     if (next.done) return next.value;
     if (next.value.type === "delta") sink.text += next.value.text;
+    yield next.value;
+  }
+}
+
+/* ─────────────── is a film / page answer worth handing over? ─────────────── */
+
+/** A code block that is only a few shapes is a test card, not a film: measured on the code the
+    answer contains (lines of code and drawing functions), the same way the page's own
+    “Make it richer” button measures it. */
+export function thinDocument(text: string): boolean {
+  const block = /```html\s*\n([\s\S]*?)```/i.exec(text)?.[1] ?? /```\w*\s*\n([\s\S]*?)```/i.exec(text)?.[1];
+  if (!block) return false;
+  const lines = block.split("\n").filter((line) => line.trim()).length;
+  const functions = new Set(block.match(/function\s+\w+/g) ?? []).size;
+  return lines < 250 || functions < 8;
+}
+
+/** Like collected(), but keeps the answer's text back for the check (other events pass through). */
+async function* heldBack(
+  source: AsyncGenerator<RouterEvent, Attempt>,
+  sink: { text: string },
+  held: string[],
+): AsyncGenerator<RouterEvent, Attempt> {
+  for (;;) {
+    const next = await source.next();
+    if (next.done) return next.value;
+    if (next.value.type === "delta") {
+      sink.text += next.value.text;
+      held.push(next.value.text);
+      continue;
+    }
     yield next.value;
   }
 }
