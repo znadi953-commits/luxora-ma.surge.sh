@@ -28,7 +28,15 @@ const PUBLIC_PAGES = new Set([
 
 /* API routes that do their own checks: sign-in/up, payment webhooks (signed by the payment
    provider) and the OpenAI-compatible endpoint (its own API keys). */
-const PUBLIC_API = ["/api/auth/", "/api/billing/webhook/", "/api/v1/", "/api/health"];
+const PUBLIC_API = [
+  "/api/auth/",
+  "/api/billing/webhook/",
+  "/api/v1/",
+  "/api/health",
+  /* a media pipe with a host allowlist: a <video> tag inside the app asks for it
+     without a session when the page is a shared link, so it cannot sit behind one */
+  "/api/stock/file",
+];
 
 /* Routes that take something other than JSON on purpose: audio and file uploads (multipart), the
    OpenAI-compatible endpoint (its clients send what they like) and the payment webhooks

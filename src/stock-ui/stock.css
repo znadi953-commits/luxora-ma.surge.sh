@@ -1,0 +1,456 @@
+/* /stock — the footage search. Grid of clips, a tray of what is picked, and the
+   montage waiting at the end of it. No external assets, so it renders anywhere. */
+
+.zk-page {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 24px 16px 120px;
+}
+
+.zk-head {
+  max-width: 76ch;
+}
+
+.zk-kicker {
+  margin: 0;
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--zn-accent);
+}
+
+.zk-head h1 {
+  margin: 6px 0 0;
+  font-size: clamp(24px, 3.6vw, 36px);
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.zk-head p {
+  margin: 8px 0 0;
+  color: var(--zn-faint);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.zk-head a {
+  color: var(--zn-accent);
+}
+
+.zk-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 18px 0 10px;
+}
+
+.zk-form input {
+  flex: 1 1 320px;
+  min-width: 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--zn-line);
+  background: var(--zn-panel);
+  color: var(--zn-text);
+  font: inherit;
+  font-size: 15px;
+  min-height: 46px;
+}
+
+.zk-form input:focus-visible {
+  outline: 2px solid var(--zn-accent);
+  outline-offset: 1px;
+}
+
+.zk-go {
+  padding: 11px 18px;
+  min-height: 46px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: var(--zn-accent);
+  color: #08131c;
+  font: inherit;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.zk-go:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.zk-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  margin: 0 0 14px;
+}
+
+.zk-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.zk-chips button,
+.zk-examples button,
+.zk-empty button {
+  padding: 8px 13px;
+  min-height: 38px;
+  border-radius: 999px;
+  border: 1px solid var(--zn-line);
+  background: var(--zn-panel);
+  color: var(--zn-faint);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.zk-chips button[aria-pressed="true"] {
+  border-color: var(--zn-accent);
+  color: var(--zn-text);
+  background: color-mix(in srgb, var(--zn-accent) 14%, var(--zn-panel));
+}
+
+.zk-examples {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 18px;
+  font-size: 13px;
+  color: var(--zn-faint);
+}
+
+.zk-examples span {
+  margin-right: 2px;
+}
+
+.zk-summary {
+  margin: 0 0 12px;
+  font-size: 13px;
+  color: var(--zn-faint);
+}
+
+.zk-error {
+  margin: 8px 0 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, #ff6b6b 45%, transparent);
+  background: color-mix(in srgb, #ff6b6b 10%, transparent);
+  color: var(--zn-text);
+  font-size: 13px;
+}
+
+.zk-warn {
+  margin: 0 0 12px;
+  font-size: 12px;
+  color: var(--zn-faint);
+}
+
+.zk-empty {
+  margin: 6px 0 18px;
+  padding: 16px;
+  border-radius: 14px;
+  border: 1px dashed var(--zn-line);
+  color: var(--zn-faint);
+  font-size: 14px;
+}
+
+.zk-empty p {
+  margin: 0 0 10px;
+  color: var(--zn-text);
+}
+
+.zk-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 14px;
+  margin-top: 6px;
+}
+
+.zk-skel {
+  height: 250px;
+  border-radius: 14px;
+  border: 1px solid var(--zn-line);
+  background: linear-gradient(100deg, var(--zn-panel) 30%, color-mix(in srgb, var(--zn-line) 40%, var(--zn-panel)) 50%, var(--zn-panel) 70%);
+  background-size: 220% 100%;
+  animation: zk-shimmer 1.4s linear infinite;
+}
+
+@keyframes zk-shimmer {
+  to {
+    background-position: -120% 0;
+  }
+}
+
+.zk-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 14px;
+  border: 1px solid var(--zn-line);
+  background: var(--zn-panel);
+}
+
+.zk-card.is-picked {
+  border-color: var(--zn-accent);
+  box-shadow: 0 0 0 1px var(--zn-accent) inset;
+}
+
+.zk-frame {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  padding: 0;
+  border: 0;
+  background: #06090d;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.zk-frame img,
+.zk-frame video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.zk-nothumb {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  color: var(--zn-faint);
+  font-size: 13px;
+}
+
+.zk-play {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(4, 10, 16, 0.72);
+  color: #fff;
+  font-size: 11px;
+}
+
+.zk-badges {
+  position: absolute;
+  inset: 8px auto auto 8px;
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.zk-badges i {
+  font-style: normal;
+  font-size: 11px;
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: rgba(4, 10, 16, 0.72);
+  color: #eaf2f8;
+  letter-spacing: 0.02em;
+}
+
+.zk-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 3px;
+  padding: 10px 12px 12px;
+}
+
+.zk-body b {
+  font-size: 13.5px;
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.zk-body small {
+  font-size: 11.5px;
+  color: var(--zn-faint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.zk-credit {
+  opacity: 0.75;
+}
+
+.zk-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 8px;
+  flex-wrap: wrap;
+}
+
+.zk-pick {
+  flex: 1 1 auto;
+  padding: 9px 12px;
+  min-height: 40px;
+  border-radius: 10px;
+  border: 1px solid var(--zn-line);
+  background: var(--zn-panel-2, var(--zn-panel));
+  color: var(--zn-text);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.zk-pick.is-on {
+  border-color: var(--zn-accent);
+  background: color-mix(in srgb, var(--zn-accent) 16%, var(--zn-panel));
+}
+
+.zk-mini {
+  padding: 9px 10px;
+  min-height: 40px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 10px;
+  border: 1px solid var(--zn-line);
+  background: transparent;
+  color: var(--zn-faint);
+  font: inherit;
+  font-size: 12px;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.zk-tray {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  border: 1px solid var(--zn-line);
+  background: color-mix(in srgb, var(--zn-panel) 92%, #000);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(8px);
+}
+
+.zk-tray > span {
+  font-size: 13px;
+  color: var(--zn-faint);
+  white-space: nowrap;
+}
+
+.zk-tray-list {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.zk-tray-list button {
+  position: relative;
+  width: 56px;
+  height: 36px;
+  padding: 0;
+  border-radius: 8px;
+  border: 1px solid var(--zn-line);
+  background: #06090d;
+  cursor: pointer;
+  overflow: hidden;
+  flex: 0 0 auto;
+}
+
+.zk-tray-list img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.zk-tray-list i {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 16px;
+  height: 16px;
+  display: grid;
+  place-items: center;
+  font-style: normal;
+  font-size: 11px;
+  background: rgba(4, 10, 16, 0.8);
+  color: #fff;
+}
+
+.zk-tray-end {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+.zk-tray-end .zk-mini {
+  display: none;
+}
+
+.zk-sent {
+  font-size: 12px;
+  color: var(--zn-accent);
+}
+
+.zk-foot {
+  margin: 22px 0 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--zn-faint);
+  max-width: 78ch;
+}
+
+@media (max-width: 720px) {
+  .zk-grid {
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 10px;
+  }
+
+  .zk-tray {
+    flex-wrap: wrap;
+  }
+
+  .zk-tray-list {
+    order: 3;
+    width: 100%;
+    flex-basis: 100%;
+  }
+
+  .zk-tray-end {
+    margin-left: auto;
+  }
+
+  .zk-tray-end .zk-mini {
+    display: inline-grid;
+  }
+
+  .zk-body b {
+    font-size: 12.5px;
+  }
+
+  .zk-mini {
+    display: none;
+  }
+
+  .zk-pick.is-on + .zk-mini {
+    display: none;
+  }
+}

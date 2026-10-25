@@ -8,6 +8,7 @@ import type { Cue } from "./types";
 const AUDIO = "montage.inbox.audio";
 const CUES = "montage.inbox.cues";
 const CLIP = "montage.inbox.clip";
+const STOCK = "montage.inbox.stock";
 
 export type InboxAudio = { name: string; blob: Blob };
 
@@ -26,19 +27,30 @@ export async function sendClipToMontage(blob: Blob, name: string, seconds: numbe
   await defaultKv().set(CLIP, { name, blob, seconds });
 }
 
-export async function takeInbox(): Promise<{ audio?: InboxAudio; cues?: Cue[]; clip?: InboxClip }> {
+/** A clip found in a free archive (Footage page) — remote, so it stays a URL
+    instead of a Blob: nothing is downloaded until the montage renders. */
+export type InboxStock = { name: string; src: string; kind: "video" | "image"; seconds: number; credit: string; blob?: Blob };
+
+export async function sendStockToMontage(clips: InboxStock[]): Promise<void> {
+  await defaultKv().set(STOCK, clips);
+}
+
+export async function takeInbox(): Promise<{ audio?: InboxAudio; cues?: Cue[]; clip?: InboxClip; stock?: InboxStock[] }> {
   const kv = defaultKv();
-  const [audio, cues, clip] = await Promise.all([
+  const [audio, cues, clip, stock] = await Promise.all([
     kv.get<InboxAudio | null>(AUDIO),
     kv.get<Cue[] | null>(CUES),
     kv.get<InboxClip | null>(CLIP),
+    kv.get<InboxStock[] | null>(STOCK),
   ]);
   if (audio) await kv.set(AUDIO, null);
   if (cues) await kv.set(CUES, null);
   if (clip) await kv.set(CLIP, null);
+  if (stock) await kv.set(STOCK, null);
   return {
     audio: audio && audio.blob instanceof Blob ? audio : undefined,
     cues: Array.isArray(cues) && cues.length ? cues : undefined,
     clip: clip && clip.blob instanceof Blob ? clip : undefined,
+    stock: Array.isArray(stock) && stock.length ? stock.filter((entry) => entry && entry.src) : undefined,
   };
 }

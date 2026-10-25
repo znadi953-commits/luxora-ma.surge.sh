@@ -32,6 +32,7 @@ import { searchPapers } from "@/research/papers";
 import { academicWriter } from "@/research/write";
 import { taskPlan } from "@/agent/plan";
 import { libraryText, listAssets, libraryStats } from "@/gallery";
+import { searchStock } from "@/stock";
 import { channelInfo, info as youtubeInfo, providerCall, providerReady, searchVideos, transcript as youtubeTranscript, transcriptKey, videoId } from "@/youtube/client";
 
 /* The agent's tools: the same free engines the rest of the site uses (web search, page reader,
@@ -805,6 +806,45 @@ export const TOOLS: Tool[] = [
     },
   },
   {
+    name: "stock_footage",
+    label: "Digging in the archives",
+    signature: '{"query": "what the shot must show", "kind": "video | image | all", "limit": 8, "sources": "archive, wikimedia, nasa"}',
+    description:
+      "Real footage from three free archives — Internet Archive (Prelinger and the open film collections), Wikimedia Commons and NASA — all keyless, no account, nothing scraped. It returns direct media links with the length, the resolution, the licence and the author, plus the archive page. Use it for any film, documentary, B-roll, moodboard or 'find me clips of X' request: search once per shot of the story, then hand the links to the user or tell them to open /stock and press Add to timeline. Never invent a clip: only what this returns exists.",
+    cost: () => [{ feature: "chat" }],
+    needs: 30,
+    run: async (args, context) => {
+      const query = str(args.query ?? args.q ?? args.topic, 200);
+      if (query.trim().length < 2) return { ok: false, forModel: "Error: give what the shot should show.", summary: "No query" };
+      if (context.signal?.aborted) return { ok: false, forModel: "Stopped.", summary: "Stopped" };
+      const kindArg = String(args.kind ?? "video").toLowerCase();
+      const kind = (["video", "image", "all"] as const).find((value) => value === kindArg) ?? "video";
+      const sources = String(args.sources ?? "")
+        .split(",")
+        .map((value) => value.trim().toLowerCase())
+        .filter((value) => ["archive", "wikimedia", "nasa"].includes(value)) as ("archive" | "wikimedia" | "nasa")[];
+      const found = await searchStock({ q: query, kind, sources: sources.length ? sources : undefined, limit: Number(args.limit) || 8 });
+      if (!found.clips.length) {
+        return {
+          ok: false,
+          forModel: `The archives had nothing for "${query}"${found.errors.length ? ` (${found.errors.join("; ")})` : ""}. Try fewer, simpler words — the archives index titles, not ideas.`,
+          summary: "Nothing in the archives",
+        };
+      }
+      const lines = found.clips.slice(0, 10).map((clip, index) => {
+        const length = clip.seconds ? `${Math.round(clip.seconds)}s` : "length unknown";
+        const size = clip.width && clip.height ? `${clip.width}x${clip.height}` : "size unknown";
+        return `${index + 1}. ${clip.title} — ${clip.sourceLabel} · ${clip.kind} · ${length} · ${size} · ${clip.license} · ${clip.credit}\n   plays: ${clip.src}\n   archive page: ${clip.pageUrl}`;
+      });
+      return {
+        ok: true,
+        forModel: `Free footage for "${query}" (${found.clips.length} results, ${(found.took / 1000).toFixed(1)}s):\n${lines.join("\n")}\n\n(Give the user the 3-6 clips that fit the story, with how long each one is. These are real: the links play as they are. Tell them to open /stock to pick more, or /montage to cut these into one film — the editor trims, captions and exports an MP4 in their browser. Respect the licence: say where each clip comes from.)`,
+        summary: `${found.clips.length} clips · ${found.clips[0].sourceLabel}`,
+        artifact: { kind: "text", title: `Footage · ${query}`.slice(0, 80), text: lines.join("\n\n").slice(0, 12_000) },
+      };
+    },
+  },
+  {
     name: "youtube",
     label: "Reading YouTube",
     signature: '{"action": "info | transcript | search | channel | metadata | channel-videos | playlist | channel-latest", "video": "a YouTube URL or id", "query": "for search", "channel": "@handle or channel URL", "playlist": "PL… or playlist URL", "language": "caption language code"}',
@@ -963,6 +1003,7 @@ export const TOOLS: Tool[] = [
         { area: "rea", name: "inspect / hash / strings / entropy / hex / headers / archive / dex / js / iocs / pcap on one file", how: "you: reverse_engineering" },
         { area: "rea", name: "reverse engineering of a whole site or app — stack, bundles, endpoints, secrets, exposure", how: "you: reverse_site" },
         { area: "watch", name: "live watch of a place — aircraft overhead, satellites and the next ISS pass, nearby earthquakes, storms, weather (public feeds)", how: "you: earth_watch" },
+        { area: "create", name: "footage — real clips from Internet Archive, Wikimedia Commons and NASA, free and keyless (/stock), cut them in /montage", how: "you: stock_footage" },
         { area: "team", name: "a team of specialists on one goal — analyst, builder, critic, and designer or legal when asked", how: "you: delegate" },
         { area: "grow", name: "SEO audit — score a page, the fixes, the searches around it (/seo)", how: "you: seo_audit" },
         { area: "learn", name: "class — a topic becomes a lesson with a teacher, classmates and a quiz (/class)", how: "you: build_class" },

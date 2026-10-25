@@ -93,7 +93,7 @@ export function MontageClient() {
 
   /* a voice or subtitles sent from the voice tools */
   useEffect(() => {
-    void takeInbox().then(async ({ audio, cues: sent, clip }) => {
+    void takeInbox().then(async ({ audio, cues: sent, clip, stock }) => {
       if (clip) {
         const src = URL.createObjectURL(clip.blob);
         const length = (await mediaLength(src, "video")) || clip.seconds;
@@ -111,6 +111,29 @@ export function MontageClient() {
       if (sent) {
         setCues(splitLongCues(sent));
         toast("The subtitles from Voice studio are in “Subtitles”");
+      }
+      if (stock?.length) {
+        const added: Clip[] = [];
+        for (const entry of stock) {
+          /* the bytes came over with the clip when the Footage page could pull
+             them, so the export reads a local file instead of the network */
+          const file = entry.blob instanceof Blob ? entry.blob : undefined;
+          const src = file ? URL.createObjectURL(file) : entry.src;
+          const length = entry.kind === "video" ? (await mediaLength(src, "video")) || entry.seconds : 0;
+          added.push({
+            id: uid(),
+            kind: entry.kind,
+            name: entry.name,
+            src,
+            file,
+            length,
+            start: 0,
+            end: entry.kind === "video" ? Math.min(length || entry.seconds, entry.seconds || length || 5) : entry.seconds || 4,
+            text: "",
+          });
+        }
+        setClips((current) => [...current, ...added].slice(0, MAX_CLIPS));
+        toast(`${added.length} clip${added.length === 1 ? "" : "s"} from the footage archive ${added.length === 1 ? "is" : "are"} on the timeline`);
       }
     });
   }, [toast]);

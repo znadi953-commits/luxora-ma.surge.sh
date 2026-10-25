@@ -21,6 +21,14 @@
   --warn: #ffc857;
   --bad: #ff6b6b;
   --radius: 14px;
+  /* the same palette under the names the tool pages (/seo, /class, /study,
+     /skills, /stock) style themselves with */
+  --zn-text: var(--tx);
+  --zn-faint: var(--tx3);
+  --zn-panel: var(--s1);
+  --zn-panel-2: var(--s2);
+  --zn-line: var(--line-2);
+  --zn-accent: var(--accent);
 }
 .zn {
   min-height: 100dvh;
