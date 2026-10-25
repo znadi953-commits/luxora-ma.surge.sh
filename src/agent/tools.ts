@@ -834,11 +834,15 @@ export const TOOLS: Tool[] = [
       const lines = found.clips.slice(0, 10).map((clip, index) => {
         const length = clip.seconds ? `${Math.round(clip.seconds)}s` : "length unknown";
         const size = clip.width && clip.height ? `${clip.width}x${clip.height}` : "size unknown";
-        return `${index + 1}. ${clip.title} — ${clip.sourceLabel} · ${clip.kind} · ${length} · ${size} · ${clip.license} · ${clip.credit}\n   plays: ${clip.src}\n   archive page: ${clip.pageUrl}`;
+        /* show the archive's own address, not our internal pipe */
+        const real = clip.src.startsWith("/api/stock/file?u=")
+          ? decodeURIComponent(clip.src.slice("/api/stock/file?u=".length))
+          : clip.src;
+        return `${index + 1}. ${clip.title} — ${clip.sourceLabel} · ${clip.kind} · ${length} · ${size} · ${clip.license} · ${clip.credit}\n   file: ${real}\n   archive page: ${clip.pageUrl}`;
       });
       return {
         ok: true,
-        forModel: `Free footage for "${query}" (${found.clips.length} results, ${(found.took / 1000).toFixed(1)}s):\n${lines.join("\n")}\n\n(Give the user the 3-6 clips that fit the story, with how long each one is. These are real: the links play as they are. Tell them to open /stock to pick more, or /montage to cut these into one film — the editor trims, captions and exports an MP4 in their browser. Respect the licence: say where each clip comes from.)`,
+        forModel: `Free footage for "${query}" (${found.clips.length} results, ${(found.took / 1000).toFixed(1)}s):\n${lines.join("\n")}\n\n(Give the user the 3-6 clips that fit the story, with how long each one is. These are real: the links play as they are. Give the archive page as the link, not the file address, unless they asked for the file. Tell them to open the app's Footage page (/stock) to watch and pick these, then /montage to cut them into one film — the editor trims, captions and exports an MP4 in their browser. Respect the licence: say where each clip comes from.)`,
         summary: `${found.clips.length} clips · ${found.clips[0].sourceLabel}`,
         artifact: { kind: "text", title: `Footage · ${query}`.slice(0, 80), text: lines.join("\n\n").slice(0, 12_000) },
       };
