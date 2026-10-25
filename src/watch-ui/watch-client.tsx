@@ -34,7 +34,9 @@ export function WatchClient() {
   const [report, setReport] = useState<Report | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [clock, setClock] = useState(() => new Date());
+  /* null until the page is running in the browser: the server cannot know the current second, and
+     rendering one there and another here is exactly what React calls a hydration mismatch (#418) */
+  const [clock, setClock] = useState<Date | null>(null);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const look = useCallback(
@@ -67,6 +69,7 @@ export function WatchClient() {
 
   /* the clock ticks every second — the panel is live, so it should feel live */
   useEffect(() => {
+    setClock(new Date());
     timer.current = setInterval(() => setClock(new Date()), 1000);
     return () => {
       if (timer.current) clearInterval(timer.current);
@@ -86,7 +89,7 @@ export function WatchClient() {
           </p>
         </div>
         <div className="zw-where">
-          <strong>{clock.toLocaleTimeString("en-GB", { timeZone: "Africa/Casablanca" })}</strong> Morocco time
+          <strong suppressHydrationWarning>{clock ? clock.toLocaleTimeString("en-GB", { timeZone: "Africa/Casablanca" }) : "--:--:--"}</strong> Morocco time
         </div>
       </div>
 

@@ -142,3 +142,48 @@ export function maskBilling(config: BillingConfig) {
     paddle: { ...config.paddle, apiKey: mask(config.paddle.apiKey), webhookSecret: mask(config.paddle.webhookSecret), hasApiKey: Boolean(config.paddle.apiKey), hasWebhookSecret: Boolean(config.paddle.webhookSecret) },
   };
 }
+
+/* ----- Integrations (keys for the optional providers the agent can call) ----- */
+
+export type Integrations = {
+  /** TranscriptAPI.com — YouTube transcripts, search and channel data. Free tier: 100 credits. */
+  transcriptApi: string;
+};
+
+export const EMPTY_INTEGRATIONS: Integrations = { transcriptApi: "" };
+
+function cleanIntegrations(raw: unknown): Integrations {
+  const data = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  return { transcriptApi: typeof data.transcriptApi === "string" ? data.transcriptApi.trim().slice(0, 200) : "" };
+}
+
+export async function getIntegrations(): Promise<Integrations> {
+  try {
+    return cleanIntegrations(unseal(await readSetting("integrations")) ?? EMPTY_INTEGRATIONS);
+  } catch {
+    return EMPTY_INTEGRATIONS;
+  }
+}
+
+/** Saves only the keys present in the patch — an empty string clears one. */
+export async function saveIntegrations(patch: unknown): Promise<Integrations> {
+  const current = await getIntegrations();
+  const data = (patch && typeof patch === "object" ? patch : {}) as Record<string, unknown>;
+  const next = cleanIntegrations({
+    transcriptApi: typeof data.transcriptApi === "string" ? data.transcriptApi : current.transcriptApi,
+  });
+  await writeSetting("integrations", seal(next));
+  return next;
+}
+
+/** One key by provider name, the way the tools ask for it. */
+export async function getIntegrationKey(name: "transcriptapi"): Promise<string> {
+  const keys = await getIntegrations();
+  return name === "transcriptapi" ? keys.transcriptApi : "";
+}
+
+/** Integrations with the secrets masked, for the admin screen. */
+export function maskIntegrations(keys: Integrations) {
+  const mask = (value: string) => (value ? `${value.slice(0, 4)}…${value.slice(-4)}` : "");
+  return { transcriptApi: mask(keys.transcriptApi), hasTranscriptApi: Boolean(keys.transcriptApi) };
+}

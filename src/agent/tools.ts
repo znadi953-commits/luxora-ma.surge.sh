@@ -32,6 +32,7 @@ import { searchPapers } from "@/research/papers";
 import { academicWriter } from "@/research/write";
 import { taskPlan } from "@/agent/plan";
 import { libraryText, listAssets, libraryStats } from "@/gallery";
+import { channelInfo, info as youtubeInfo, providerCall, providerReady, searchVideos, transcript as youtubeTranscript, transcriptKey, videoId } from "@/youtube/client";
 
 /* The agent's tools: the same free engines the rest of the site uses (web search, page reader,
    image and video models, Google Maps leads, voice, the website builder, Instagram skills). */
@@ -804,6 +805,128 @@ export const TOOLS: Tool[] = [
     },
   },
   {
+    name: "youtube",
+    label: "Reading YouTube",
+    signature: '{"action": "info | transcript | search | channel | metadata | channel-videos | playlist | channel-latest", "video": "a YouTube URL or id", "query": "for search", "channel": "@handle or channel URL", "playlist": "PL… or playlist URL", "language": "caption language code"}',
+    description:
+      "YouTube without opening YouTube. info (title, channel, views, likes, rating — no key needed) · transcript (the full captions, text with timestamps; needs the free TranscriptAPI key) · search (videos matching a query) · channel (a handle's real name and description) · plus metadata, channel-videos, channel-latest and playlist when the key is set. Use it when the user pastes a YouTube link and wants it summarised, quoted, translated, turned into a post, or when they ask what a channel or a video is about.",
+    cost: () => [{ feature: "chat" }],
+    needs: 40,
+    run: async (args, context) => {
+      const action = (str(args.action ?? args.op, 24) || "info").toLowerCase();
+      const target = str(args.video ?? args.url ?? args.link ?? args.id, 500);
+      if (context.signal?.aborted) return { ok: false, forModel: "Stopped.", summary: "Stopped" };
+
+      /* ---- the keyless half: info and search always answer ---- */
+      if (action === "info" || action === "metadata") {
+        if (!videoId(target)) return { ok: false, forModel: "Error: give a YouTube video URL or its 11-character id.", summary: "No video" };
+        const facts = await youtubeInfo(target);
+        if ("error" in facts) return { ok: false, forModel: `Error: ${facts.error}`, summary: "Not found" };
+        const key = await transcriptKey();
+        const number = (value: number | null) => (value === null ? "unknown" : value.toLocaleString("en-US"));
+        const text = [
+          `${facts.title}`,
+          `Channel: ${facts.author}${facts.authorUrl ? ` (${facts.authorUrl})` : ""}`,
+          `Views: ${number(facts.views)} · Likes: ${number(facts.likes)} · Dislikes: ${number(facts.dislikes)}${facts.rating !== null ? ` · rating ${facts.rating}/5` : ""}`,
+          `Link: ${facts.url}`,
+          facts.thumbnail ? `Thumbnail: ${facts.thumbnail}` : "",
+          `Transcript: ${providerReady(key) ? "available — call youtube with action transcript" : "needs the free TranscriptAPI key (100 credits, no card) — the user can add it in Admin → Integrations"}`,
+        ]
+          .filter(Boolean)
+          .join("\n");
+        return {
+          ok: true,
+          forModel: `${text}\n\n(Answer with these facts. Do not invent views, dates or content you have not read: if the transcript is not available, say so and offer to summarise from the title or to enable the key.)`,
+          summary: `YouTube · ${facts.author || "video"}`,
+          artifact: { kind: "text", title: `YouTube · ${facts.title}`.slice(0, 90), text },
+        };
+      }
+
+      if (action === "search") {
+        const query = str(args.query ?? args.q ?? args.text, 200);
+        if (query.length < 2) return { ok: false, forModel: "Error: give what to search for on YouTube.", summary: "No query" };
+        const limit = Math.min(10, Math.max(3, Number(args.limit) || 6));
+        let hits = await searchVideos(query, limit);
+        if (!hits.length) {
+          /* the results page can be walled: a web search restricted to YouTube is the second try */
+          const web = await gatherWeb([{ role: "user", content: `site:youtube.com/watch ${query}` }], { search: true, signal: context.signal });
+          const ids = [...new Set((web.sources ?? []).map((source) => videoId(source.url)).filter(Boolean) as string[])].slice(0, limit);
+          hits = (await Promise.all(ids.map((id) => youtubeInfo(id))))
+            .filter((item): item is Exclude<typeof item, { error: string }> => !("error" in item))
+            .map((item) => ({ id: item.id, title: item.title, channel: item.author, views: item.views !== null ? `${item.views.toLocaleString("en-US")} views` : "", url: item.url }));
+        }
+        if (!hits.length) {
+          return { ok: false, forModel: `Error: nothing came back for "${query}" — YouTube walled the results page and the web search found no video links. Say that plainly and suggest a different query or a direct link.`, summary: "Nothing found" };
+        }
+        const found = hits.map((hit, index) => `${index + 1}. ${hit.title} — ${hit.channel}${hit.views ? ` · ${hit.views}` : ""}\n   ${hit.url}`);
+        return {
+          ok: true,
+          forModel: `YouTube results for “${query}”:\n${found.join("\n")}\n\n(Give the links with their real titles and channels, newest/most relevant first as they came. Do not invent a video that is not in this list.)`,
+          summary: `${hits.length} videos · keyless search`,
+          artifact: { kind: "sources", query: `YouTube: ${query}`, items: hits.map((hit) => ({ title: hit.title, url: hit.url })) },
+        };
+      }
+
+      if (action === "channel") {
+        const channel = str(args.channel ?? args.query ?? args.video ?? args.url, 200);
+        if (!channel) return { ok: false, forModel: "Error: give a channel handle (@name) or a channel URL.", summary: "No channel" };
+        const profile = await channelInfo(channel);
+        if ("error" in profile) return { ok: false, forModel: `Error: ${profile.error}`, summary: "Not found" };
+        const text = `${profile.title} (@${profile.handle})\n${profile.url}\n${profile.description || "no public description"}`;
+        return {
+          ok: true,
+          forModel: `${text}\n\n(Report the channel's name and what it publishes, in the user's language.)`,
+          summary: `YouTube · @${profile.handle}`,
+          artifact: { kind: "text", title: `Channel · ${profile.title}`.slice(0, 90), text },
+        };
+      }
+
+      /* ---- the provider half ---- */
+      if (action === "transcript") {
+        if (!videoId(target)) return { ok: false, forModel: "Error: give a YouTube video URL or id to read.", summary: "No video" };
+        const result = await youtubeTranscript(target, str(args.language ?? args.lang, 12) || undefined);
+        if ("error" in result) {
+          const facts = await youtubeInfo(target);
+          const fallback = "error" in facts ? "" : `\nWhat is known without the key: “${facts.title}” by ${facts.author}${facts.views !== null ? `, ${facts.views.toLocaleString("en-US")} views` : ""} — ${facts.url}`;
+          return { ok: false, forModel: `Error: ${result.error}${fallback}\n(Do not invent what the video says. Offer the two options: the user adds the key in Admin → Integrations, or they paste the transcript / a summary themselves.)`, summary: result.needsKey ? "Transcript needs the free key" : "No transcript" };
+        }
+        const excerpt = result.text.slice(0, 12_000);
+        return {
+          ok: true,
+          forModel: `Transcript of “${result.title}” (${result.words} words, ${result.language}) via ${result.provider}:\n${excerpt}\n\n(Summarise, quote or translate as asked — from this text only. Attribute quotes to the video, not to a person unless the transcript names them.)`,
+          summary: `Transcript · ${result.words} words · ${result.language}`,
+          artifact: { kind: "text", title: `Transcript · ${result.title}`.slice(0, 90), text: result.cues.length ? result.cues.map((cue) => `[${Math.floor(cue.start / 60)}:${String(Math.floor(cue.start % 60)).padStart(2, "0")}] ${cue.text}`).join("\n").slice(0, 22_000) : result.text.slice(0, 22_000) },
+        };
+      }
+
+      const key = await transcriptKey();
+      if (!providerReady(key)) {
+        return {
+          ok: false,
+          forModel: `Error: youtube ${action} needs the TranscriptAPI key (free 100 credits, no card). Without it, action info and action search work. Tell the user where to add it: Admin → Integrations, or the TRANSCRIPT_API_KEY environment variable.`,
+          summary: "Needs the free key",
+        };
+      }
+      const call = await providerCall(action as "metadata", {
+        video_url: target ? `https://www.youtube.com/watch?v=${videoId(target) ?? target}` : undefined,
+        q: str(args.query ?? args.q, 200),
+        channel: str(args.channel ?? args.url ?? args.handle, 200),
+        playlist: str(args.playlist ?? args.list, 300),
+        limit: Number(args.limit) || 10,
+        sort: str(args.sort, 20),
+        tab: str(args.tab, 20),
+      });
+      if (call.status !== 200 || !call.data) return { ok: false, forModel: `Error: ${call.error ?? "the provider returned nothing"}`, summary: "Provider error" };
+      const text = JSON.stringify(call.data).slice(0, 9000);
+      return {
+        ok: true,
+        forModel: `YouTube ${action} result:\n${text}\n\n(Summarise what matters for the user's question; do not dump the JSON.)`,
+        summary: `YouTube · ${action}`,
+        artifact: { kind: "text", title: `YouTube ${action}`.slice(0, 90), text: text.slice(0, 18_000) },
+      };
+    },
+  },
+  {
     name: "convert_script",
     label: "Converting the script",
     signature: '{"text": "the text", "to": "arabic | latin | english | french | darija"}',
@@ -847,6 +970,7 @@ export const TOOLS: Tool[] = [
         { area: "learn", name: "skills — 28 method briefs (founder, design, build, learn, research) the agent runs on a job (/skills)", how: "you: use_skill" },
         { area: "learn", name: "research — real papers from OpenAlex, Crossref and arXiv, numbered, with DOIs and open-access links", how: "you: find_papers" },
         { area: "learn", name: "academic writer — a literature review, abstract, method, discussion or proposal drafted on those papers, then citation-audited", how: "you: academic_writer" },
+        { area: "tools", name: "youtube — info and search work with no key; transcripts and channel/playlist data need the free TranscriptAPI key (Admin → Integrations)", how: "you: youtube" },
         { area: "tools", name: "library — everything this device made (images, videos, voice, decks, films, sites, vaults, drafts) in one list (/library)", how: "you: library" },
         { area: "tools", name: "task plan — a multi-step job saved in the database with todo / doing / done / blocked steps, so it survives the chat", how: "you: task_plan" },
         { area: "learn", name: "proof — fresh checks on a page before anyone says done (/seo, /class)", how: "you: verify" },

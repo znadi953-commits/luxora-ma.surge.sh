@@ -8,7 +8,7 @@ import { FEATURES, formatTokens, type Pricing } from "@/billing/catalog";
 import { Icons } from "./icons";
 import { refreshMe, useSession } from "./session-store";
 
-type Tab = "overview" | "users" | "prices" | "payments";
+type Tab = "overview" | "users" | "prices" | "payments" | "integrations";
 
 type Stats = { users: number; newToday: number; activeToday: number; tokensSpentToday: number; revenueCents30d: number; paying: number };
 type PaymentRow = { id: string; email: string | null; provider: string; kind: string; product: string | null; amount: number; currency: string | null; tokens: number; status: string; at: string };
@@ -702,6 +702,115 @@ function Payments() {
   );
 }
 
+
+/* ───────── integrations (the optional provider keys) ───────── */
+
+type MaskedIntegrations = { transcriptApi: string; hasTranscriptApi: boolean };
+
+function Integrations() {
+  const [keys, setKeys] = useState<MaskedIntegrations | null>(null);
+  const [fromEnv, setFromEnv] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [keyInput, setKeyInput] = useState("");
+  const [testUrl, setTestUrl] = useState("");
+  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const [busy, setBusy] = useState("");
+
+  const load = useCallback(() => {
+    api<{ integrations: MaskedIntegrations; transcriptApiFromEnv: boolean; ready: boolean }>("/api/admin/integrations")
+      .then((data) => {
+        setKeys(data.integrations);
+        setFromEnv(data.transcriptApiFromEnv);
+        setReady(data.ready);
+      })
+      .catch((caught) => setMessage({ ok: false, text: String(caught.message) }));
+  }, []);
+  useEffect(load, [load]);
+
+  const save = async () => {
+    setBusy("save");
+    setMessage(null);
+    try {
+      const data = await api<{ integrations: MaskedIntegrations; ready: boolean }>("/api/admin/integrations", { transcriptApi: keyInput });
+      setKeys(data.integrations);
+      setReady(data.ready);
+      setKeyInput("");
+      setMessage({ ok: true, text: data.ready ? "Key saved. The agent can read YouTube transcripts now." : "Saved. Add a key to switch the transcript tool on." });
+    } catch (caught) {
+      setMessage({ ok: false, text: String(caught instanceof Error ? caught.message : caught) });
+    } finally {
+      setBusy("");
+    }
+  };
+
+  const test = async () => {
+    setBusy("test");
+    setMessage(null);
+    try {
+      const data = await api<{ ok: boolean; video?: string; words?: number; language?: string; preview?: string }>("/api/admin/integrations", { test: testUrl.trim() || "https://www.youtube.com/watch?v=dQw4w9WgXcQ" });
+      setMessage({ ok: true, text: `Working. “${data.video ?? "video"}” → ${data.words} words in ${data.language}. ${data.preview ?? ""}` });
+    } catch (caught) {
+      setMessage({ ok: false, text: String(caught instanceof Error ? caught.message : caught) });
+    } finally {
+      setBusy("");
+    }
+  };
+
+  return (
+    <div className="zn-stack">
+      <div className="zn-card zn-stack">
+        <h2 className="zn-h2">Integrations</h2>
+        <p className="zn-sub">
+          Optional keys for services that are not free-and-keyless. Everything the site already does (images, video, chat, classes, SEO, study, the agent) needs none of them.
+        </p>
+      </div>
+
+      <div className="zn-card zn-stack">
+        <div className="zn-row" style={{ justifyContent: "space-between", alignItems: "center" }}>
+          <div>
+            <strong>TranscriptAPI.com</strong>
+            <p className="zn-sub" style={{ margin: "4px 0 0" }}>
+              YouTube transcripts, search, channel and playlist data. Free tier: 100 credits, no card. {fromEnv ? "A key is also set in the environment (TRANSCRIPT_API_KEY)." : ""}
+            </p>
+          </div>
+          <span className={ready ? "zn-badge zn-badge-ok" : "zn-badge"}>{ready ? "connected" : "not connected"}</span>
+        </div>
+        <label className="zn-label" htmlFor="transcript-key">
+          API key {keys?.hasTranscriptApi ? <em className="zn-faint">(saved: {keys.transcriptApi})</em> : null}
+        </label>
+        <input
+          id="transcript-key"
+          className="zn-input"
+          type="password"
+          value={keyInput}
+          onChange={(event) => setKeyInput(event.target.value)}
+          placeholder="tap_… (leave empty to clear)"
+          autoComplete="off"
+        />
+        <div className="zn-row">
+          <button type="button" className="zn-btn" onClick={save} disabled={busy !== ""}>
+            {busy === "save" ? "Saving…" : "Save key"}
+          </button>
+          <button type="button" className="zn-btn zn-btn-ghost" onClick={test} disabled={busy !== "" || !ready}>
+            {busy === "test" ? "Testing…" : "Test with a video"}
+          </button>
+        </div>
+        <label className="zn-label" htmlFor="transcript-test">
+          Video to test (optional)
+        </label>
+        <input
+          id="transcript-test"
+          className="zn-input"
+          value={testUrl}
+          onChange={(event) => setTestUrl(event.target.value)}
+          placeholder="https://www.youtube.com/watch?v=…"
+        />
+        {message ? <div className={message.ok ? "zn-success" : "zn-error"}>{message.text}</div> : null}
+      </div>
+    </div>
+  );
+}
+
 /* ───────── page ───────── */
 
 export function AdminClient() {
@@ -709,7 +818,7 @@ export function AdminClient() {
   const [tab, setTab] = useState<Tab>("overview");
   useEffect(() => {
     const hash = window.location.hash.replace("#", "");
-    if (hash === "users" || hash === "prices" || hash === "payments") setTab(hash);
+    if (hash === "users" || hash === "prices" || hash === "payments" || hash === "integrations") setTab(hash);
   }, []);
   const go = (next: Tab) => {
     setTab(next);
@@ -728,6 +837,7 @@ export function AdminClient() {
             ["users", "Users"],
             ["prices", "Prices & plans"],
             ["payments", "Payments"],
+            ["integrations", "Integrations"],
           ] as const
         ).map(([id, label]) => (
           <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => go(id)}>
@@ -738,7 +848,7 @@ export function AdminClient() {
           AI providers →
         </Link>
       </div>
-      {tab === "overview" ? <Overview go={go} /> : tab === "users" ? <Users /> : tab === "prices" ? <Prices /> : <Payments />}
+      {tab === "overview" ? <Overview go={go} /> : tab === "users" ? <Users /> : tab === "prices" ? <Prices /> : tab === "payments" ? <Payments /> : <Integrations />}
     </main>
   );
 }
