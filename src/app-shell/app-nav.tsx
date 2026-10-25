@@ -15,6 +15,7 @@ import "./shell.css";
 
 export type NavPage =
   | "home"
+  | "code"
   | "agent"
   | "chat"
   | "studio"
@@ -47,6 +48,7 @@ export type NavPage =
 type Item = { id: NavPage; href: string; label: string; desc: string; icon: IconName };
 
 export const PRIMARY: Item[] = [
+  { id: "code", href: "/code", label: "Code", desc: "The console: one box, every step written out", icon: "agent" },
   { id: "home", href: "/home", label: "Home", desc: "Your dashboard", icon: "home" },
   { id: "agent", href: "/agent", label: "Agent", desc: "Give a task, it does the work", icon: "agent" },
   { id: "chat", href: "/chat", label: "Chat", desc: "Ask, write, build sites from a prompt", icon: "chat" },
