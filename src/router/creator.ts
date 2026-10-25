@@ -62,7 +62,7 @@ const FILM_PROMPT = `FILM MODE — the user wants a short FILM drawn entirely in
 
 ANSWER FORMAT
 1. One short sentence in the user's language.
-2. The shot list, one short line per shot: seconds — what we see (setting, subject, details) — words on screen — camera / native move.
+2. The shot list, one short line per shot: seconds — what we see (setting, subject, details) — words on screen — camera / native move. Always write it (5–6 lines): the reader sees the plan before the film plays.
 3. ONE complete HTML document in a \`\`\`html block: one full-window <canvas> that plays the film by itself, then loops.
 4. At most two short lines suggesting changes.
 When the user asks for a change, send the FULL updated document again — never a fragment.

@@ -165,3 +165,48 @@ export function attachmentName(name: string): string {
 export function filmMessage(styleName: string, format: FilmFormat, seconds: number, topic: string): string {
   return `🎬 Make a ${seconds}-second film (${FORMAT_NAME[format]}) in the “${styleName}” film style about:\n${topic.trim()}\n\nThe style prompt is attached.`;
 }
+
+/* ─────────────── a style prompt pasted into the chat ─────────────── */
+
+/** The markers of a film style prompt (a Lemo-Opuscar STYLE.md, one of the OPUSCAR 98
+    prompts, or the brief the Films page sends) — they never appear in an ordinary question,
+    so seeing them means the message is a film style, not a chat message. */
+const STYLE_MARKERS = [
+  /style\s*prompt/i,
+  /materials\s*(?:&|and)\s*rendering/i,
+  /native\s*register/i,
+  /^#\s*film\s*request/im,
+  /\bwords\s*on\s*screen\b/i,
+  /\bblends:\s/i,
+];
+
+/** Whether a chat message is really a film style prompt somebody copied from the Films page.
+    Needs a long text, one or two style markers (two, or one next to the word “film”), and no
+    request for a website or an app — a long page brief is not a film. */
+const PAGE_ASK = /\b(website|web ?site|web ?app|landing page|dashboard|portfolio|shop|store|blog|game)\b/i;
+export function isFilmStyleText(text: string): boolean {
+  const value = text.trim();
+  if (value.length < 700 || PAGE_ASK.test(value)) return false;
+  const hits = STYLE_MARKERS.filter((pattern) => pattern.test(value)).length;
+  return hits >= 2 || (hits >= 1 && /\bfilm\b/i.test(value));
+}
+
+/** Splits a pasted film style prompt from anything the user wrote before it (their topic), so
+    the chat can send it the way the Films page does — a short request plus the style as an
+    attached file. A style pasted alone (nothing before it) becomes the attachment whole. */
+export function splitFilmStyle(text: string): { lead: string; style: string } {
+  const value = text.trim();
+  const anchors = [
+    /^[ \t]*#+[^\n]*style[ \t]*prompt[^\n]*$/im,
+    /^[ \t]*STYLE PROMPT[^\n]*$/im,
+    /materials\s*(?:&|and)\s*rendering/i,
+    /blends:\s/i,
+    /^[ \t]*#\s+[^\n]+\s+—\s+Style Prompt[^\n]*$/im,
+  ];
+  const found = anchors
+    .map((pattern) => pattern.exec(value)?.index)
+    .filter((index): index is number => typeof index === "number" && index > 0)
+    .sort((a, b) => a - b)[0];
+  if (found === undefined) return { lead: "", style: value };
+  return { lead: value.slice(0, found).trim(), style: value.slice(found).trim() };
+}

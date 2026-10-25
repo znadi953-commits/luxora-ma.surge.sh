@@ -465,7 +465,11 @@ function StyleDialog({
 
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(await styleText());
+      /* The whole brief, exactly what “Make the film” sends: without it the style prompt alone
+         leaves out the shape, the length, the language and the <meta> the recorder reads. */
+      const source = picked.kind === "library" ? `Lemo-Opuscar style library, No. ${picked.style.num}` : `OPUSCAR 98, No. ${picked.style.no}`;
+      const language = form.language === "auto" ? (guessLanguage(form.topic) ?? "the language of the topic the user typed") : form.language;
+      await navigator.clipboard.writeText(filmBrief(name, form.format, form.seconds, source, language) + (await styleText()));
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     } catch {
@@ -524,7 +528,7 @@ function StyleDialog({
                   Style prompt ↗
                 </a>
                 <button type="button" onClick={() => void copy()}>
-                  {copied ? "Copied ✓" : "Copy style prompt"}
+                  {copied ? "Copied ✓" : "Copy brief + style"}
                 </button>
               </div>
             </div>
@@ -549,7 +553,7 @@ function StyleDialog({
                   All 98 styles ↗
                 </a>
                 <button type="button" onClick={() => void copy()}>
-                  {copied ? "Copied ✓" : "Copy style prompt"}
+                  {copied ? "Copied ✓" : "Copy brief + style"}
                 </button>
               </div>
             </div>
