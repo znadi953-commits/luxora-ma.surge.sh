@@ -120,7 +120,7 @@ function stripHtml(value: string): string {
 type ArchiveDoc = { identifier?: string; title?: string; year?: string | number; creator?: string | string[]; licenseurl?: string };
 
 const ARCHIVE_FORMATS = ["h.264", "h.264 IA", "MPEG4", "512Kb MPEG4", "WebM", "Matroska", "Ogg Video", "MPEG2"];
-const ARCHIVE_MAX_BYTES = 90 * 1024 * 1024;
+const ARCHIVE_MAX_BYTES = 120 * 1024 * 1024;
 
 async function archiveDocs(query: string, limit: number): Promise<ArchiveDoc[]> {
   const params = new URLSearchParams();
@@ -168,7 +168,11 @@ async function searchArchive(q: string, kind: StockKind, limit: number): Promise
             if (byFormat !== 0) return byFormat;
             return Math.abs(a.size - 18 * 1024 * 1024) - Math.abs(b.size - 18 * 1024 * 1024);
           });
-        const hit = sized.find((entry) => entry.size > 0 && entry.size < ARCHIVE_MAX_BYTES) ?? sized[0];
+        const affordable = sized.filter((entry) => entry.size > 0 && entry.size <= ARCHIVE_MAX_BYTES);
+        /* a one-gigabyte master cannot be a three-second shot: skip the item rather
+           than send the browser something it will never finish reading */
+        if (!affordable.length) return null;
+        const hit = affordable[0];
         const name = hit.file.name as string;
         const identifier = doc.identifier as string;
         return {
@@ -213,8 +217,14 @@ function commonsBest(page: CommonsPage): { src: string; wide: number } | null {
   const info = page.videoinfo?.[0];
   if (!info) return null;
   const derivatives = info.derivatives ?? [];
-  const widest = (list: { src?: string; width?: number }[]) =>
-    list.sort((a, b) => (b.width ?? 0) - (a.width ?? 0))[0];
+  const widest = (list: { src?: string; width?: number }[]) => {
+    /* up to 1280 wide — a shot does not need the 4K master, and the master can
+       be gigabytes that the browser would have to read before it can cut */
+    const sized = list.filter((entry) => entry.src);
+    const modest = sized.filter((entry) => (entry.width ?? 0) <= 1280).sort((a, b) => (b.width ?? 0) - (a.width ?? 0));
+    if (modest.length) return modest[0];
+    return sized.sort((a, b) => (a.width ?? 0) - (b.width ?? 0))[0];
+  };
   /* H.264 in an MP4 plays everywhere; VP9 in WebM plays in every browser and
      decodes in FFmpeg; the .mov derivatives are MPEG-4 part 2 and often do not
      play at all, so they are the last resort. */
