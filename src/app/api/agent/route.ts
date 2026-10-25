@@ -263,7 +263,7 @@ export async function POST(request: Request) {
                 const result = await tool.run(call.args, { signal: request.signal, images, secondsLeft, origin: new URL(request.url).origin, deviceId: deviceId ?? undefined });
                 /* drafts and built sites have no file behind them: the text itself is what the
                    library keeps, so a deck or a review can be found again a week later */
-                if (result.ok && result.artifact && deviceId) {
+                if (result.ok && result.artifact && deviceId && tool.name !== "task_plan" && tool.name !== "library") {
                   const art = result.artifact;
                   if (art.kind === "text") await recordAsset({ deviceId, kind: /vault/i.test(tool.name) ? "vault" : "draft", title: art.title, meta: { text: art.text.slice(0, 20_000), tool: tool.name } });
                   else if (art.kind === "site") await recordAsset({ deviceId, kind: "site", title: art.brief.slice(0, 160), meta: { html: art.html.slice(0, 60_000), tool: tool.name } });

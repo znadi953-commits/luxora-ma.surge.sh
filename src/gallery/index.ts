@@ -82,9 +82,16 @@ export async function recordAsset(input: {
   if (!deviceId || deviceId.length > 80) return;
   /* meta carries prompts and short drafts only — trim it so a row stays small */
   const meta = JSON.parse(JSON.stringify(input.meta ?? {}).slice(0, 12_000)) as Record<string, unknown>;
+  const title = (input.title ?? "").slice(0, 200);
+  /* the same deliverable re-sent a moment later is not a second file */
+  const twin = await one<{ n: number }>(
+    `select count(*)::int as n from ${t("assets")} where device_id = $1 and kind = $2 and title = $3 and created_at > now() - interval '90 seconds'`,
+    [deviceId, input.kind, title],
+  ).catch(() => null);
+  if ((twin?.n ?? 0) > 0) return;
   await query(
     `insert into ${t("assets")} (id, device_id, kind, title, url, meta) values ($1, $2, $3, $4, $5, $6::jsonb)`,
-    [`as_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`, deviceId, input.kind, (input.title ?? "").slice(0, 200), (input.url ?? "").slice(0, 600), JSON.stringify(meta)],
+    [`as_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`, deviceId, input.kind, title, (input.url ?? "").slice(0, 600), JSON.stringify(meta)],
   ).catch(() => undefined);
 }
 
