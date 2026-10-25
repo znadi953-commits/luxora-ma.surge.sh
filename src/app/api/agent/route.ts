@@ -223,6 +223,16 @@ export async function POST(request: Request) {
                stopped: send it back to work instead of showing raw JSON or a stub as the answer. */
             const stub = reply.content.trim();
             const announcedPlan = /^plan\s*[:\-]/i.test(stub) || (stub.length < 220 && TOOLS.some((tool) => stub.includes(tool.name)));
+            /* a two-word "answer" is the model stopping mid-thought, not an answer: ask once more */
+            if (!last && nudges < 2 && stub.length > 0 && stub.length < 30 && lastUser.content.trim().length > 8) {
+              nudges += 1;
+              messages.push({ role: "assistant", content: stub });
+              messages.push({
+                role: "user",
+                content: "That was cut off. Answer the user's message properly now: a few full sentences, in their language and script, saying what they asked. Do not reply with one phrase.",
+              });
+              continue;
+            }
             if (!last && nudges < 2 && (/```|"name"\s*:/i.test(reply.content) || announcedPlan)) {
               nudges += 1;
               messages.push({ role: "assistant", content: reply.content.slice(0, 2000) });
