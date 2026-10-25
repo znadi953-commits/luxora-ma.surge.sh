@@ -70,6 +70,35 @@ export function kindOfContentType(contentType: string, name = ""): AssetKind {
   return "draft";
 }
 
+
+/* A row must stay small — but trimming the *serialised* JSON cuts a string in half and the parse
+   that used to follow threw "Unterminated string in JSON at position 12000", which then failed the
+   tool whose result had just been saved (the agent reported it as a failed transcript). Trimming
+   the values instead keeps the object valid by construction. */
+const META_LIMIT = 12_000;
+
+function shrink(meta: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  let budget = META_LIMIT;
+  for (const [key, value] of Object.entries(meta)) {
+    if (budget <= 0) break;
+    let next: unknown = value;
+    if (typeof value === "string") next = value.length > budget ? value.slice(0, Math.max(0, budget)) : value;
+    else if (Array.isArray(value)) next = value.slice(0, 30).map((item) => (typeof item === "string" ? item.slice(0, 500) : item));
+    out[key] = next;
+    budget -= JSON.stringify(next).length;
+  }
+  /* belt and braces: if a nested object was huge, drop the heaviest key until it fits */
+  while (JSON.stringify(out).length > META_LIMIT) {
+    const keys = Object.keys(out);
+    if (!keys.length) break;
+    const heaviest = keys.reduce((worst, key) => (JSON.stringify(out[key]).length > JSON.stringify(out[worst]).length ? key : worst), keys[0]);
+    if (typeof out[heaviest] === "string") out[heaviest] = (out[heaviest] as string).slice(0, Math.max(0, META_LIMIT / 4));
+    else delete out[heaviest];
+  }
+  return out;
+}
+
 /** Adds one row to the library. Never throws: a lost index entry must not break a finished render. */
 export async function recordAsset(input: {
   deviceId?: string | null;
@@ -78,10 +107,19 @@ export async function recordAsset(input: {
   url?: string;
   meta?: Record<string, unknown>;
 }): Promise<void> {
+  await saveAsset(input).catch(() => undefined);
+}
+
+async function saveAsset(input: {
+  deviceId?: string | null;
+  kind: AssetKind;
+  title?: string;
+  url?: string;
+  meta?: Record<string, unknown>;
+}): Promise<void> {
   const deviceId = (input.deviceId ?? "").trim();
   if (!deviceId || deviceId.length > 80) return;
-  /* meta carries prompts and short drafts only — trim it so a row stays small */
-  const meta = JSON.parse(JSON.stringify(input.meta ?? {}).slice(0, 12_000)) as Record<string, unknown>;
+  const meta = shrink(input.meta ?? {});
   const title = (input.title ?? "").slice(0, 200);
   /* the same deliverable re-sent a moment later is not a second file */
   const twin = await one<{ n: number }>(
