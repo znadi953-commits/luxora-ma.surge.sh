@@ -15,6 +15,8 @@ import { routeChatComplete, type ChatMessage } from "@/router/engine";
 import { gatherWeb } from "@/router/web";
 import { runReaCommand } from "@/rea/tools";
 import { reverseTarget } from "@/agent/reverse";
+import { runTeam } from "@/agent/team";
+import { earthWatch } from "@/live/earth";
 import { runShell } from "@/tools/run";
 import type { Line } from "@/tools/types";
 import { convertText, CONVERSIONS, type Conversion } from "@/voice/convert";
@@ -417,6 +419,67 @@ export const TOOLS: Tool[] = [
     },
   },
   {
+    name: "earth_watch",
+    label: "Watching the live picture",
+    signature: '{"place": "Casablanca  — or a latitude and longitude", "radius_km": 150}',
+    description:
+      "The live picture of one place on Earth, from public keyless feeds — the serverless half of God's Eye View. For a city, a port, an airport, a border or a set of coordinates it reports: the aircraft broadcasting overhead right now (callsign, type, altitude, speed, how far and which way), the satellites above the horizon with their elevation and range plus the next ISS pass (rise, peak, set), earthquakes of magnitude 2.5+ in the last 24 hours within 600 km, tropical systems NOAA is tracking with their distance, and the weather now. Use it for any 'what is happening in/over X right now', 'is anything flying over Casablanca', 'when does the ISS pass', 'any earthquake near', 'what is the weather in X', or a god's-eye / live-watch / surveillance-style brief. It is public data only: say it is incomplete and never for navigation or safety.",
+    cost: () => [],
+    needs: 20,
+    run: async (args, context) => {
+      const place = str(args.place ?? args.city ?? args.location, 120);
+      const lat = typeof args.lat === "number" ? args.lat : undefined;
+      const lon = typeof args.lon === "number" ? args.lon : typeof args.lng === "number" ? (args.lng as number) : undefined;
+      const radiusKm = typeof args.radius_km === "number" ? args.radius_km : typeof args.radiusKm === "number" ? (args.radiusKm as number) : undefined;
+      if (!place && (lat === undefined || lon === undefined)) {
+        return { ok: false, forModel: "Error: give the place, or a latitude and a longitude.", summary: "No place" };
+      }
+      if (context.signal?.aborted) return { ok: false, forModel: "Stopped.", summary: "Stopped" };
+      try {
+        const report = await earthWatch({ place, lat, lon, radiusKm });
+        const headline = `${report.place.name}: ${report.aircraft.count} aircraft, ${report.satellites.overhead.length} satellites up${report.quakes.items.length ? `, ${report.quakes.items.length} quake(s)` : ""}`;
+        return {
+          ok: true,
+          forModel: `${report.text}\n\n(Shown to the user as a live report. Summarise it in their language: what is overhead, the ISS pass if it is soon, any quake or storm worth knowing, the weather — and say the data is public and incomplete, never for navigation or safety.)`,
+          summary: headline,
+          artifact: { kind: "text", title: `Live watch · ${report.place.name}`, text: report.text },
+        };
+      } catch (error) {
+        return { ok: false, forModel: `Error: ${error instanceof Error ? error.message : String(error)}`, summary: "Watch failed" };
+      }
+    },
+  },
+  {
+    name: "delegate",
+    label: "Briefing the team",
+    signature: '{"task": "the goal in one paragraph", "cells": "analyst,builder,critic  — optional, any of the three"}',
+    description:
+      "Put a whole team of specialists on one goal at the same time (the serverless slice of Paperclip): an analyst (facts, numbers, risks), a builder (the actual steps, texts, code or plan) and a critic (what breaks, the hidden cost, the one change that matters most). You get their notes back and write the final answer yourself. Use it for a decision or a plan that has several sides — pricing something, launching a product or a shop, choosing a host or a stack, a marketing plan, a business idea, a hard trade-off — not for a one-line question or a single fact.",
+    cost: (args) => {
+      const asked = str(args.cells, 40).toLowerCase();
+      const count = asked ? Math.min(3, Math.max(1, asked.split(/[,\s]+/).filter(Boolean).length)) : 3;
+      return [{ feature: "chat", units: count }];
+    },
+    needs: 70,
+    run: async (args, context) => {
+      const task = str(args.task ?? args.goal, 2500);
+      const cells = str(args.cells, 40) || undefined;
+      if (task.length < 12) return { ok: false, forModel: "Error: give the team a real goal (one paragraph).", summary: "No goal" };
+      if (context.signal?.aborted) return { ok: false, forModel: "Stopped.", summary: "Stopped" };
+      const team = await runTeam(task, cells, context.signal);
+      const good = team.notes.filter((note) => !note.failed && note.text);
+      if (!good.length) return { ok: false, forModel: `The team could not answer: ${team.errors.join("; ") || "no model answered"}.`, summary: "Team failed" };
+      const body = good.map((note) => `### ${note.label} (${note.model})\n${note.text}`).join("\n\n");
+      const missing = team.notes.filter((note) => note.failed).map((note) => `${note.label}: ${note.failed}`);
+      return {
+        ok: true,
+        forModel: `${body}\n\n${missing.length ? `(No note from: ${missing.join("; ")}.)\n` : ""}(These are your teammates' notes, not the answer. Write the final answer yourself: take the analyst's numbers, the builder's concrete plan and the critic's warning, resolve what they disagree on, and give it in the user's language — short headings, no filler, and never claim the team ran anything.)`,
+        summary: `${good.length} specialist${good.length > 1 ? "s" : ""} reported`,
+        artifact: { kind: "text", title: "Team notes", text: body },
+      };
+    },
+  },
+  {
     name: "convert_script",
     label: "Converting the script",
     signature: '{"text": "the text", "to": "arabic | latin | english | french | darija"}',
@@ -441,7 +504,7 @@ export const TOOLS: Tool[] = [
   {
     name: "site_tools",
     label: "Checking the toolbox",
-    signature: '{"area": "all | tools | rea | create | grow | money"}',
+    signature: '{"area": "all | tools | rea | watch | team | create | grow | money"}',
     description:
       "The catalogue of everything Zin itself can do, and which of them you can run yourself: the Linux tools, the RE lab, image and video, films, voice, Instagram, leads, websites, workflows and the browser editors that only the user can press (the video editor, the motion studio, the voice recorder, the workflow builder). Call it when the user asks what the site can do, or when a job belongs to a tool you cannot run and you need to send them to the right page.",
     cost: () => [],
@@ -452,6 +515,8 @@ export const TOOLS: Tool[] = [
         { area: "tools", name: "sherlock / domain / crawl / http / media / host / kit", how: "you: linux_tools" },
         { area: "rea", name: "inspect / hash / strings / entropy / hex / headers / archive / dex / js / iocs / pcap on one file", how: "you: reverse_engineering" },
         { area: "rea", name: "reverse engineering of a whole site or app — stack, bundles, endpoints, secrets, exposure", how: "you: reverse_site" },
+        { area: "watch", name: "live watch of a place — aircraft overhead, satellites and the next ISS pass, nearby earthquakes, storms, weather (public feeds)", how: "you: earth_watch" },
+        { area: "team", name: "a team of specialists on one goal — analyst, builder, critic side by side", how: "you: delegate" },
         { area: "create", name: "images and image-to-video (/studio)", how: "you: generate_image, generate_video" },
         { area: "create", name: "films — 157 styles drawn in code (/films)", how: "you: make_film" },
         { area: "create", name: "voice-overs (/voice)", how: "you: speak (TTS). Recording and transcription: the user, on /voice" },
