@@ -27,7 +27,7 @@ export type VerifiedReport = {
   };
 };
 
-const RULE = /^(transport|headers|session|exposure|client|cors|supply)\.[a-z0-9.:-]+$/i;
+const RULE = /^(transport|headers|session|exposure|client|cors|supply)\.[a-z0-9._:-]+$/i;
 const SEVERITIES: Severity[] = ["critical", "high", "medium", "low", "info"];
 
 /** Is this finding something we actually saw, or an impression? */

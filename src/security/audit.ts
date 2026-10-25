@@ -265,9 +265,9 @@ export async function securityAudit(input: { url: string }): Promise<SecurityAud
   } else {
     const strength = cspStrength(csp);
     if (strength.weak.includes("unsafe-inline") || strength.weak.includes("unsafe-eval")) {
-      add({ id: "headers.csp-weak", title: "The CSP allows inline or evaluated script", severity: "medium", phase: "headers", evidence: `${strength.weak.join(", ")} — ${csp.slice(0, 120)}`, fix: "Drop unsafe-inline/unsafe-eval: use nonces or hashes for the scripts you must keep inline." });
+      add({ id: "headers.csp-weak", title: "The CSP allows inline or evaluated script", severity: "medium", phase: "headers", evidence: `content-security-policy: ${csp.slice(0, 120)} — weak: ${strength.weak.join(", ")}`, fix: "Drop unsafe-inline/unsafe-eval: use nonces or hashes for the scripts you must keep inline." });
     } else good("headers.csp", "a CSP is sent and names its sources");
-    if (strength.weak.includes("no object-src")) add({ id: "headers.csp-object", title: "The CSP does not lock object-src", severity: "low", phase: "headers", evidence: csp.slice(0, 120), fix: "Add `object-src 'none'` and `base-uri 'self'`." });
+    if (strength.weak.includes("no object-src")) add({ id: "headers.csp-object", title: "The CSP does not lock object-src", severity: "low", phase: "headers", evidence: `content-security-policy: ${csp.slice(0, 120)}`, fix: "Add `object-src 'none'` and `base-uri 'self'`." });
   }
 
   const nosniff = /nosniff/i.test(header("x-content-type-options"));
@@ -313,9 +313,12 @@ export async function securityAudit(input: { url: string }): Promise<SecurityAud
     };
   });
   for (const cookie of cookies) {
-    if (https && !cookie.secure) add({ id: `session.cookie-secure:${cookie.name}`, title: `Cookie “${cookie.name}” is sent without Secure`, severity: "high", phase: "session", evidence: `set-cookie ${cookie.name}=… (no Secure) on an HTTPS page`, fix: "Mark every cookie Secure; a single HTTP request on any subdomain would otherwise carry it in clear." });
-    if (!cookie.httpOnly) add({ id: `session.cookie-httponly:${cookie.name}`, title: `Cookie “${cookie.name}” is readable by JavaScript`, severity: "medium", phase: "session", evidence: `set-cookie ${cookie.name}=… (no HttpOnly)`, fix: "Add HttpOnly unless the page itself must read it; a session cookie never needs to be read by script." });
-    if (cookie.sameSite === "(unset)" || cookie.sameSite.toLowerCase() === "none") add({ id: `session.cookie-samesite:${cookie.name}`, title: `Cookie “${cookie.name}” has no SameSite protection`, severity: "low", phase: "session", evidence: `SameSite: ${cookie.sameSite}`, fix: "Use SameSite=Lax (or Strict) so other sites cannot ride the session." });
+    /* the id has to be a rule id, so the cookie name is slugged (`_octo` → `octo`); the finding
+       still names the cookie exactly as the server set it */
+    const slug = cookie.name.replace(/[^a-z0-9]+/gi, "").toLowerCase() || "cookie";
+    if (https && !cookie.secure) add({ id: `session.cookie-secure:${slug}`, title: `Cookie “${cookie.name}” is sent without Secure`, severity: "high", phase: "session", evidence: `set-cookie ${cookie.name}=… (no Secure) on an HTTPS page`, fix: "Mark every cookie Secure; a single HTTP request on any subdomain would otherwise carry it in clear." });
+    if (!cookie.httpOnly) add({ id: `session.cookie-httponly:${slug}`, title: `Cookie “${cookie.name}” is readable by JavaScript`, severity: "medium", phase: "session", evidence: `set-cookie ${cookie.name}=… (no HttpOnly)`, fix: "Add HttpOnly unless the page itself must read it; a session cookie never needs to be read by script." });
+    if (cookie.sameSite === "(unset)" || cookie.sameSite.toLowerCase() === "none") add({ id: `session.cookie-samesite:${slug}`, title: `Cookie “${cookie.name}” has no SameSite protection`, severity: "low", phase: "session", evidence: `SameSite: ${cookie.sameSite}`, fix: "Use SameSite=Lax (or Strict) so other sites cannot ride the session." });
   }
   if (cookies.length && cookies.every((cookie) => cookie.secure && cookie.httpOnly)) good("session.cookies", `${cookies.length} cookie(s) with Secure + HttpOnly`);
 
