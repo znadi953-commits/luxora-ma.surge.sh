@@ -29,6 +29,10 @@ export const metadata: Metadata = {
   appleWebApp: { title: SITE_NAME },
   openGraph: openGraphFor({ path: "/" }),
   twitter: twitterFor(),
+  /* Browsers' page translators rewrite the DOM under React (they wrap text nodes in
+     <font>), and the app then dies with "Failed to execute 'removeChild'". Opting out
+     is the documented fix; the agent still answers in the reader's own language. */
+  other: { google: "notranslate" },
   robots: {
     index: true,
     follow: true,
@@ -92,7 +96,7 @@ const STRUCTURED_DATA = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" translate="no" className="notranslate">
       <body className={shellFont.variable}>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(STRUCTURED_DATA) }} />
         {children}
