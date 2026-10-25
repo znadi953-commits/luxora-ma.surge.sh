@@ -35,6 +35,7 @@ import { libraryText, listAssets, libraryStats } from "@/gallery";
 import { searchStock } from "@/stock";
 import { buildGraph, graphText } from "@/understand/graph";
 import { locate as locatePhoto } from "@/geo/locate";
+import { buildPath as buildLearnPath, pathText as learnPathText } from "@/learn/plan";
 import { channelInfo, info as youtubeInfo, providerCall, providerReady, searchVideos, transcript as youtubeTranscript, transcriptKey, videoId } from "@/youtube/client";
 
 /* The agent's tools: the same free engines the rest of the site uses (web search, page reader,
@@ -1044,6 +1045,29 @@ export const TOOLS: Tool[] = [
     },
   },
   {
+    name: "learn_path",
+    label: "Building a learning path",
+    signature: '{"goal": "what they want to get good at", "level": "beginner | intermediate | advanced", "minutesPerDay": 60}',
+    description:
+      "Builds a real learning path for a goal out of five free curricula read live from their repositories: roadmap.sh (the field as a map), the awesome index (the curated lists), Build your own X (from-scratch projects), the System Design Primer (scaling and interviews) and the OpenAI Cookbook (runnable recipes with models), plus four steps here. Every step is an existing page with a real link, ordered see-the-map → read → build → scale → apply → prove, with hours, a week-by-week split at the user's own minutes a day, and the words that pulled each step in. Free and keyless. Use it for 'I want to become a backend developer', 'how do I learn system design', 'teach me X properly', 'what should I study first' — then give the path in the user's language, stage by stage, and send them to /learn.",
+    cost: () => [],
+    needs: 25,
+    run: async (args, context) => {
+      const goal = str(args.goal ?? args.topic ?? args.what, 300);
+      if (!goal.trim()) return { ok: false, forModel: "Error: ask what they want to get good at, then call this with that goal.", summary: "No goal" };
+      if (context.signal?.aborted) return { ok: false, forModel: "Stopped.", summary: "Stopped" };
+      const level = (["beginner", "intermediate", "advanced"] as const).find((entry) => entry === str(args.level, 20)) ?? "beginner";
+      const path = await buildLearnPath({ goal, level, minutesPerDay: Number(args.minutesPerDay) || 60 });
+      const text = learnPathText(path);
+      return {
+        ok: true,
+        forModel: `${text}\n\n(A real path: about ${Math.round(path.totalHours)} hours, ${path.days} study days at ${path.minutesPerDay} minutes a day, ${path.weeks} weeks, from ${path.sources.filter((source) => source.ok).length}/5 live sources. Give it stage by stage in the user's language with the links, say roughly how long it takes, and point them at /learn to tick it off and keep it. Do not add courses that are not in this list.)`,
+        summary: `${path.goal} · ${path.stages.length} stages · ~${Math.round(path.totalHours)}h`,
+        artifact: { kind: "text", title: `Path · ${path.goal}`.slice(0, 80), text: text.slice(0, 16_000) },
+      };
+    },
+  },
+  {
     name: "site_tools",
     label: "Checking the toolbox",
     signature: '{"area": "all | tools | rea | watch | team | create | grow | learn | money"}',
@@ -1065,6 +1089,7 @@ export const TOOLS: Tool[] = [
         { area: "team", name: "checkpoints — every agent run kept with its steps and answer (/runs)", how: "the site records them; tell the user to look at /runs" },
         { area: "team", name: "a team of specialists on one goal — analyst, builder, critic, and designer or legal when asked", how: "you: delegate" },
         { area: "grow", name: "SEO audit — score a page, the fixes, the searches around it (/seo)", how: "you: seo_audit" },
+        { area: "learn", name: "path — a goal becomes an ordered path of real links from five free curricula, with hours and a week-by-week split (/learn)", how: "you: learn_path" },
         { area: "learn", name: "class — a topic becomes a lesson with a teacher, classmates and a quiz (/class)", how: "you: build_class" },
         { area: "learn", name: "study vault — a link or a document becomes notes and a concept-tracked quiz (/study)", how: "you: study_vault" },
         { area: "learn", name: "skills — 28 method briefs (founder, design, build, learn, research) the agent runs on a job (/skills)", how: "you: use_skill" },

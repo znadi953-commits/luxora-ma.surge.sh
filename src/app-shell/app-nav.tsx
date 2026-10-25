@@ -25,6 +25,7 @@ export type NavPage =
   | "geo"
   | "remix"
   | "runs"
+  | "learn"
   | "motion"
   | "films"
   | "tools"
@@ -85,6 +86,7 @@ export const GROUPS: { id: string; label: string; items: Item[] }[] = [
     id: "learn",
     label: "Learn",
     items: [
+      { id: "learn", href: "/learn", label: "Path", desc: "A goal becomes a path of real links", icon: "globe" },
       { id: "class", href: "/class", label: "Class", desc: "A topic becomes a lesson, with a quiz", icon: "chat" },
       { id: "study", href: "/study", label: "Study", desc: "A source becomes a vault and a tutor", icon: "film" },
       { id: "skills", href: "/skills", label: "Skills", desc: "The briefs the agent works from", icon: "chip" },
