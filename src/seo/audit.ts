@@ -33,6 +33,8 @@ export type SeoAudit = {
   checks: SeoCheck[];
   headings: { level: number; text: string }[];
   words: number;
+  /** what a rendering browser showed, when the HTML alone was too thin to judge */
+  renderedWords?: number | null;
   images: { total: number; missingAlt: number };
   links: { internal: number; external: number; sample: { href: string; text: string }[] };
   social: { og: Record<string, string>; twitter: Record<string, string>; jsonLd: number };
@@ -82,6 +84,25 @@ function cleanUrl(raw: string): string | null {
     if (/^(?:127|10|0)\./.test(host) || /^192\.168\./.test(host) || /^169\.254\./.test(host)) return null;
     if (/^172\.(?:1[6-9]|2\d|3[01])\./.test(host) || host.startsWith("[")) return null;
     return url.toString();
+  } catch {
+    return null;
+  }
+}
+
+/** Some pages are drawn in the browser: the HTML a crawler receives is a skeleton. Ask a free,
+ *  keyless renderer what a person actually sees, and report both numbers instead of scoring the
+ *  skeleton and calling it a content problem. It is a fallback, not a dependency: unreachable
+ *  renderer → the audit carries on with what it fetched itself. */
+async function renderedWords(url: string): Promise<number | null> {
+  try {
+    const response = await fetch(`https://r.jina.ai/${url}`, {
+      headers: { "User-Agent": UA, "X-Return-Format": "text" },
+      signal: AbortSignal.timeout(20_000),
+    });
+    if (!response.ok) return null;
+    const text = (await response.text()).slice(0, 400_000);
+    const count = text.split(/\s+/).filter(Boolean).length;
+    return count > 20 ? count : null;
   } catch {
     return null;
   }
@@ -227,6 +248,8 @@ export async function seoAudit(input: { url: string; keywords?: boolean }): Prom
   const robotsMeta = (meta.get("robots") ?? "").toLowerCase();
   const jsonLd = (html.match(/<script[^>]+application\/ld\+json[^>]*>/gi) ?? []).length;
   const words = visibleText(html).split(/\s+/).filter(Boolean).length;
+  /* 250 words in the raw HTML is the line between "a page" and "a shell that needs JavaScript" */
+  const rendered = words < 250 ? await renderedWords(finalUrl) : null;
   const okStatus = response.ok;
   const noindex = /noindex|none/.test(robotsMeta);
 
@@ -268,7 +291,17 @@ export async function seoAudit(input: { url: string; keywords?: boolean }): Prom
   });
   add({ id: "h1", label: "Exactly one H1", ok: h1.length === 1, weight: 4, detail: `${h1.length} H1${h1.length ? `: ${h1.map((heading) => heading.text).join(" · ").slice(0, 140)}` : ""}.`, fix: "One H1 per page, containing the main keyword." });
   add({ id: "h2", label: "Sections have H2 headings", ok: h2.length >= 2, weight: 3, detail: `${h2.length} H2.`, fix: "Break the page into 3–6 sections with descriptive H2s." });
-  add({ id: "words", label: "Enough content (300+ words)", ok: words >= 300, weight: 4, detail: `${words} words.`, fix: "Add the info a buyer needs: what it is, prices, area served, answers to the 5 questions you get every day." });
+  add({
+    id: "content.rendered",
+    label: "The content is in the HTML, not only in JavaScript",
+    ok: words >= 250 || (rendered ?? 0) >= 250,
+    weight: 3,
+    detail: rendered
+      ? `the HTML carries ${words} words; the rendered page carries ${rendered}. Google renders it, many crawlers and every social preview do not.`
+      : `${words} words reach a crawler that does not run JavaScript.`,
+    fix: "Server-render the text (Next.js, Astro, or plain HTML), or ship a <noscript> summary of the page's main sections.",
+  });
+  add({ id: "words", label: "Enough content (300+ words)", ok: (rendered ?? words) >= 300, weight: 4, detail: rendered ? `${rendered} words (rendered; ${words} in the HTML).` : `${words} words.`, fix: "Add the info a buyer needs: what it is, prices, area served, answers to the 5 questions you get every day." });
   add({
     id: "alt",
     label: "Images have alt text",
@@ -355,6 +388,7 @@ export async function seoAudit(input: { url: string; keywords?: boolean }): Prom
     checks,
     headings: headings.slice(0, 40),
     words,
+    renderedWords: rendered,
     images: { total: imageTags.length, missingAlt },
     links: { internal: internal.length, external: external.length, sample: internal.slice(0, 12) },
     social: { og, twitter, jsonLd },

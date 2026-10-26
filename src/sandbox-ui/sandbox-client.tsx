@@ -10,7 +10,19 @@ import { useCallback, useEffect, useRef, useState } from "react";
    once from a public CDN, nothing is sent anywhere, and the page says so plainly when the CDN cannot
    be reached. HTML gets a live preview in a sandboxed frame with no network. */
 
-type RunResult = { ok: boolean; output: string[]; value: string | null; error: string | null; ms: number; timedOut: boolean; text: string; error_?: string };
+type RunResult = {
+  ok: boolean;
+  output: string[];
+  value: string | null;
+  error: string | null;
+  ms: number;
+  timedOut: boolean;
+  text: string;
+  session?: { name: string; runs: number; state: string[]; files: string[] } | null;
+  hadState?: string[];
+};
+
+type Session = { name: string; runs: number; state: { key: string; type: string }[]; files: string[]; updated_at: string };
 
 const JS_STARTER = `// JavaScript, on the server, in a locked sandbox. Return a value or print it.
 const prices = [149, 249, 349];
@@ -49,22 +61,40 @@ export function SandboxClient() {
   const [pyOut, setPyOut] = useState("");
   const [busy, setBusy] = useState("");
   const [pyState, setPyState] = useState<"idle" | "loading" | "ready" | "failed">("idle");
+  const [session, setSession] = useState("");
+  const [sessions, setSessions] = useState<Session[]>([]);
   const [pyNote, setPyNote] = useState("");
   const frame = useRef<HTMLIFrameElement>(null);
+
+  const loadSessions = useCallback(async () => {
+    const response = await fetch("/api/sandbox").catch(() => null);
+    if (!response?.ok) return;
+    const data = (await response.json()) as { sessions?: Session[] };
+    setSessions(data.sessions ?? []);
+  }, []);
+
+  useEffect(() => {
+    void loadSessions();
+  }, [loadSessions]);
 
   const runJs = useCallback(async () => {
     setBusy("js");
     setResult(null);
     try {
-      const response = await fetch("/api/sandbox", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code }) });
+      const response = await fetch("/api/sandbox", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code, session: session.trim() || undefined }),
+      });
       const data = (await response.json()) as RunResult;
       setResult(data);
+      if (session.trim()) void loadSessions();
     } catch (error) {
       setResult({ ok: false, output: [], value: null, error: String(error), ms: 0, timedOut: false, text: String(error) });
     } finally {
       setBusy("");
     }
-  }, [code]);
+  }, [code, loadSessions, session]);
 
   /* Pyodide is loaded the first time the Python tab is opened, not before: 10 MB is not worth
      spending on someone who came to run JavaScript. */
@@ -143,6 +173,36 @@ export function SandboxClient() {
             Render
           </button>
         )}
+      </div>
+
+      <div className="sbx-session">
+        <label>
+          <span>notebook</span>
+          <input
+            value={session}
+            onChange={(event) => setSession(event.target.value.replace(/[^a-zA-Z0-9_-]/g, "").toLowerCase().slice(0, 32))}
+            placeholder="optional: a name to keep the variables and files in"
+          />
+        </label>
+        {sessions.length > 0 ? (
+          <div className="sbx-chips">
+            {sessions.slice(0, 6).map((entry) => (
+              <button key={entry.name} type="button" data-on={session === entry.name} onClick={() => setSession(entry.name)}>
+                {entry.name} · {entry.runs} runs{entry.state.length ? ` · ${entry.state.map((item) => item.key).join(", ")}` : ""}
+                {entry.files.length ? ` · files ${entry.files.join(", ")}` : ""}
+              </button>
+            ))}
+          </div>
+        ) : null}
+        {result?.session ? (
+          <p className="sbx-kept">
+            kept in “{result.session.name}”: {result.session.state.length ? `state {${result.session.state.join(", ")}}` : "no state — return an object to keep variables"}
+            {result.session.files.length ? ` · files ${result.session.files.join(", ")}` : ""}
+          </p>
+        ) : null}
+        {result?.hadState?.length ? (
+          <p className="sbx-kept">started with {result.hadState.length} variable(s) from the last run: {result.hadState.join(", ")}</p>
+        ) : null}
       </div>
 
       <div className="sbx-grid">

@@ -38,6 +38,8 @@ export type NavPage =
   | "context"
   | "sandbox"
   | "mytools"
+  | "data"
+  | "review"
   | "class"
   | "study"
   | "skills"
@@ -90,6 +92,8 @@ export const GROUPS: { id: string; label: string; items: Item[] }[] = [
       { id: "context", href: "/context", label: "Long context", desc: "A whole book or repo, askable, with citations", icon: "chat" },
       { id: "sandbox", href: "/sandbox", label: "Sandbox", desc: "Run JS and Python, see the output, keep the good part", icon: "flow" },
       { id: "mytools", href: "/mytools", label: "My tools", desc: "Tools the agent wrote and tested for you", icon: "bolt" },
+      { id: "data", href: "/data", label: "Backend", desc: "A real endpoint for a page: records, keys, CORS", icon: "chip" },
+      { id: "review", href: "/review", label: "Review", desc: "What the agent wants to do, waiting for your yes", icon: "shield" },
     ],
   },
   {

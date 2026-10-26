@@ -35,7 +35,11 @@ export function t(
     | "mind_notes"
     | "ctx_docs"
     | "ctx_chunks"
-    | "custom_tools",
+    | "custom_tools"
+    | "data_projects"
+    | "data_records"
+    | "sbx_sessions"
+    | "reviews",
 ): string {
   return `"${SCHEMA}".${name}`;
 }
@@ -197,6 +201,55 @@ const MIGRATIONS = [
      created_at timestamptz not null default now()
    )`,
   `create index if not exists custom_tools_user on ${t("custom_tools")} (user_id, created_at desc)`,
+  /* Zin Data — the backend a page built in the chat needs: a project has a slug and a key, and
+     its records are ordinary JSON. Read/write rules are the project's own (open read, key write,
+     or key for both), so a published page can call it from any origin without a session. */
+  `create table if not exists ${t("data_projects")} (
+     id text primary key,
+     user_id text not null,
+     name text not null,
+     slug text not null unique,
+     secret text not null,
+     mode text not null default 'open',
+     note text not null default '',
+     created_at timestamptz not null default now()
+   )`,
+  `create index if not exists data_projects_user on ${t("data_projects")} (user_id, created_at desc)`,
+  `create table if not exists ${t("data_records")} (
+     id text primary key,
+     project_id text not null,
+     collection text not null default 'main',
+     data jsonb not null default '{}'::jsonb,
+     created_at timestamptz not null default now(),
+     updated_at timestamptz not null default now()
+   )`,
+  `create index if not exists data_records_project on ${t("data_records")} (project_id, collection, created_at desc)`,
+  /* A notebook that survives: the variables the code returned last time, and the files it wrote.
+     The five-second wall clock stays — what changes is that the work is not lost between runs. */
+  `create table if not exists ${t("sbx_sessions")} (
+     id text primary key,
+     user_id text not null,
+     name text not null,
+     state jsonb not null default '{}'::jsonb,
+     files jsonb not null default '{}'::jsonb,
+     runs integer not null default 0,
+     updated_at timestamptz not null default now(),
+     unique (user_id, name)
+   )`,
+  /* Human in the loop: anything irreversible the agent wants to do lands here first, with what it
+     would do and the exact payload, and waits for the account's yes. */
+  `create table if not exists ${t("reviews")} (
+     id text primary key,
+     user_id text not null,
+     kind text not null,
+     title text not null default '',
+     detail jsonb not null default '{}'::jsonb,
+     status text not null default 'pending',
+     result text not null default '',
+     created_at timestamptz not null default now(),
+     decided_at timestamptz
+   )`,
+  `create index if not exists reviews_user on ${t("reviews")} (user_id, status, created_at desc)`,
 ];
 
 let ready: Promise<void> | null = null;

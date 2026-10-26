@@ -556,6 +556,73 @@ GET  /api/tools
 POST /api/tools { action: "create" | "run" | "drop", name, args?, description?, params?, code?, sample? }
 ```
 
+### A backend for the page (`/data`)
+
+A page built in the chat is one HTML file: it has nowhere to keep a form submission. `Zin Data` gives
+it a real endpoint — a project with a public slug, an API key, a read/write mode, and JSON records in
+the studio's Postgres. The page calls it with `fetch` from any origin, with no account and no install;
+the agent reaches for it by itself (`data_api`) when a brief says "a form that keeps the answers", so
+it no longer answers "go and set up Supabase".
+
+```bash
+GET    /api/data/<slug>?collection=main&limit=50      # → { records: [...] }        (open)
+POST   /api/data/<slug>   { collection?, data }        # → { record }  x-zin-key      (always)
+PATCH  /api/data/<slug>/<id>  { data }                 # → { ok }     x-zin-key
+DELETE /api/data/<slug>/<id>                           # → { ok }     x-zin-key
+```
+
+The rules are the project's: **open** (anyone reads, the key writes) or **key** (the key reads and
+writes too). CORS is open on purpose — that is the point — and the key is what protects the writes.
+What it is *not*: a query language. The endpoint takes JSON and answers JSON, never SQL; an endpoint a
+stranger can shape into an arbitrary query is how the last generation of backends got breached.
+6 projects, 5,000 records each, 24 KB a record, constant-time key comparison (measured: write from
+another origin → `201`, read with no key → the record, write with no key → `401`).
+
+### A notebook that remembers (`session` on `/sandbox`)
+
+The sandbox is still five seconds, no network, no disk — that does not change, and claiming otherwise
+would be the theatre this project refuses. What changed is that the work is not lost. Name a session
+and the run keeps what it returned as `state` and anything written with `files.write(name, text)`; the
+next run with the same name starts with them, on another device, a week later. A real interpreter with
+memory, done in steps instead of one burst: parse in run one, aggregate in run two, report in run three.
+
+```bash
+POST /api/sandbox { code, session: "analyse" }   # → … , session: { name, runs, state, files }, hadState
+GET  /api/sandbox                                # the account's sessions, with their variables
+DELETE /api/sandbox?name=analyse
+```
+
+Measured: run one `return { rows, total: 15 }` + `files.write('rows.json', …)` → run two, a separate
+request, reads `state.total` and `files.read('rows.json')` → `{ count: 5, previousTotal: 15, average: 3 }`.
+Bound: 200 KB of state, 20 files of 100 KB, and still no network — it is a notebook, not a database.
+
+### A yes before the irreversible (`/review`)
+
+The agent is good at proposing and bad at judging whether it should. Anything that cannot be undone
+cheaply — publishing a page to a live link, saving a tool into the account for good, opening a data
+project strangers can write to — is written to `reviews` first, with the exact payload, and waits.
+A pending item is a row, not a chat message: it survives a reload, it sits on `/review` with the page
+itself or the code in a disclosure, and **approving runs the same code the agent would have run** while
+**rejecting runs nothing**. The agent has `propose` as a tool and is told to say "waiting for your
+approval", never "done".
+
+```bash
+GET  /api/review?status=pending|approved|rejected|all
+POST /api/review { action: "propose" | "approve" | "reject", kind, title, detail, id }
+```
+
+Measured: a published proposal does nothing until approved, then `/p/<id>` really answers `200`; a
+rejected `tool_create` leaves no tool behind (`tools: []`); an approved one is saved and tested; a
+second approve is refused (`Already approved.`).
+
+### SEO on a page drawn in JavaScript
+
+`/api/seo` used to score the HTML a crawler receives and call a React page "thin content". Now, when the
+raw HTML carries under 250 words, it asks a free keyless renderer what a person actually sees and
+reports **both** numbers: on `app.netlify.com`, `the HTML carries 5 words; the rendered page carries
+128` — which is the honest finding, and an actionable one. The renderer is a fallback, never a
+dependency: unreachable, the audit carries on with what it fetched itself.
+
 ### Commands
 
 | Command | What it does |

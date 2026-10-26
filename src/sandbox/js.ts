@@ -15,6 +15,10 @@ export type RunResult = {
   output: string[];
   /** the value the script returned (JSON-safe), when it returned one */
   value: string | null;
+  /** what a session would keep: the returned object itself (not its text) */
+  next?: unknown;
+  /** the files the run left behind (only when a session asked for them) */
+  files?: Record<string, string>;
   error: string | null;
   /** ms spent inside the sandbox */
   ms: number;
@@ -42,9 +46,23 @@ function show(value: unknown): string {
  *  not a hypervisor. It is the boundary that matters here: the user's own generated code, kept away
  *  from the network, the disk, the environment and the process, with a timeout. The route is
  *  authenticated and rate-limited for the same reason. */
-export async function runJs(code: string, options: { timeoutMs?: number; args?: unknown } = {}): Promise<RunResult> {
+/** Only a plain object is worth remembering: a number or a string has no names to come back to. */
+function stateOf(value: unknown): Record<string, unknown> | undefined {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
+  try {
+    const text = JSON.stringify(value);
+    if (!text || text.length > 200_000) return undefined;
+    return JSON.parse(text) as Record<string, unknown>;
+  } catch {
+    return undefined;
+  }
+}
+
+export type RunOptions = { timeoutMs?: number; args?: unknown; state?: Record<string, unknown>; files?: Record<string, string> };
+
+export async function runJs(code: string, options: RunOptions = {}): Promise<RunResult> {
   const source = (code ?? "").slice(0, MAX_CODE);
-  if (!source.trim()) return { ok: false, output: [], value: null, error: "Nothing to run.", ms: 0, timedOut: false };
+  if (!source.trim()) return { ok: false, output: [], value: null, error: "Nothing to run.", ms: 0, timedOut: false, next: undefined, files: {} };
 
   const output: string[] = [];
   let chars = 0;
@@ -55,9 +73,27 @@ export async function runJs(code: string, options: { timeoutMs?: number; args?: 
     output.push(kind === "log" ? line : `${kind}: ${line}`);
   };
 
+  /* the notebook's memory: the variables the last run returned, and the files it wrote */
+  const fileMap: Record<string, string> = { ...(options.files ?? {}) };
+  const fileNames = () => Object.keys(fileMap).sort();
   const sandbox: Record<string, unknown> = {
     console: { log: record("log"), info: record("info"), warn: record("warn"), error: record("error"), debug: record("debug"), table: record("log") },
     args: options.args ?? null,
+    state: options.state ?? {},
+    files: {
+      read: (name: string) => fileMap[String(name)] ?? null,
+      write: (name: string, body: unknown) => {
+        const key = String(name).slice(0, 60);
+        if (Object.keys(fileMap).length >= 20 && !(key in fileMap)) return "too many files (20)";
+        const text = typeof body === "string" ? body : JSON.stringify(body);
+        if (text.length > 100_000) return "too big (100 KB a file)";
+        fileMap[key] = text;
+        return text.length;
+      },
+      list: fileNames,
+      has: (name: string) => String(name) in fileMap,
+      remove: (name: string) => delete fileMap[String(name)],
+    },
     JSON,
     Math,
     Date,
@@ -88,11 +124,11 @@ export async function runJs(code: string, options: { timeoutMs?: number; args?: 
     const script = new vm.Script(`"use strict";\n(() => {\n${source}\n})()`, { filename: "zin-sandbox.js", lineOffset: -1 });
     const result = script.runInContext(context, { timeout: options.timeoutMs ?? 4_000, breakOnSigint: true }) as unknown;
     const value = result instanceof Promise ? await Promise.race([result, new Promise((resolve) => setTimeout(() => resolve("<still running after 4s>"), 4_000))]) : result;
-    return { ok: true, output, value: value === undefined ? null : show(value).slice(0, MAX_OUTPUT_CHARS), error: null, ms: Date.now() - started, timedOut };
+    return { ok: true, output, value: value === undefined ? null : show(value).slice(0, MAX_OUTPUT_CHARS), error: null, ms: Date.now() - started, timedOut, next: stateOf(value), files: { ...fileMap } };
   } catch (error) {
     const message = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
     timedOut = /timed out|Script execution/i.test(message);
-    return { ok: false, output, value: null, error: message.slice(0, 800), ms: Date.now() - started, timedOut };
+    return { ok: false, output, value: null, error: message.slice(0, 800), ms: Date.now() - started, timedOut, next: undefined, files: { ...fileMap } };
   }
 }
 

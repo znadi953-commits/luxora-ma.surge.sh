@@ -26,6 +26,9 @@ import { gather, gatherOrLocate, ingest } from "@/context/store";
 import { coverageLine } from "@/context/pack";
 import { runJs, runText, staticCheck } from "@/sandbox/js";
 import { dropTool, listDynamic, makeTool } from "@/agent/dynamic";
+import { createProject, dropProject, endpoints, insertRecord, listProjects, listRecords, snippet } from "@/data/store";
+import { readSession, writeSession } from "@/sandbox/session";
+import { propose as proposeReview } from "@/review/store";
 import { phasesText, reasonDeep } from "@/agent/reason";
 import { auditText, buildReport } from "@/security/report";
 import { getSkill as getMethodSkill, SKILL_IDS } from "@/skills/library";
@@ -682,21 +685,32 @@ export const TOOLS: Tool[] = [
   {
     name: "run_code",
     label: "Running code to check it",
-    signature: '{"code": "JavaScript to run (a function body; return a value or console.log it)", "args": {}}',
+    signature: '{"code": "JavaScript to run (a function body; return a value or console.log it)", "args": {}, "session": "optional: a notebook name to keep the variables and files in"}',
     description:
-      "Runs JavaScript in a locked sandbox on the server (no network, no files, no environment, 4 seconds) and returns what it printed, what it returned, or the exact error. Use it to CHECK your own work before you show it: test the function you are about to give the user, verify arithmetic, parse the data you just received, try the edge cases (empty, huge, missing), or prove that a fix fixes the bug. If it fails, fix the code and run it again — never hand the user code you have not run at least once when it is runnable.",
+      "Runs JavaScript in a locked sandbox on the server (no network, no environment, 4 seconds) and returns what it printed, what it returned, or the exact error. Name a `session` and the run keeps what it returned as `state` and anything it wrote with `files.write(name, text)` — the next run with the same name starts with them, on any device, days later. That is how a long analysis is done in steps instead of one five-second burst: parse in run one, aggregate in run two, report in run three. It is still a sandbox, not a database: no network, and the state is JSON under 200 KB. Use it to CHECK your own work before you show it: test the function you are about to give the user, verify arithmetic, parse the data you just received, try the edge cases (empty, huge, missing), or prove that a fix fixes the bug. If it fails, fix the code and run it again — never hand the user code you have not run at least once when it is runnable.",
     cost: () => [],
     needs: 15,
     run: async (args, context) => {
       const code = str(args.code ?? args.js ?? args.script, 40_000);
+      const userId = context.userId;
       const problem = staticCheck(code);
       if (problem) return { ok: false, forModel: `Error: ${problem}`, summary: "Not run" };
       if (context.signal?.aborted) return { ok: false, forModel: "Stopped.", summary: "Stopped" };
-      const result = await runJs(code, { args: args.args ?? {}, timeoutMs: 4_000 });
+      const name = typeof args.session === "string" ? args.session : "";
+      const session = name && userId ? await readSession(userId, name) : null;
+      const result = await runJs(code, { args: args.args ?? {}, state: session?.state, files: session?.files, timeoutMs: 4_000 });
+      let kept = "";
+      if (name && userId && result.ok) {
+        const saved = await writeSession({ userId, name, state: result.next, files: result.files });
+        if ("session" in saved) {
+          const keys = Object.keys(saved.session.state);
+          kept = `\n\nsession “${saved.session.name}” kept: ${keys.length ? `state {${keys.join(", ")}}` : "no state (return an object to keep variables)"}${Object.keys(saved.session.files).length ? ` · files ${Object.keys(saved.session.files).join(", ")}` : ""}. The next run with session “${saved.session.name}” starts with them.`;
+        }
+      }
       return {
         ok: result.ok,
-        forModel: `${runText(result)}\n\n(That is the real output of the sandbox, not a guess. If it failed, fix the code and run it again; when it passes, you may show the user the code with the output attached.)`,
-        summary: result.ok ? `Ran · ${result.ms} ms` : `Failed · ${result.error?.slice(0, 60) ?? "error"}`,
+        forModel: `${runText(result)}${kept}\n\n(That is the real output of the sandbox, not a guess. If it failed, fix the code and run it again; when it passes, you may show the user the code with the output attached.)`,
+        summary: result.ok ? `Ran · ${result.ms} ms${name ? " · session kept" : ""}` : `Failed · ${result.error?.slice(0, 60) ?? "error"}`,
       };
     },
   },
@@ -1407,6 +1421,99 @@ export const TOOLS: Tool[] = [
         forModel: `Zin's toolbox:\n${text}\n\nAnything marked "you" you can run right now; anything marked "the user" is a browser editor — say which page and what to paste into it, never claim you ran it.`,
         summary: "Toolbox",
         artifact: { kind: "text", title: "Zin's toolbox", text },
+      };
+    },
+  },
+  {
+    name: "data_api",
+    label: "Giving the page a backend",
+    signature: '{"action": "create|list|insert|query|drop|snippet", "name": "leads-form", "slug": "leads-form", "mode": "open|key", "collection": "main", "data": {"field": "value"}}',
+    description:
+      "The backend a page built with build_website needs: a project with a public REST endpoint, an API key, and JSON records stored in Postgres. `create` makes one and returns its URL, key and a ready fetch snippet; `insert` adds a record; `query` reads them back; `list` shows the account's projects; `drop` removes one; `snippet` re-prints the code to paste into the page. Use it whenever the user asks for a form that keeps its answers, a waiting list, a booking, a small CRM, comments, or anything else the page must remember — instead of telling them to go and set up Supabase.",
+    cost: () => [],
+    needs: 30,
+    run: async (args, context) => {
+      const userId = context.userId;
+      if (!userId) return { ok: false, forModel: "Error: Zin Data needs a signed-in account.", summary: "No account" };
+      const action = String(args.action ?? "list").toLowerCase();
+
+      if (action === "create") {
+        const made = await createProject({ userId, name: String(args.name ?? args.slug ?? ""), slug: typeof args.slug === "string" ? args.slug : undefined, mode: args.mode === "key" ? "key" : "open", note: String(args.note ?? "") });
+        if ("error" in made) return { ok: false, forModel: `Error: ${made.error}`, summary: "Not created" };
+        const project = made.project;
+        const url = endpoints(project.slug);
+        return {
+          ok: true,
+          forModel: `Project created.\nname: ${project.name}\nslug: ${project.slug}\nmode: ${project.mode} (${project.mode === "open" ? "anyone can read, a key is needed to write" : "a key is needed to read and to write"})\nkey: ${project.secret} (show it to the user once; it is needed for writes)\n\\nLIST  ${url.list}?collection=main&limit=50\nPOST  ${url.list}    body: {"collection":"main","data":{...}}   header x-zin-key\nPATCH ${url.item}   body: {"data":{...}}\nDELETE ${url.item}\n\nSnippet for the page:\n${snippet(project)}\n\nPut those fetch calls in the page you build (a form's submit handler, a list that loads on start). Say in plain words what the endpoint is. Do not print the key in a page that is public unless the mode is "open" — with "open", writing still needs the key, so put the key only in code that runs on the user's own machine, or use a server.`,
+          summary: `Zin Data · ${project.slug}`,
+          artifact: { kind: "text", title: `Backend · ${project.name}`, text: `Endpoint: ${url.list}\nKey: ${project.secret}\nMode: ${project.mode}\n\n${snippet(project)}` },
+        };
+      }
+
+      if (action === "insert") {
+        const projects = await listProjects(userId);
+        const project = projects.find((entry) => entry.slug === String(args.slug ?? args.name ?? "")) ?? projects[0];
+        if (!project) return { ok: false, forModel: "Error: no project yet — call data_api with action create first.", summary: "No project" };
+        const made = await insertRecord({ projectId: project.id, collection: typeof args.collection === "string" ? args.collection : undefined, data: args.data ?? {} });
+        if ("error" in made) return { ok: false, forModel: `Error: ${made.error}`, summary: "Not written" };
+        return { ok: true, forModel: `Record written to ${project.slug}/${made.record.collection} with id ${made.record.id}.`, summary: `Wrote ${project.slug}` };
+      }
+
+      if (action === "query") {
+        const projects = await listProjects(userId);
+        const project = projects.find((entry) => entry.slug === String(args.slug ?? args.name ?? "")) ?? projects[0];
+        if (!project) return { ok: false, forModel: "Error: no project yet.", summary: "No project" };
+        const records = await listRecords(project.id, typeof args.collection === "string" ? args.collection : "main", Number(args.limit) || 20);
+        return {
+          ok: true,
+          forModel: `${records.length} record(s) in ${project.slug}/${typeof args.collection === "string" ? args.collection : "main"}:\n${JSON.stringify(records.map((record) => ({ id: record.id, data: record.data })), null, 1).slice(0, 4_000)}`,
+          summary: `${records.length} records · ${project.slug}`,
+        };
+      }
+
+      if (action === "drop") {
+        const removed = await dropProject(userId, undefined, String(args.slug ?? args.name ?? ""));
+        return removed
+          ? { ok: true, forModel: `Project ${args.slug} and its records are gone.`, summary: "Dropped" }
+          : { ok: false, forModel: "Error: no project with that slug.", summary: "No such project" };
+      }
+
+      if (action === "snippet") {
+        const projects = await listProjects(userId);
+        const project = projects.find((entry) => entry.slug === String(args.slug ?? args.name ?? "")) ?? projects[0];
+        if (!project) return { ok: false, forModel: "Error: no project yet.", summary: "No project" };
+        return { ok: true, forModel: `Endpoint ${endpoints(project.slug).list}\n\n${snippet(project)}`, summary: "Snippet ready" };
+      }
+
+      const projects = await listProjects(userId);
+      return {
+        ok: true,
+        forModel: projects.length
+          ? `The account's data projects:\n${projects.map((project) => `- ${project.slug} (${project.mode}) — ${endpoints(project.slug).list}`).join("\n")}`
+          : "No data project yet. Create one with action create when a page needs to remember something.",
+        summary: `${projects.length} projects`,
+      };
+    },
+  },
+  {
+    name: "propose",
+    label: "Asking before doing something irreversible",
+    signature: '{"kind": "site_publish|tool_create|data_project", "title": "what it is", "detail": {"html": "...", "title": "..."}}',
+    description:
+      "Puts a change in front of the user for a yes, instead of doing it. Use it for a page that would go live at a public link, a tool that would be saved into the account forever, or a data project that strangers could write to. The item lands on /review with the exact payload, survives a reload, and does nothing at all until the user approves it — a rejected proposal runs nothing. When the change is small and reversible (running code, reading a page, drafting a text) do it directly instead of asking.",
+    cost: () => [],
+    needs: 20,
+    run: async (args, context) => {
+      const userId = context.userId;
+      if (!userId) return { ok: false, forModel: "Error: a proposal needs a signed-in account.", summary: "No account" };
+      const kind = String(args.kind ?? (args.html ? "site_publish" : "site_publish"));
+      const detail = (args.detail ?? (args.html ? { html: String(args.html), title: String(args.title ?? args.name ?? "") } : {})) as Record<string, unknown>;
+      const made = await proposeReview({ userId, kind, title: String(args.title ?? args.name ?? ""), detail });
+      if ("error" in made) return { ok: false, forModel: `Error: ${made.error}`, summary: "Not proposed" };
+      return {
+        ok: true,
+        forModel: `Waiting for the user's yes on /review (proposal ${made.review.id}). Nothing has happened yet: tell the user exactly what is waiting and that they approve or reject it there. Do not say it is done.`,
+        summary: "Waiting for approval",
       };
     },
   },

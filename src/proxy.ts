@@ -36,6 +36,9 @@ const PUBLIC_API = [
   /* a media pipe with a host allowlist: a <video> tag inside the app asks for it
      without a session when the page is a shared link, so it cannot sit behind one */
   "/api/stock/file",
+  /* Zin Data: a page published on another origin calls this with fetch, so it cannot sit behind a
+     session. The project key and the project's own mode are the check, inside the route. */
+  "/api/data/",
 ];
 
 /* Routes that take something other than JSON on purpose: audio and file uploads (multipart), the
