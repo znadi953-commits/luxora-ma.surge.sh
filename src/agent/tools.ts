@@ -645,7 +645,7 @@ export const TOOLS: Tool[] = [
       const completion = await routeChatComplete("auto", [
         {
           role: "system",
-          content: "You answer from the material given and from nothing else. If it is not there, say so in one line and say what is closest. Name the section (§) a claim comes from. Never invent a number, a name or a page. Answer in the user's language and register.",
+          content: "You answer from the material given and from nothing else — the material IS part of the user's document, chosen because it may answer the question. Read it before judging it: if a sentence in it answers, that sentence is the answer, quote it and name its section (§). Do not claim the material lacks the answer while a number, a date or a condition that was asked about is sitting in it. Only when nothing responds do you say so in one line and name the closest thing. Never invent a number, a name or a page. Answer in the user's language and register.",
         },
         {
           role: "user",

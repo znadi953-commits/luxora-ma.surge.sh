@@ -8,7 +8,7 @@
 import { createHash } from "node:crypto";
 
 import { query, t } from "@/db";
-import { locate, select, split, tokensOf, type Chunk } from "@/context/pack";
+import { locate, select, split, tokensOf, words, type Chunk } from "@/context/pack";
 
 export type Doc = {
   id: string;
@@ -209,6 +209,12 @@ export async function gatherSeqs(
 
 /** Search by meaning, then — only when the words miss — read the outline and open the sections the
  *  model names. One entry point, so the page and the agent tool behave identically. */
+/** Search by meaning; when the words only *sort of* match — a handful of common terms and none of
+ *  the question's own — that is a miss dressed as a hit, and the outline is read instead.
+ *
+ *  This is what a real query taught us: a Darija question against an Arabic contract picked sections
+ *  1, 2, 6 and 7 because they repeated the word "الالتزامات", and the answer came back "it is not in
+ *  the document" while §47 sat there with the number. A weak match is a miss. */
 export async function gatherOrLocate(
   userId: string,
   question: string,
@@ -216,10 +222,18 @@ export async function gatherOrLocate(
   ask: (prompt: string) => Promise<string>,
 ): Promise<{ chunks: Chunk[]; docs: Doc[]; coverage: number; total: number; sections: number; found: "words" | "outline" | "none" }> {
   const first = await gather(userId, question, budgetTokens);
-  if (first.chunks.length) return { ...first, found: "words" };
   if (!first.total) return { ...first, found: "none" };
+
+  const asked = words(question).filter((word) => word.length > 3);
+  const matched = new Set(words(first.chunks.map((chunk) => chunk.body).join(" \n ")).slice(0, 400));
+  const hit = asked.length ? asked.filter((word) => matched.has(word)).length : 0;
+  const strength = asked.length ? hit / asked.length : 0;
+  const weak = first.chunks.length === 0 || strength < 0.34;
+
+  if (!weak) return { ...first, found: "words" };
+
   const picks = await locate(question, await outline(userId), ask);
-  if (!picks.length) return { ...first, found: "none" };
+  if (!picks.length) return { ...first, found: first.chunks.length ? "words" : "none" };
   const opened = await gatherSeqs(userId, picks, Math.max(budgetTokens, 8_000));
   return { ...opened, found: opened.chunks.length ? "outline" : "none" };
 }

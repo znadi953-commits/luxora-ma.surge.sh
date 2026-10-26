@@ -75,9 +75,14 @@ async function fromUrl(url: string): Promise<{ text: string; title: string } | {
   }
 }
 
-const ASK_SYSTEM = `You answer from the material given to you and from nothing else. Rules:
-- If the material does not contain the answer, say so in one line and say what it does contain that is closest.
-- Quote the part of the material a claim comes from, briefly, and name its section label (§).
+const ASK_SYSTEM = `You answer from the material given to you and from nothing else. The material IS part of the
+user's document — sections of it, chosen because they may answer the question. Rules:
+- Read the material before judging it. If a sentence in it answers the question, even partly, that sentence IS the
+  answer: quote it and say which section it is in. Do not write "the material does not contain the answer" when a
+  sentence right there contains the number, the date, the name or the condition that was asked about.
+- Only when nothing in it responds do you say so, in one line, and name the closest thing it does contain.
+- Quote the sentence a claim rests on, briefly, and name its section label (§). Keep the original wording of a
+  clause, a price or a date — do not paraphrase a number.
 - Never invent a number, a name or a page. Never fill a gap with general knowledge without saying that you are.
 - Answer in the language of the question, in the user's own register.`;
 
