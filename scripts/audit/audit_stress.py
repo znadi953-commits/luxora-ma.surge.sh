@@ -23,6 +23,34 @@ args = parser.parse_args()
 BASE = args.base.rstrip("/")
 IP = f"10.{int(time.time()) % 200 + 10}.{int(time.time() / 5) % 200 + 10}.7"
 
+
+
+def fresh_account(prefix="acc", tries=8):
+    """A signed-in account that actually has tokens.
+
+    The welcome bonus is throttled per address and per browser on purpose (30 a day from one
+    network, 2 per browser), so a test machine that has been signing up all morning gets 0. That is
+    the anti-farming rule working, not a bug — the harness asks from a new address until it lands.
+    """
+    for _ in range(tries):
+        ip = f"10.{random.randint(1, 250)}.{random.randint(1, 250)}.{random.randint(1, 250)}"
+        request = urllib.request.Request(
+            BASE + "/api/auth/signup",
+            data=json.dumps({"email": f"{prefix}-{int(time.time() * 1000)}@zin-test.dev", "password": "test-pass-123", "name": "Test", "terms": True}).encode(),
+            method="POST",
+        )
+        request.add_header("content-type", "application/json")
+        request.add_header("x-forwarded-for", ip)
+        try:
+            with urllib.request.urlopen(request, timeout=60) as answer:
+                body = json.loads(answer.read().decode() or "{}")
+                cookie = "; ".join(c.split(";")[0] for c in (answer.headers.get_all("Set-Cookie") or []))
+                if cookie and (body.get("user") or {}).get("tokens", 0) > 0:
+                    return cookie, ip, (body.get("user") or {}).get("tokens", 0)
+        except Exception:
+            pass
+        time.sleep(0.5)
+    return "", "", 0
 res = []
 
 
@@ -57,22 +85,8 @@ def j(method, path, body=None, cookie="", raw=None, headers=None):
         return status, {"text": text[:200]}
 
 
-status, text = http("POST", "/api/auth/signup", {"email": f"stress-{int(time.time() * 1000)}@zin-test.dev", "password": "test-pass-123", "name": "Stress", "terms": True})
-cookie = ""
-for _ in range(6):
-    parsed = json.loads(text) if text.strip().startswith("{") else {}
-    cookie = ""
-    break
-status, text = http("POST", "/api/auth/signup", {"email": f"stress-{int(time.time() * 1000)}@zin-test.dev", "password": "test-pass-123", "name": "Stress", "terms": True})
-rec("signup answers", status == 200, status)
-
-# grab the cookie properly (urllib keeps headers only in the response object)
-request = urllib.request.Request(BASE + "/api/auth/signup", data=json.dumps({"email": f"stress2-{int(time.time() * 1000)}@zin-test.dev", "password": "test-pass-123", "name": "Stress", "terms": True}).encode(), method="POST")
-request.add_header("content-type", "application/json")
-request.add_header("x-forwarded-for", IP)
-with urllib.request.urlopen(request, timeout=60) as answer:
-    cookie = "; ".join(c.split(";")[0] for c in (answer.headers.get_all("Set-Cookie") or []))
-rec("a session cookie comes back", "zin_session=" in cookie, cookie[:30])
+cookie, IP, tokens = fresh_account("stress")
+rec("a session cookie comes back, with tokens to spend", bool(cookie) and tokens > 0, f"{tokens} tokens · {cookie[:24]}")
 
 # --------------------------------------------------------------------------------------------------
 # 1. THE SAME QUESTION THREE TIMES — a long-document answer must not depend on luck

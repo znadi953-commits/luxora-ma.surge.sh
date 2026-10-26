@@ -727,10 +727,19 @@ export const TOOLS: Tool[] = [
       if (!userId) return { ok: false, forModel: "Error: a saved tool needs a signed-in account.", summary: "No account" };
       if (context.signal?.aborted) return { ok: false, forModel: "Stopped.", summary: "Stopped" };
       const params = (args.params && typeof args.params === "object" ? args.params : {}) as Record<string, string>;
+      const description = str(args.description ?? args.when, 600);
+      /* the name is an internal detail: a model that wrote a perfect tool but left the name out (or
+         put it under another key) should not lose the step over it. Derive one, and say which. */
+      const wanted = str(args.name ?? args.tool_name ?? args.tool ?? "", 40);
+      let name = wanted.toLowerCase().replace(/[^a-z0-9_]+/g, "_").replace(/^_+|_+$/g, "");
+      if (!name) name = description.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").split("_").filter(Boolean).slice(0, 3).join("_").slice(0, 28);
+      if (!name) name = `tool_${Date.now().toString(36).slice(-5)}`;
+      if (!/^[a-z]/.test(name)) name = `t_${name}`;
+      if (name.length < 3) name = `${name}_tool`;
       const made = await makeTool({
         userId,
-        name: str(args.name, 40),
-        description: str(args.description ?? args.when, 600),
+        name,
+        description,
         params,
         code: str(args.code ?? args.js, 8_000),
         sample: args.sample ?? args.test ?? {},

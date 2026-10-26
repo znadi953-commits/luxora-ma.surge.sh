@@ -13,6 +13,7 @@
     python3 scripts/audit/audit_task50.py --base https://luxora-studio-blush.vercel.app
 """
 import argparse
+import random
 import json
 import time
 import urllib.error
@@ -25,6 +26,34 @@ args = parser.parse_args()
 BASE = args.base.rstrip("/")
 IP = f"10.{int(time.time()) % 200 + 10}.{int(time.time() / 7) % 200 + 10}.7"
 
+
+
+def fresh_account(prefix="acc", tries=8):
+    """A signed-in account that actually has tokens.
+
+    The welcome bonus is throttled per address and per browser on purpose (30 a day from one
+    network, 2 per browser), so a test machine that has been signing up all morning gets 0. That is
+    the anti-farming rule working, not a bug — the harness asks from a new address until it lands.
+    """
+    for _ in range(tries):
+        ip = f"10.{random.randint(1, 250)}.{random.randint(1, 250)}.{random.randint(1, 250)}"
+        request = urllib.request.Request(
+            BASE + "/api/auth/signup",
+            data=json.dumps({"email": f"{prefix}-{int(time.time() * 1000)}@zin-test.dev", "password": "test-pass-123", "name": "Test", "terms": True}).encode(),
+            method="POST",
+        )
+        request.add_header("content-type", "application/json")
+        request.add_header("x-forwarded-for", ip)
+        try:
+            with urllib.request.urlopen(request, timeout=60) as answer:
+                body = json.loads(answer.read().decode() or "{}")
+                cookie = "; ".join(c.split(";")[0] for c in (answer.headers.get_all("Set-Cookie") or []))
+                if cookie and (body.get("user") or {}).get("tokens", 0) > 0:
+                    return cookie, ip, (body.get("user") or {}).get("tokens", 0)
+        except Exception:
+            pass
+        time.sleep(0.5)
+    return "", "", 0
 res = []
 
 
@@ -78,13 +107,8 @@ def stream(prompt, mode="agent", cookie=""):
 
 
 # --------------------------------------------------------------------------------------------------
-status, _, cookie, _ = http("POST", "/api/auth/signup", {"email": f"t50-{int(time.time() * 1000)}@zin-test.dev", "password": "test-pass-123", "name": "Salma", "terms": True})
-for _ in range(6):
-    if status == 200 and cookie:
-        break
-    time.sleep(0.6)
-    status, _, cookie, _ = http("POST", "/api/auth/signup", {"email": f"t50-{int(time.time() * 1000)}@zin-test.dev", "password": "test-pass-123", "name": "Salma", "terms": True})
-rec("an account can be created", status == 200 and bool(cookie), status)
+cookie, IP, tokens = fresh_account("t50")
+rec("an account can be created, with its welcome tokens", bool(cookie) and tokens > 0, f"{tokens} tokens")
 
 # --------------------------------------------------------------------------------------------------
 # 1. THE BACKEND — a real endpoint, called the way a published page would call it
