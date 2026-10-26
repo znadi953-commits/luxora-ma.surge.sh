@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { allowAttempt } from "@/auth/users";
 import { insertRecord, listRecords, mayRead, mayWrite, projectFor, readRecord } from "@/data/store";
 
 /* /api/data/<slug> — the public REST face of a Zin Data project. A page built in the chat, on
@@ -24,20 +25,32 @@ const HEADERS = {
   "cache-control": "no-store",
 };
 
-/* reads are open by design; they are not unlimited. A public endpoint that anyone can hammer is a
-   free way to spend someone else's database quota. 120 reads a minute per address. */
+/* Reads are open by design; they are not unlimited. A public endpoint that anyone can hammer is a
+   free way to spend someone else's database quota. 120 reads a minute per address.
+
+   On a serverless deployment an in-memory counter only counts the requests that landed on the same
+   instance, so it is the cheap first gate and Postgres is the real one: past 40 in a minute on this
+   instance, every read is counted in the shared `attempts` row, which every instance sees. */
 const WINDOW_MS = 60_000;
+const LOCAL_LIMIT = 40;
 const LIMIT = 120;
 const hits = new Map<string, number[]>();
 
-function tooMany(request: Request): boolean {
-  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || request.headers.get("x-real-ip") || "unknown";
+function address(request: Request): string {
+  return request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || request.headers.get("x-real-ip") || "unknown";
+}
+
+async function tooMany(request: Request): Promise<boolean> {
+  const ip = address(request);
   const now = Date.now();
   const recent = (hits.get(ip) ?? []).filter((at) => now - at < WINDOW_MS);
   recent.push(now);
   hits.set(ip, recent);
   if (hits.size > 20_000) for (const [key, times] of hits) if (!times.some((at) => now - at < WINDOW_MS)) hits.delete(key);
-  return recent.length > LIMIT;
+  if (recent.length > LIMIT) return true;
+  if (recent.length <= LOCAL_LIMIT) return false;
+  /* the shared counter, once this instance has seen enough to be worth a query */
+  return !(await allowAttempt(`data-read:${ip}`, LIMIT, 60));
 }
 
 function json(body: unknown, status = 200) {
@@ -54,7 +67,7 @@ export async function OPTIONS() {
 
 export async function GET(request: Request, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  if (tooMany(request)) return json({ error: "Slow down: 120 reads a minute." }, 429);
+  if (await tooMany(request)) return json({ error: "Slow down: 120 reads a minute." }, 429);
   const url = new URL(request.url);
   const project = await projectFor(slug);
   if (!project) return json({ error: "No such project." }, 404);
