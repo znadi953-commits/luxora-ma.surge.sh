@@ -209,6 +209,34 @@ export async function gatherSeqs(
 
 /** Search by meaning, then — only when the words miss — read the outline and open the sections the
  *  model names. One entry point, so the page and the agent tool behave identically. */
+/** The sections that are unlike the others: the ones carrying a name, a number or a date that the
+ *  rest of the document does not repeat.
+ *
+ *  This is the cheap, model-free half of long-context search, and it is the half that survives a
+ *  question in another language: a model reading 50 near-identical boilerplate clauses cannot tell
+ *  which one matters, but a counter can. §47 held "12,000" and "14 March 2027" while the other
+ *  forty-nine sections repeated the same sentence — a term nobody else uses is exactly where an
+ *  answer hides. */
+function distinctive(rows: Row[], limit = 3): number[] {
+  if (rows.length < 6) return [];
+  const bags = rows.map((row) => new Set(words(row.body)));
+  const df = new Map<string, number>();
+  for (const bag of bags) for (const token of bag) df.set(token, (df.get(token) ?? 0) + 1);
+  const scored = rows.map((_row, index) => {
+    let score = 0;
+    for (const token of bags[index]) {
+      const seen = df.get(token) ?? 1;
+      /* a term in one or two sections is a signal; a term everywhere is grammar */
+      if (seen <= Math.max(2, Math.round(rows.length * 0.06))) score += Math.log(rows.length / seen);
+    }
+    return { index, score: score / Math.sqrt(Math.max(20, bags[index].size)) };
+  });
+  const best = scored.filter((entry) => entry.score > 0).sort((a, b) => b.score - a.score).slice(0, limit);
+  /* a flat distribution means the document has no distinctive section: say so by returning nothing */
+  if (best.length < 2 || best[0].score <= 0) return [];
+  return best.map((entry) => entry.index);
+}
+
 /** Search by meaning; when the words only *sort of* match — a handful of common terms and none of
  *  the question's own — that is a miss dressed as a hit, and the outline is read instead.
  *
@@ -232,8 +260,17 @@ export async function gatherOrLocate(
 
   if (!weak) return { ...first, found: "words" };
 
+  const rows = await loadRows(userId);
   const picks = await locate(question, await outline(userId), ask);
-  if (!picks.length) return { ...first, found: first.chunks.length ? "words" : "none" };
-  const opened = await gatherSeqs(userId, picks, Math.max(budgetTokens, 8_000));
+  /* the model's picks, plus the sections that carry vocabulary nothing else in the document uses:
+     between the two, a clause that hides among forty boilerplate neighbours is found even when the
+     question and the document share no word at all */
+  const chosen = [...picks];
+  for (const index of distinctive(rows)) {
+    const row = rows[index];
+    if (row && !chosen.some((pick) => pick.docId === row.doc_id && pick.seq === row.seq)) chosen.push({ docId: row.doc_id, seq: row.seq });
+  }
+  if (!chosen.length) return { ...first, found: first.chunks.length ? "words" : "none" };
+  const opened = await gatherSeqs(userId, chosen, Math.max(budgetTokens, 8_000));
   return { ...opened, found: opened.chunks.length ? "outline" : "none" };
 }
