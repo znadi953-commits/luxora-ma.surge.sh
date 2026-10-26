@@ -265,24 +265,45 @@ export async function locate(
   ask: (prompt: string) => Promise<string>,
   options: { batch?: number; max?: number } = {},
 ): Promise<{ docId: string; seq: number }[]> {
-  const batch = options.batch ?? 70;
+  const batch = options.batch ?? 60;
   const max = options.max ?? 4;
   const picks: { docId: string; seq: number }[] = [];
+  const add = (entry: { docId: string; seq: number } | undefined) => {
+    if (!entry || picks.length >= max) return;
+    if (!picks.some((pick) => pick.docId === entry.docId && pick.seq === entry.seq)) picks.push(entry);
+  };
+
   for (let start = 0; start < outline.length && picks.length < max; start += batch) {
     const slice = outline.slice(start, start + batch);
     const list = slice.map((entry, index) => `${index + 1}. ${entry.label}`).join("\n");
-    const reply = await ask(
+    const prompt =
       `SECTIONS OF A DOCUMENT, one line each:\n${list}\n\nQUESTION: ${question}\n\n` +
-        "Which of these sections could contain the answer, or the closest thing to it? " +
-        "Reply with the line numbers only, best first, comma separated, at most 4. " +
-        "If none of them is about this at all, reply exactly: NONE",
-    ).catch(() => "");
+      "Which of these sections could contain the answer, or the closest thing to it? " +
+      "Reply with the line numbers only, best first, comma separated, at most 4. " +
+      "If none of them is about this at all, reply exactly: NONE";
+    let reply = await ask(prompt).catch(() => "");
+    /* one retry, asked a simpler way: a free model that answered NONE while the answer was right
+       there is the most common failure of this pass, and asking again costs a fraction of a cent */
+    if (!/\d/.test(reply)) {
+      reply = await ask(
+        `A document has these sections:\n${list}\n\nThe user asks: ${question}\n\n` +
+          "Name the numbers of the sections that talk about the same subject, even loosely. Numbers only.",
+      ).catch(() => "");
+    }
     if (/^\s*NONE\s*$/i.test(reply.trim())) continue;
-    const numbers = (reply.match(/\d+/g) ?? []).map((value) => Number(value)).filter((number) => number >= 1 && number <= slice.length);
-    for (const number of numbers) {
-      const entry = slice[number - 1];
-      if (entry && !picks.some((pick) => pick.docId === entry.docId && pick.seq === entry.seq)) picks.push({ docId: entry.docId, seq: entry.seq });
-      if (picks.length >= max) break;
+    for (const number of (reply.match(/\d+/g) ?? []).map(Number)) {
+      if (number >= 1 && number <= slice.length) add(slice[number - 1]);
+    }
+  }
+
+  /* still nothing: fall back to the words, but on the labels only — a section called "المادة 47"
+     answers "ash kayn f l-madda 47" without any model being involved */
+  if (!picks.length) {
+    const keys = words(question).filter((word) => word.length > 3);
+    for (const entry of outline) {
+      const label = entry.label.toLowerCase();
+      if (keys.some((key) => label.includes(key))) add({ docId: entry.docId, seq: entry.seq });
+      if (picks.length >= Math.min(2, max)) break;
     }
   }
   return picks;
