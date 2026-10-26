@@ -24,6 +24,22 @@ const HEADERS = {
   "cache-control": "no-store",
 };
 
+/* reads are open by design; they are not unlimited. A public endpoint that anyone can hammer is a
+   free way to spend someone else's database quota. 120 reads a minute per address. */
+const WINDOW_MS = 60_000;
+const LIMIT = 120;
+const hits = new Map<string, number[]>();
+
+function tooMany(request: Request): boolean {
+  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || request.headers.get("x-real-ip") || "unknown";
+  const now = Date.now();
+  const recent = (hits.get(ip) ?? []).filter((at) => now - at < WINDOW_MS);
+  recent.push(now);
+  hits.set(ip, recent);
+  if (hits.size > 20_000) for (const [key, times] of hits) if (!times.some((at) => now - at < WINDOW_MS)) hits.delete(key);
+  return recent.length > LIMIT;
+}
+
 function json(body: unknown, status = 200) {
   return NextResponse.json(body, { status, headers: HEADERS });
 }
@@ -38,6 +54,7 @@ export async function OPTIONS() {
 
 export async function GET(request: Request, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
+  if (tooMany(request)) return json({ error: "Slow down: 120 reads a minute." }, 429);
   const url = new URL(request.url);
   const project = await projectFor(slug);
   if (!project) return json({ error: "No such project." }, 404);
