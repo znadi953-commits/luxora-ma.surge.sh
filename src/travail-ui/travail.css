@@ -1,0 +1,140 @@
+/* /travail — préfixe ztr-. Trois étapes, un journal, aucune couleur inventée.
+ *
+ * La grille passe à deux colonnes au-delà de 780 px ; en dessous, une seule, parce qu'un champ de CV
+ * en deux colonnes sur un téléphone est un champ illisible. `minmax(0, 1fr)` et non `1fr` : sans le 0
+ * une colonne refuse de descendre sous son contenu et la deuxième carte sort de l'écran.
+ */
+.ztr-root { margin: 4px 0 30px; }
+
+.ztr-grid { display: grid; gap: 14px; grid-template-columns: 1fr; }
+@media (min-width: 780px) { .ztr-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.ztr-card { min-width: 0; border: 1px solid var(--zn-line); border-radius: 16px; padding: 14px; background: linear-gradient(180deg, var(--zn-panel), transparent 78%); }
+.ztr-card h2 { margin: 0 0 10px; font-size: 14px; letter-spacing: .01em; }
+.ztr-note { margin: 8px 0 0; font-size: 12px; color: var(--zn-faint); line-height: 1.5; }
+
+.ztr-input { width: 100%; box-sizing: border-box; border-radius: 11px; border: 1px solid var(--zn-line); background: var(--zn-ink); color: var(--zn-text); padding: 9px 11px; font-size: 13px; line-height: 1.5; resize: vertical; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.ztr-input:focus-visible { outline: 2px solid var(--zn-accent); outline-offset: 1px; }
+.ztr-line { font-family: inherit; }
+
+.ztr-row { display: flex; align-items: center; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+.ztr-go { border: 1px solid rgba(34, 211, 238, .45); background: rgba(34, 211, 238, .12); color: var(--zn-text); border-radius: 10px; padding: 7px 13px; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.ztr-go:hover:not(:disabled) { background: rgba(34, 211, 238, .2); }
+.ztr-go:disabled { opacity: .45; cursor: not-allowed; }
+.ztr-small { padding: 5px 10px; font-size: 12px; font-weight: 500; }
+.ztr-count { font-size: 11.5px; color: var(--zn-faint); font-variant-numeric: tabular-nums; }
+
+.ztr-journal { list-style: none; margin: 14px 0; padding: 0; display: grid; gap: 5px; }
+.ztr-journal li { font-size: 12px; color: var(--zn-faint); }
+.ztr-journal li.is-ok code { color: var(--zn-accent); }
+.ztr-journal li.is-bad code { color: #f87171; }
+.ztr-journal code { font-size: 11.5px; }
+
+.ztr-out { margin-top: 16px; border: 1px solid var(--zn-line); border-radius: 16px; padding: 14px; background: var(--zn-panel-2); }
+.ztr-out-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; font-size: 13px; }
+.ztr-mention { color: var(--zn-faint); font-size: 12.5px; }
+.ztr-bar { flex: 1 1 160px; min-width: 120px; height: 7px; border-radius: 99px; background: rgba(148, 163, 184, .22); overflow: hidden; }
+.ztr-bar i { display: block; height: 100%; background: linear-gradient(90deg, #22d3ee, #a78bfa); }
+
+.ztr-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.ztr-table caption { text-align: left; font-size: 12px; color: var(--zn-faint); padding-bottom: 6px; }
+.ztr-table td { padding: 5px 6px; border-top: 1px solid var(--zn-line); vertical-align: top; }
+.ztr-cell-what { white-space: nowrap; }
+.ztr-cell-pts { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ztr-cell-why { color: var(--zn-faint); }
+.ztr-table tr.is-bad .ztr-cell-pts { color: #f87171; }
+.ztr-table tr.is-ok .ztr-cell-pts { color: var(--zn-accent); }
+
+.ztr-block { margin-top: 12px; }
+.ztr-block h3, .ztr-block h4 { margin: 0 0 6px; font-size: 13px; }
+.ztr-block h4 { font-size: 12.5px; }
+.ztr-block ul { margin: 0; padding-left: 18px; font-size: 12.5px; color: var(--zn-faint); line-height: 1.55; }
+
+.ztr-rewrites { list-style: none; padding-left: 0 !important; }
+.ztr-rewrites li { border-top: 1px solid var(--zn-line); padding: 8px 0; }
+.ztr-before { margin: 0; color: var(--zn-faint); text-decoration: line-through; text-decoration-color: rgba(248, 113, 113, .5); }
+.ztr-after { margin: 3px 0; color: var(--zn-text); }
+.ztr-why { margin: 0; font-size: 11.5px; }
+
+.ztr-sources { margin-bottom: 14px; }
+.ztr-sources h3 { margin: 10px 0 5px; font-size: 13px; }
+.ztr-sources ul { margin: 0; padding-left: 18px; font-size: 12.5px; line-height: 1.6; }
+.ztr-sources li.is-ok b { color: var(--zn-accent); }
+.ztr-sources li.is-bad b, .is-bad { color: #f87171; }
+.ztr-sources li.is-warn b { color: #fbbf24; }
+.ztr-ms { color: var(--zn-faint); font-variant-numeric: tabular-nums; }
+
+.ztr-offers { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 10px; }
+.ztr-offers > li { border: 1px solid var(--zn-line); border-radius: 13px; padding: 11px 12px; background: var(--zn-ink); }
+.ztr-offer-head { display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
+.ztr-offer-head span { font-size: 12px; color: var(--zn-faint); }
+.ztr-offer-meta { margin: 6px 0 8px; font-size: 12px; color: var(--zn-faint); }
+.ztr-offers a { color: var(--zn-accent); }
+.is-ok { color: var(--zn-accent); }
+
+.ztr-dossier { margin-top: 12px; border-top: 1px dashed var(--zn-line); padding-top: 10px; }
+.ztr-statut { font-size: 12px; color: var(--zn-faint); overflow-wrap: anywhere; }
+.ztr-letter { white-space: pre-wrap; font-family: inherit; font-size: 12.5px; line-height: 1.6; background: var(--zn-panel); border: 1px solid var(--zn-line); border-radius: 11px; padding: 10px 12px; margin: 8px 0; max-height: 320px; overflow: auto; }
+.ztr-check { list-style: none; padding-left: 0 !important; }
+.ztr-check li { padding: 2px 0; }
+/* Le sous-texte de refus : des phrases, pas une liste à puces collée à la marge. Les puces
+ * apparaissaient à 40 px du texte, hors du cadre, dans la première capture. */
+.ztr-refus { margin: 10px 0 0; padding-left: 17px; font-size: 11.5px; color: var(--zn-faint); line-height: 1.55; }
+.ztr-refus li { list-style: disc; }
+.ztr-refus li::marker { color: var(--zn-accent); }
+
+@media (max-width: 520px) {
+  .ztr-cell-what { white-space: normal; }
+  .ztr-table { font-size: 12px; }
+}
+
+/* ── la page ──────────────────────────────────────────────────────────────── */
+.ztr-page { max-width: 1180px; margin: 0 auto; padding: 26px 18px 80px; }
+.ztr-head { margin-bottom: 20px; }
+.ztr-eyebrow { margin: 0 0 10px; font-size: 11.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--zn-accent); }
+.ztr-head h1 { margin: 0; font-size: clamp(25px, 3.6vw, 40px); line-height: 1.08; letter-spacing: -.03em; max-width: 30ch; text-wrap: balance; }
+.ztr-lead { margin: 14px 0 0; max-width: 72ch; font-size: 15px; line-height: 1.62; color: var(--zn-faint); }
+
+/* Trois cartes, trois refus. `auto-fit` plutôt que trois colonnes fixes : sur une tablette, deux
+ * cartes lisibles valent mieux que trois colonnes de 110 px. */
+/* Quatre cartes, et `auto-fit` plutôt que trois colonnes fixes : avec quatre éléments, une grille de
+ * trois laisse la quatrième seule sur sa ligne et deux cartes vides à côté — ce qui s'est produit au
+ * premier rendu. Ici les quatre tiennent sur une ligne dès 1 100 px et passent à deux, puis à une. */
+.ztr-steps { display: grid; gap: 13px; grid-template-columns: 1fr; margin: 22px 0 26px; align-items: start; }
+@media (min-width: 640px) { .ztr-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1100px) { .ztr-steps { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.ztr-step { min-width: 0; border: 1px solid var(--zn-line); border-radius: 15px; padding: 13px 14px; background: linear-gradient(180deg, var(--zn-panel), transparent 80%); }
+.ztr-step-head { display: flex; align-items: center; gap: 9px; margin-bottom: 8px; }
+.ztr-step-n { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; font-size: 11.5px; font-weight: 700; color: var(--zn-ink); background: var(--zn-accent); flex: 0 0 auto; }
+.ztr-step h2 { margin: 0; font-size: 14px; letter-spacing: -.01em; }
+.ztr-step p { margin: 0 0 8px; font-size: 12.5px; line-height: 1.58; color: var(--zn-faint); }
+.ztr-step p b { color: var(--zn-text); }
+.ztr-step-no { color: #fca5a5 !important; }
+.ztr-step-no b { color: #f87171 !important; }
+
+.ztr-panel-title { margin: 0 0 6px; font-size: 18px; letter-spacing: -.02em; }
+
+.ztr-foot { margin: 40px 0 0; padding-top: 24px; border-top: 1px solid var(--zn-line); max-width: 72ch; }
+.ztr-foot h2 { margin: 0 0 10px; font-size: 20px; letter-spacing: -.02em; }
+.ztr-foot p { margin: 0 0 12px; font-size: 14px; line-height: 1.65; color: var(--zn-faint); }
+.ztr-foot a { color: var(--zn-accent); }
+
+/* ── étape 4 : le suivi ───────────────────────────────────────────────────── */
+.ztr-suivi { margin-top: 22px; }
+.ztr-suivi-head h2 { margin: 0 0 4px; font-size: 16px; letter-spacing: -.01em; }
+/* Un tableau à sept colonnes ne rentre pas sur un téléphone : on le laisse défiler horizontalement
+ * plutôt que de l'écraser en colonnes de 40 px illisibles. */
+.ztr-suivi-scroll { overflow-x: auto; margin: 10px 0; -webkit-overflow-scrolling: touch; }
+.ztr-suivi-table th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--zn-faint); padding: 6px; border-bottom: 1px solid var(--zn-line); white-space: nowrap; }
+.ztr-suivi-table { min-width: 720px; }
+.ztr-cell-input { padding: 5px 7px; font-size: 12px; font-family: inherit; min-width: 110px; }
+.ztr-danger { border-color: rgba(248, 113, 113, .45); background: rgba(248, 113, 113, .1); }
+.ztr-danger:hover:not(:disabled) { background: rgba(248, 113, 113, .2); }
+
+.ztr-stats { display: grid; gap: 8px; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 14px 0 8px; }
+@media (min-width: 640px) { .ztr-stats { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+.ztr-stats div { border: 1px solid var(--zn-line); border-radius: 11px; padding: 8px 9px; background: var(--zn-ink); }
+.ztr-stats b { display: block; font-size: 19px; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.ztr-stats span { font-size: 11px; color: var(--zn-faint); }
+.ztr-stats div.is-bad b { color: #f87171; }
+.ztr-stats div.is-warn b { color: #fbbf24; }

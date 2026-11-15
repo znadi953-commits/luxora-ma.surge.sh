@@ -1,0 +1,156 @@
+/* The commerce ribbon (services-ui/service-ribbon.tsx).
+ *
+ * A 44-pixel band under the nav: the offer's name and price, one sentence written for the page it
+ * sits on, the button, and a discreet ✕. It is the only commerce element in the studio that is
+ * always present, so it has to be quiet: no shadow, no colour wash, one lime thread on the left
+ * that says "this is the paid side" without shouting.
+ */
+
+/* It sits inside the sticky nav root (.zn-nav-root), so it stays under the bar as a permanent, quiet
+   door to the matching offer — 40 pixels, dismissible, and gone for good once dismissed in that
+   browser. On a phone the sentence goes and only the offer, the price and the button stay. */
+.zsr {
+  position: relative;
+  z-index: 40;
+  border-bottom: 1px solid var(--zn-line);
+  background: var(--zn-panel);
+  font-size: 12.5px;
+}
+
+.zsr[data-hidden="true"] {
+  display: none;
+}
+
+.zsr-in {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 9px 18px;
+  min-height: 40px;
+}
+
+.zsr-dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--zn-accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--zn-accent) 12%, transparent);
+}
+
+.zsr-copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin: 0;
+  min-width: 0;
+  line-height: 1.45;
+}
+
+/* it may shrink (flex 0 1) — a long offer name with a price and a delay is wider than a phone, and a
+   ribbon that makes the whole page scroll sideways is a bug, not a sales line */
+.zsr-offer {
+  flex: 0 1 auto;
+  min-width: 0;
+  color: var(--zn-text);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.zsr-offer b {
+  margin-left: 6px;
+  color: var(--zn-accent);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.zsr-offer i {
+  font-style: normal;
+  font-weight: 400;
+  color: var(--zn-faint);
+}
+
+.zsr-line {
+  min-width: 0;
+  color: var(--zn-faint);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.zsr-ask {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-left: auto;
+  padding: 7px 13px;
+  border-radius: 9px;
+  background: var(--zn-accent);
+  color: #08090a;
+  font-weight: 650;
+  font-size: 12.5px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.zsr-ask:hover {
+  filter: brightness(1.07);
+}
+
+.zsr-x {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--zn-faint);
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.zsr-x:hover {
+  border-color: var(--zn-line);
+  color: var(--zn-text);
+}
+
+/* on a phone the sentence is the first thing to go: the offer, the price and the button stay */
+@media (max-width: 720px) {
+  .zsr-in {
+    padding: 8px 12px;
+    gap: 9px;
+  }
+
+  .zsr-line {
+    display: none;
+  }
+
+  .zsr-offer {
+    white-space: normal;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+
+  .zsr-ask {
+    padding: 7px 10px;
+    font-size: 12px;
+  }
+}
+
+@media print {
+  .zsr {
+    display: none !important;
+  }
+}

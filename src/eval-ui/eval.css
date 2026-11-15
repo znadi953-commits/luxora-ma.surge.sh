@@ -1,0 +1,358 @@
+/* /eval — الميزان. Same shell as /obs and /runs: RTL page, LTR only where a number is a measurement. */
+
+.ev {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 26px 20px 80px;
+}
+.ev-hero {
+  border: 1px solid var(--line-2);
+  border-radius: 20px;
+  background:
+    radial-gradient(120% 120% at 100% 0%, rgba(110, 255, 120, 0.07), transparent 55%),
+    var(--s1);
+  padding: 26px 28px;
+}
+.ev-kicker {
+  margin: 0 0 8px;
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--tx3);
+}
+.ev-hero h1 {
+  margin: 0 0 12px;
+  font-size: clamp(26px, 3.4vw, 38px);
+  line-height: 1.25;
+  color: var(--tx);
+}
+.ev-hero h1 em {
+  font-style: normal;
+  color: var(--accent);
+}
+.ev-hero p {
+  margin: 0;
+  color: var(--tx2);
+  font-size: 14.5px;
+  line-height: 1.85;
+  max-width: 78ch;
+}
+.ev-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  margin-top: 20px;
+}
+.ev-cards div {
+  border: 1px solid var(--line-2);
+  border-radius: 12px;
+  padding: 10px 13px;
+  background: rgba(255, 255, 255, 0.025);
+}
+.ev-cards b {
+  display: block;
+  font-size: 21px;
+  color: var(--accent);
+}
+.ev-cards span {
+  display: block;
+  margin-top: 2px;
+  font-size: 11.5px;
+  color: var(--tx3);
+}
+
+.ev section {
+  margin-top: 22px;
+  border: 1px solid var(--line-2);
+  border-radius: 18px;
+  background: var(--s1);
+  padding: 18px 20px;
+}
+.ev h2 {
+  margin: 0 0 12px;
+  font-size: 16px;
+  color: var(--tx);
+}
+.ev-hint {
+  margin: 0 0 12px;
+  font-size: 13px;
+  line-height: 1.8;
+  color: var(--tx3);
+}
+.ev-hint a {
+  color: var(--accent);
+}
+
+/* ── the eight checks ─────────────────────────────────────────────── */
+.ev-graders ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 9px;
+}
+.ev-graders li {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 13px;
+  background: rgba(255, 255, 255, 0.018);
+}
+.ev-graders b {
+  font-size: 13.5px;
+  color: var(--tx);
+}
+.ev-graders p {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: var(--tx3);
+}
+.ev-graders span {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  font-size: 12.5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line-2);
+  direction: ltr;
+}
+.ev-graders span.ok {
+  color: var(--accent);
+}
+.ev-graders span.warn {
+  color: #e8b455;
+}
+
+/* ── the box ──────────────────────────────────────────────────────── */
+.ev-box label {
+  display: block;
+  margin-bottom: 12px;
+  font-size: 12.5px;
+  color: var(--tx3);
+}
+.ev-box input,
+.ev-box textarea,
+.ev-box select {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  border: 1px solid var(--line-2);
+  border-radius: 11px;
+  background: #0d0f11;
+  color: var(--tx);
+  padding: 10px 12px;
+  font: inherit;
+  font-size: 13.5px;
+  line-height: 1.7;
+  resize: vertical;
+}
+.ev-box input:focus,
+.ev-box textarea:focus,
+.ev-box select:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+.ev-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.ev-select {
+  flex: 1;
+  min-width: 200px;
+  margin: 0;
+}
+.ev-row button {
+  border: 0;
+  border-radius: 11px;
+  background: var(--accent);
+  color: #0b0d0e;
+  font-weight: 700;
+  font-size: 14px;
+  padding: 11px 26px;
+  cursor: pointer;
+}
+.ev-row button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.ev-error {
+  margin: 12px 0 0;
+  color: #ff6b6b;
+  font-size: 13px;
+}
+
+.ev-result {
+  margin-top: 16px;
+  border: 1px solid var(--line-2);
+  border-radius: 15px;
+  padding: 14px 16px;
+  background: rgba(255, 255, 255, 0.02);
+}
+.ev-result.tone-ok {
+  border-color: rgba(120, 255, 140, 0.35);
+}
+.ev-result.tone-warn {
+  border-color: rgba(232, 180, 85, 0.4);
+}
+.ev-result.tone-bad {
+  border-color: rgba(255, 107, 107, 0.45);
+}
+.ev-score {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.ev-score b {
+  font-size: 34px;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.ev-score span {
+  font-size: 13px;
+  color: var(--tx2);
+}
+.ev-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.ev-list li {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 12.5px;
+  line-height: 1.7;
+}
+.ev-list b {
+  color: var(--tx);
+  font-size: 13px;
+}
+.ev-list p {
+  margin: 2px 0 0;
+  color: var(--tx3);
+}
+.ev-mark {
+  flex: none;
+  width: 18px;
+  text-align: center;
+  font-weight: 700;
+}
+.ev-list li.ok .ev-mark {
+  color: #7dff8f;
+}
+.ev-list li.warn .ev-mark {
+  color: #e8b455;
+}
+.ev-list li.bad .ev-mark {
+  color: #ff6b6b;
+}
+
+/* ── this account's runs ──────────────────────────────────────────── */
+.ev-runs ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.ev-runs li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 13px;
+}
+.ev-prompt {
+  margin: 0;
+  font-size: 13px;
+  color: var(--tx);
+}
+.ev-lost {
+  margin: 3px 0 0;
+  font-size: 11.5px;
+  color: var(--tx3);
+}
+.ev-pill {
+  flex: none;
+  font-size: 11.5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line-2);
+  direction: ltr;
+  font-variant-numeric: tabular-nums;
+}
+.ev-pill.tone-ok {
+  color: #7dff8f;
+}
+.ev-pill.tone-warn {
+  color: #e8b455;
+}
+.ev-pill.tone-bad {
+  color: #ff6b6b;
+}
+
+/* ── the golden set ───────────────────────────────────────────────── */
+.ev-gold {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.ev-gold li {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 12.5px;
+  border-bottom: 1px dashed var(--line);
+  padding-bottom: 6px;
+}
+.ev-gold span {
+  flex: none;
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  color: var(--tx3);
+}
+.ev-gold b {
+  flex: 1;
+  color: var(--tx2);
+  font-weight: 500;
+}
+.ev-gold em {
+  flex: none;
+  font-style: normal;
+  color: var(--tx3);
+  direction: ltr;
+}
+.ev-gold li.ok em {
+  color: #7dff8f;
+}
+.ev-gold li.bad em {
+  color: #ff8f8f;
+}
+
+.ev-note {
+  margin-top: 22px;
+  border: 1px solid var(--line-2);
+  border-inline-start: 3px solid var(--accent);
+  border-radius: 14px;
+  padding: 14px 16px;
+  background: rgba(255, 255, 255, 0.02);
+  font-size: 12.5px;
+  line-height: 1.85;
+  color: var(--tx2);
+}
+.ev-note a {
+  color: var(--accent);
+}

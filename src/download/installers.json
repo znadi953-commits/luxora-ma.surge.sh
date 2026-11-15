@@ -1,0 +1,36 @@
+{
+  "version": "1.9.0",
+  "appUrl": "https://luxora-studio-blush.vercel.app/agent",
+  "files": [
+    {
+      "platform": "windows",
+      "label": "Windows",
+      "note": "Windows 10 and 11 \u00b7 x64 and ARM64",
+      "file": "zin-copilot-windows.zip",
+      "href": "/download/zin-copilot-windows.zip",
+      "api": "/api/download?platform=windows",
+      "launcher": "Zin Copilot.cmd",
+      "bytes": 1332,
+      "sha256": "8ac700424883da847dd6e1ae3993c0c928deb532e489ce329afb04dd829034d6",
+      "entries": [
+        "Zin Copilot.cmd",
+        "README.txt"
+      ]
+    },
+    {
+      "platform": "mac",
+      "label": "Mac",
+      "note": "macOS 13 or newer \u00b7 Apple silicon and Intel",
+      "file": "zin-copilot-mac.zip",
+      "href": "/download/zin-copilot-mac.zip",
+      "api": "/api/download?platform=mac",
+      "launcher": "Zin Copilot.command",
+      "bytes": 1327,
+      "sha256": "a632997b5892294be2511445ae5c6da90c61d90962edc5182c359906ea5ac886",
+      "entries": [
+        "Zin Copilot.command",
+        "README.txt"
+      ]
+    }
+  ]
+}

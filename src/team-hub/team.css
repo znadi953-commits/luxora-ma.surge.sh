@@ -1,0 +1,30 @@
+/* L'ÉQUIPE 25 AGENTS — prefix zth- · fond clair pistache, cartes blanches */
+.zth { max-width: 1080px; margin: 0 auto; padding: 44px 20px 64px; color: #0f172a; }
+.zth-head { text-align: center; margin-bottom: 10px; }
+.zth-kicker { color: #63913f; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; font-size: 12px; margin: 0 0 8px; }
+.zth-head h1 { margin: 0; font-size: clamp(28px, 5vw, 44px); letter-spacing: -0.02em; }
+.zth-sub { color: #64748b; max-width: 620px; margin: 12px auto 0; line-height: 1.6; font-size: 15px; }
+.zth-nav { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 18px; }
+.zth-nav a { border: 1px solid #dfe8d8; background: #fff; color: #0f172a; text-decoration: none; padding: 7px 14px; border-radius: 999px; font-size: 13px; }
+.zth-nav a:hover { border-color: #93c572; }
+.zth-group { margin-top: 34px; }
+.zth-group h2 { display: flex; align-items: baseline; gap: 10px; margin: 0 0 12px; font-size: 18px; }
+.zth-group h2 em { font-style: normal; font-size: 12px; color: #94a3b8; }
+.zth-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
+.zth-card {
+  position: relative; display: grid; gap: 4px; background: #fff; border: 1px solid #e3ebdd;
+  border-radius: 16px; padding: 16px 14px 14px; text-decoration: none; color: #0f172a;
+}
+.zth-card:hover { border-color: #93c572; box-shadow: 0 8px 22px rgba(99, 145, 63, .12); }
+.zth-num {
+  position: absolute; top: 10px; right: 12px; background: rgba(147, 197, 114, .18); color: #63913f;
+  font-size: 11px; font-weight: 700; border-radius: 999px; padding: 2px 8px;
+}
+.zth-ico { font-size: 26px; }
+.zth-card b { font-size: 15px; }
+.zth-role { font-size: 12.5px; color: #64748b; line-height: 1.5; }
+.zth-open { font-size: 12px; font-weight: 700; color: #63913f; margin-top: 6px; }
+.zth-foot { text-align: center; color: #94a3b8; font-size: 13px; margin-top: 36px; }
+.zth-foot a { color: #63913f; }
+body:has(.zth) { margin: 0; background: #f6f9f4; }
+.zth-lock { font-size: 11px; font-weight: 700; color: #92400e; background: #fef3c7; border-radius: 999px; padding: 2px 8px; justify-self: start; }

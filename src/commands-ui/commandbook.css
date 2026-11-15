@@ -1,0 +1,171 @@
+/* /commands — the command book: readable first, pretty second. A command is read more often than
+   it is written, so the mono face carries the weight and the prose stays out of the way. */
+
+.cb-page {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 34px 20px 90px;
+}
+.cb-head h1 {
+  font-size: 30px;
+  letter-spacing: -0.02em;
+  margin: 0 0 8px;
+}
+.cb-head p {
+  margin: 0;
+  color: var(--tx-2, #9a9a9f);
+  font-size: 15px;
+  line-height: 1.65;
+  max-width: 76ch;
+}
+.cb-controls {
+  margin-top: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.cb-controls input {
+  width: 100%;
+  padding: 13px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--line-2, #2a2a2e);
+  background: var(--s1, #141416);
+  color: var(--tx, #f2f2f3);
+  font-size: 14.5px;
+}
+.cb-controls input:focus-visible {
+  outline: 2px solid var(--accent, #c8ff2e);
+  outline-offset: 2px;
+}
+.cb-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.cb-tabs button {
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line-2, #2a2a2e);
+  background: transparent;
+  color: var(--tx-2, #9a9a9f);
+  font-size: 13px;
+  cursor: pointer;
+}
+.cb-tabs button[data-on="true"] {
+  background: var(--accent, #c8ff2e);
+  border-color: var(--accent, #c8ff2e);
+  color: #0a0a0b;
+  font-weight: 700;
+}
+.cb-note {
+  color: var(--tx-2, #9a9a9f);
+  font-size: 13.5px;
+  margin: 16px 0 0;
+}
+.cb-list {
+  margin-top: 20px;
+  display: grid;
+  gap: 14px;
+}
+.cb-card {
+  border: 1px solid var(--line, #232326);
+  border-radius: 14px;
+  background: var(--s1, #141416);
+  padding: 16px 18px;
+}
+.cb-card[data-danger="true"] {
+  border-color: rgba(255, 107, 90, 0.45);
+}
+.cb-card header {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.cb-card h2 {
+  font-size: 16px;
+  margin: 0;
+  letter-spacing: -0.01em;
+}
+.cb-sec {
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--tx-2, #9a9a9f);
+}
+.cb-flag {
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: #ff8b7d;
+  border: 1px solid rgba(255, 107, 90, 0.5);
+  border-radius: 999px;
+  padding: 2px 9px;
+}
+.cb-card pre {
+  margin: 12px 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #0a0a0b;
+  border: 1px solid var(--line, #232326);
+  overflow-x: auto;
+}
+.cb-card pre code {
+  font: 13px/1.65 ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: #d8ffa1;
+  white-space: pre;
+}
+.cb-card p {
+  margin: 0 0 8px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--tx-2, #b6b6bb);
+}
+.cb-card .cb-warn {
+  color: #ff9d92;
+  border-left: 2px solid #ff6b5a;
+  padding-left: 10px;
+}
+.cb-actions button {
+  padding: 7px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--line-2, #2a2a2e);
+  background: transparent;
+  color: var(--tx, #f2f2f3);
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.cb-actions button:hover {
+  border-color: var(--accent, #c8ff2e);
+  color: var(--accent, #c8ff2e);
+}
+.cb-empty,
+.cb-foot {
+  color: var(--tx-2, #9a9a9f);
+  font-size: 13.5px;
+  line-height: 1.65;
+}
+.cb-foot {
+  margin-top: 34px;
+  border-top: 1px solid var(--line, #232326);
+  padding-top: 18px;
+}
+.cb-foot a {
+  color: var(--accent, #c8ff2e);
+}
+@media (max-width: 640px) {
+  .cb-page {
+    padding: 24px 14px 70px;
+  }
+  .cb-head h1 {
+    font-size: 24px;
+  }
+  .cb-card {
+    padding: 14px;
+  }
+  .cb-card pre code {
+    font-size: 12px;
+  }
+}

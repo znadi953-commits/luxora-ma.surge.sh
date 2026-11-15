@@ -1,0 +1,304 @@
+/* /inside — the tour. One page that alternates: a real capture on one side, the honest copy on the
+   other. The colours come from `.zn`; nothing here invents a palette. */
+
+.ins-page {
+  scroll-behavior: smooth;
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 40px 20px 90px;
+}
+
+.ins-kicker {
+  margin: 0;
+  color: var(--accent);
+  font-size: 11.5px;
+  font-weight: 650;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.ins-head h1 {
+  margin: 12px 0 12px;
+  max-width: 24ch;
+  font-size: clamp(30px, 4.4vw, 50px);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.ins-lead {
+  margin: 0;
+  max-width: 72ch;
+  color: var(--tx2);
+  font-size: 16.5px;
+  line-height: 1.65;
+}
+
+.ins-note {
+  margin: 10px 0 0;
+  color: var(--tx3);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+.ins-jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 20px;
+}
+.ins-jump-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--s2) 70%, transparent);
+  color: var(--tx2);
+  font-size: 12.5px;
+  text-decoration: none;
+}
+.ins-jump-pill b {
+  color: var(--accent);
+  font-size: 11px;
+}
+.ins-jump-pill:hover {
+  border-color: var(--accent-25);
+  color: var(--tx);
+}
+
+/* ── the three rules ─────────────────────────────────────────── */
+
+.ins-rules {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+  margin: 34px 0 10px;
+}
+.ins-rule {
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-left: 2px solid var(--accent);
+  border-radius: 0 14px 14px 0;
+  background: color-mix(in oklab, var(--accent) 4%, var(--s1));
+}
+.ins-rule h2 {
+  margin: 0 0 6px;
+  font-size: 15px;
+}
+.ins-rule p {
+  margin: 0;
+  color: var(--tx2);
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+
+/* ── the families and their rooms ────────────────────────────── */
+
+/* the bar is sticky and there is a promo banner above it: an anchor that lands at 90 px puts the
+   title behind both, and a jump that hides its own heading reads as a jump that did nothing */
+.ins-family {
+  margin-top: 46px;
+  scroll-margin-top: 148px;
+}
+.ins-room {
+  scroll-margin-top: 148px;
+}
+.ins-family-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin: 0 0 16px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+  font-size: clamp(20px, 2.4vw, 27px);
+  letter-spacing: -0.02em;
+}
+.ins-family-head em {
+  margin-left: auto;
+  color: var(--tx3);
+  font-size: 12.5px;
+  font-style: normal;
+  font-weight: 400;
+}
+.ins-family-head span {
+  color: var(--tx3);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.ins-rooms {
+  display: grid;
+  gap: 26px;
+}
+
+.ins-room {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 26px;
+  align-items: start;
+}
+.ins-room--flip .ins-shot {
+  order: 2;
+}
+@media (max-width: 880px) {
+  .ins-room {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .ins-room--flip .ins-shot {
+    order: 0;
+  }
+}
+
+.ins-shot {
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--s1);
+}
+.ins-shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1200 / 750;
+  object-fit: cover;
+  object-position: top center;
+}
+.ins-shot figcaption {
+  padding: 8px 12px;
+  border-top: 1px solid var(--line);
+  color: var(--tx3);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11.5px;
+}
+.ins-shot-blank {
+  display: grid;
+  place-content: center;
+  gap: 4px;
+  aspect-ratio: 1200 / 750;
+  background: repeating-linear-gradient(135deg, #0e0f0f 0 12px, #101212 12px 24px);
+  color: var(--tx3);
+  text-align: center;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.ins-shot-blank span {
+  color: var(--accent);
+  font-size: 15px;
+}
+.ins-shot-blank em {
+  font-style: normal;
+  font-size: 11.5px;
+}
+
+.ins-room-kicker {
+  margin: 0 0 6px;
+  color: var(--accent);
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.ins-room-copy h3 {
+  margin: 0 0 8px;
+  font-size: clamp(19px, 2.2vw, 24px);
+  letter-spacing: -0.02em;
+}
+.ins-room-lead {
+  margin: 0 0 12px;
+  color: var(--tx2);
+  font-size: 14.5px;
+  line-height: 1.62;
+}
+.ins-room-copy ul {
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 7px;
+}
+.ins-room-copy li {
+  position: relative;
+  padding-left: 16px;
+  color: var(--tx2);
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+.ins-room-copy li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.62em;
+  width: 6px;
+  height: 1px;
+  background: var(--accent);
+}
+.ins-room-limit {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border: 1px dashed var(--line-2);
+  border-radius: 10px;
+  color: var(--tx2);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+.ins-room-limit b {
+  color: var(--tx);
+}
+
+.ins-cta {
+  display: inline-block;
+  padding: 9px 16px;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 13px;
+  font-weight: 650;
+  text-decoration: none;
+}
+.ins-cta--ghost {
+  background: transparent;
+  border: 1px solid var(--line-2);
+  color: var(--tx);
+}
+.ins-cta--big {
+  padding: 12px 22px;
+  font-size: 14px;
+}
+
+/* ── the end ─────────────────────────────────────────────────── */
+
+.ins-end {
+  margin-top: 56px;
+  padding: 22px;
+  border: 1px solid var(--line-2);
+  border-radius: 18px;
+  background: var(--s1);
+}
+.ins-end h2 {
+  margin: 0 0 10px;
+  font-size: clamp(19px, 2.2vw, 24px);
+}
+.ins-end ul {
+  margin: 0 0 18px;
+  padding-left: 18px;
+  display: grid;
+  gap: 8px;
+}
+.ins-end li {
+  color: var(--tx2);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.ins-end b {
+  color: var(--tx);
+}
+.ins-end-cta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}

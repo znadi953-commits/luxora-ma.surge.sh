@@ -1,0 +1,519 @@
+/* /class — the classroom: slide list on the left, the slide itself in the middle, the teacher's
+   words under it with a read-aloud button. Dark board colours, no external assets. */
+
+.zc-page {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 26px 18px 90px;
+}
+
+.zc-head h1 {
+  margin: 0;
+  font-size: clamp(24px, 3.4vw, 34px);
+  letter-spacing: -0.02em;
+}
+
+.zc-head p {
+  margin: 6px 0 0;
+  max-width: 74ch;
+  color: var(--zn-faint);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.zc-form {
+  margin: 18px 0 10px;
+  display: grid;
+  gap: 10px;
+}
+
+.zc-form textarea {
+  width: 100%;
+  resize: vertical;
+  padding: 13px 15px;
+  border-radius: 14px;
+  border: 1px solid var(--zn-line);
+  background: var(--zn-panel);
+  color: var(--zn-text);
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.zc-form textarea:focus-visible {
+  outline: 2px solid var(--zn-accent);
+  outline-offset: 1px;
+}
+
+.zc-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.zc-row label {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--zn-faint);
+}
+
+.zc-row select {
+  padding: 10px 12px;
+  min-height: 44px;
+  border-radius: 12px;
+  border: 1px solid var(--zn-line);
+  background: var(--zn-panel);
+  color: var(--zn-text);
+  font: inherit;
+  font-size: 14px;
+}
+
+.zc-row button,
+.zc-lesson-actions button,
+.zc-lesson-actions a,
+.zc-switch button,
+.zc-nav button,
+.zc-narration button,
+.zc-class button,
+.zc-options button,
+.zc-close {
+  padding: 11px 16px;
+  min-height: 44px;
+  border-radius: 12px;
+  border: 1px solid var(--zn-line);
+  background: var(--zn-panel);
+  color: var(--zn-text);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+}
+
+.zc-row button {
+  background: var(--zn-accent);
+  border-color: transparent;
+  color: #08100c;
+  font-weight: 650;
+}
+
+.zc-row button:disabled {
+  opacity: 0.55;
+  cursor: progress;
+}
+
+.zc-ideas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.zc-ideas button {
+  border: 1px solid var(--zn-line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--zn-faint);
+  font: inherit;
+  font-size: 12.5px;
+  padding: 6px 11px;
+  min-height: 32px;
+  cursor: pointer;
+}
+
+.zc-error {
+  margin: 12px 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid #6b2b2b;
+  background: #2a1515;
+  color: #ffc9c9;
+  font-size: 14px;
+}
+
+.zc-lesson {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 22px 0 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--zn-line);
+}
+
+.zc-lesson h2 {
+  margin: 0;
+  font-size: clamp(19px, 2.6vw, 26px);
+  letter-spacing: -0.01em;
+}
+
+.zc-lesson p {
+  margin: 4px 0 0;
+  color: var(--zn-faint);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.zc-lesson-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.zc-lesson-actions a,
+.zc-lesson-actions button {
+  font-size: 13px;
+  min-height: 38px;
+  padding: 8px 12px;
+}
+
+.zc-objectives {
+  border: 1px solid var(--zn-line);
+  border-radius: 14px;
+  background: var(--zn-panel);
+  padding: 14px 18px;
+  margin-bottom: 14px;
+}
+
+.zc-objectives h3 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: #6fd3a0;
+}
+
+.zc-objectives ul {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 14px;
+  color: var(--zn-text);
+  line-height: 1.7;
+}
+
+.zc-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 14px 0 12px;
+}
+
+.zc-switch button {
+  min-height: 38px;
+  padding: 8px 13px;
+  font-size: 13px;
+  color: var(--zn-faint);
+}
+
+.zc-switch button[data-on="true"] {
+  color: var(--zn-text);
+  border-color: var(--zn-accent);
+}
+
+.zc-deck {
+  display: grid;
+  grid-template-columns: 232px minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.zc-deck nav {
+  display: grid;
+  gap: 4px;
+}
+
+.zc-deck nav button {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  text-align: left;
+  padding: 9px 11px;
+  min-height: 40px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--zn-faint);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  line-height: 1.35;
+}
+
+.zc-deck nav button span {
+  color: #6fd3a0;
+  font-variant-numeric: tabular-nums;
+  font-size: 11.5px;
+}
+
+.zc-deck nav button[data-on="true"] {
+  background: var(--zn-panel);
+  border-color: var(--zn-line);
+  color: var(--zn-text);
+}
+
+.zc-slide {
+  border: 1px solid var(--zn-line);
+  border-radius: 18px;
+  background: linear-gradient(180deg, #111d31, #0d1728);
+  padding: clamp(18px, 3vw, 34px);
+}
+
+.zc-kicker {
+  display: inline-block;
+  font-size: 11.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #6fd3a0;
+  border: 1px solid #24513c;
+  background: #10241b;
+  border-radius: 999px;
+  padding: 4px 10px;
+}
+
+.zc-slide h3 {
+  margin: 12px 0 14px;
+  font-size: clamp(20px, 3vw, 30px);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.zc-slide ul {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.zc-slide li {
+  margin: 8px 0;
+  font-size: clamp(14.5px, 1.6vw, 17px);
+  line-height: 1.55;
+  color: #d7e3f2;
+}
+
+.zc-slide li::marker {
+  color: #6fd3a0;
+}
+
+.zc-board {
+  margin-top: 16px;
+  border-left: 3px solid #f0c264;
+  background: #1a1710;
+  color: #f0d9a6;
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-family: var(--zn-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 13px;
+}
+
+.zc-narration {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--zn-line);
+}
+
+.zc-narration strong {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--zn-faint);
+}
+
+.zc-narration p {
+  margin: 6px 0 10px;
+  color: #a9bbd4;
+  font-size: 14.5px;
+  line-height: 1.65;
+}
+
+.zc-narration button {
+  min-height: 36px;
+  padding: 6px 11px;
+  font-size: 12.5px;
+}
+
+.zc-nav {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+  font-size: 12.5px;
+  color: var(--zn-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.zc-nav button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.zc-class,
+.zc-quiz {
+  display: grid;
+  gap: 10px;
+}
+
+.zc-class article,
+.zc-quiz article {
+  border: 1px solid var(--zn-line);
+  border-radius: 14px;
+  background: var(--zn-panel);
+  padding: 14px 16px;
+}
+
+.zc-student {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #9fc3ff;
+}
+
+.zc-student span {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #1b2c47;
+  color: #cfe0ff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.zc-question {
+  margin: 8px 0;
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.zc-teacher {
+  margin: 0 0 10px;
+  color: #a9bbd4;
+  font-size: 14.5px;
+  line-height: 1.65;
+}
+
+.zc-class button {
+  min-height: 34px;
+  padding: 6px 11px;
+  font-size: 12.5px;
+}
+
+.zc-closing {
+  margin: 6px 0 0;
+  color: #f0d9a6;
+  font-size: 14.5px;
+}
+
+.zc-score {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+.zc-score small {
+  color: var(--zn-faint);
+  font-size: 12.5px;
+}
+
+.zc-quiz h4 {
+  margin: 0 0 10px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.zc-options {
+  display: grid;
+  gap: 6px;
+}
+
+.zc-options button {
+  justify-content: flex-start;
+  text-align: left;
+  min-height: 40px;
+  padding: 9px 12px;
+  font-size: 14px;
+}
+
+.zc-options button[data-state="right"] {
+  border-color: #2c8f66;
+  background: #10291f;
+}
+
+.zc-options button[data-state="wrong"] {
+  border-color: #8a3b3b;
+  background: #2a1414;
+}
+
+.zc-why {
+  margin: 10px 0 0;
+  color: #f0d9a6;
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+
+.zc-homework {
+  border: 1px dashed var(--zn-line);
+  border-radius: 14px;
+  padding: 14px 18px;
+}
+
+.zc-homework h3 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: #6fd3a0;
+}
+
+.zc-homework ol {
+  margin: 0;
+  padding-left: 20px;
+  font-size: 14px;
+  line-height: 1.7;
+  color: #d7e3f2;
+}
+
+.zc-full {
+  position: fixed;
+  inset: 0;
+  background: rgba(4, 8, 14, 0.94);
+  display: grid;
+  padding: 14px;
+  z-index: 60;
+}
+
+.zc-full iframe {
+  width: 100%;
+  height: 100%;
+  border: 1px solid var(--zn-line);
+  border-radius: 14px;
+  background: #0b1220;
+}
+
+.zc-close {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  z-index: 61;
+  min-height: 38px;
+  padding: 8px 12px;
+  font-size: 13px;
+}
+
+@media (max-width: 760px) {
+  .zc-deck {
+    grid-template-columns: 1fr;
+  }
+
+  .zc-deck nav {
+    grid-auto-flow: column;
+    grid-auto-columns: max-content;
+    overflow-x: auto;
+    padding-bottom: 6px;
+  }
+}

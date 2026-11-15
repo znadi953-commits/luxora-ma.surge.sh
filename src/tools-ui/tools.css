@@ -1,0 +1,532 @@
+/* /delivrabilite and /caracteres — two tools, one file, one prefix each (zt- and zi-).
+ *
+ * Same ground as the rest of the shell, no image, no external font. The colour carries the meaning:
+ * lime holds, amber to watch, red does not — and the reader who only scans the colours still gets the
+ * answer, which is the whole job of a diagnostic page.
+ */
+
+.zt-page,
+.zi-page {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 26px 18px 96px;
+}
+
+.zt-eyebrow,
+.zi-eyebrow {
+  margin: 0 0 10px;
+  font-size: 11.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--zn-accent);
+}
+
+.zt-head h1,
+.zi-head h1 {
+  margin: 0;
+  font-size: clamp(26px, 4vw, 42px);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  max-width: 26ch;
+  text-wrap: balance;
+}
+
+.zt-lead,
+.zi-lead {
+  margin: 14px 0 0;
+  max-width: 76ch;
+  font-size: 15px;
+  line-height: 1.62;
+  color: var(--zn-faint);
+}
+
+.zt-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ── the form ──────────────────────────────────────────────────────────── */
+
+.zt-form {
+  margin: 24px 0 0;
+}
+
+.zt-form-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.zt-input,
+.zi-input {
+  flex: 1 1 260px;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--zn-line);
+  border-radius: 12px;
+  background: var(--zn-panel);
+  color: var(--zn-text);
+  font-size: 14.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.zt-input:focus-visible,
+.zi-input:focus-visible {
+  outline: 2px solid var(--zn-accent);
+  outline-offset: 1px;
+}
+
+.zt-input::placeholder {
+  color: var(--zn-faint);
+}
+
+.zt-error {
+  margin: 10px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--warn);
+}
+
+/* ── the verdict strip ─────────────────────────────────────────────────── */
+
+.zt-verdict {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 18px;
+  margin: 20px 0 0;
+  padding: 14px 16px;
+  border: 1px solid var(--zn-line);
+  border-radius: var(--radius);
+  background: var(--zn-panel);
+}
+
+.zt-verdict-line {
+  margin: 0;
+  font-size: 14.5px;
+  color: var(--tx2);
+}
+
+.zt-verdict-line b {
+  color: var(--zn-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.zt-dots {
+  display: flex;
+  gap: 6px;
+}
+
+.zt-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--s4);
+}
+
+.zt-dot[data-level="ok"] {
+  background: var(--zn-accent);
+  box-shadow: 0 0 0 3px rgba(209, 254, 23, 0.16);
+}
+
+.zt-dot[data-level="warn"] {
+  background: var(--warn);
+  box-shadow: 0 0 0 3px rgba(255, 200, 87, 0.16);
+}
+
+.zt-dot[data-level="bad"] {
+  background: var(--bad);
+  box-shadow: 0 0 0 3px rgba(255, 107, 107, 0.14);
+}
+
+.zt-verdict .zt-ghost {
+  margin-inline-start: auto;
+}
+
+/* ── the four cards ────────────────────────────────────────────────────── */
+
+.zt-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.zt-card {
+  padding: 14px;
+  border: 1px solid var(--zn-line);
+  border-inline-start: 3px solid var(--s4);
+  border-radius: var(--radius);
+  background: var(--zn-panel);
+}
+
+.zt-card[data-level="ok"] {
+  border-inline-start-color: var(--zn-accent);
+}
+
+.zt-card[data-level="warn"] {
+  border-inline-start-color: var(--warn);
+}
+
+.zt-card[data-level="bad"] {
+  border-inline-start-color: var(--bad);
+}
+
+.zt-card-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.zt-card h2 {
+  margin: 0;
+  font-size: 15px;
+  letter-spacing: -0.01em;
+}
+
+.zt-level {
+  margin-inline-start: auto;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--zn-faint);
+}
+
+.zt-card[data-level="ok"] .zt-level {
+  color: var(--zn-accent);
+}
+
+.zt-card[data-level="warn"] .zt-level {
+  color: var(--warn);
+}
+
+.zt-card[data-level="bad"] .zt-level {
+  color: var(--bad);
+}
+
+.zt-k {
+  margin: 10px 0 3px;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--zn-faint);
+}
+
+.zt-what {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--zn-faint);
+  overflow-wrap: anywhere;
+}
+
+.zt-record {
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px dashed var(--zn-line);
+  border-radius: 9px;
+  background: var(--s2);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--zn-text);
+  overflow-wrap: anywhere;
+}
+
+.zt-advice {
+  margin: 10px 0 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--tx2);
+  overflow-wrap: anywhere;
+}
+
+.zt-tried {
+  margin: 10px 0 0;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--zn-faint);
+  opacity: 0.85;
+  overflow-wrap: anywhere;
+}
+
+/* ── buttons and foot (shared by both tools) ───────────────────────────── */
+
+.zt-cta,
+.zt-ghost,
+.zi-cta,
+.zi-ghost {
+  display: inline-block;
+  padding: 10px 16px;
+  border-radius: 11px;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    filter 0.16s ease,
+    border-color 0.16s ease,
+    opacity 0.16s ease;
+}
+
+.zt-cta,
+.zi-cta {
+  border: 1px solid transparent;
+  background: var(--zn-accent);
+  color: var(--accent-ink);
+}
+
+.zt-cta[disabled] {
+  opacity: 0.55;
+  cursor: progress;
+}
+
+.zt-ghost,
+.zi-ghost {
+  border: 1px solid var(--zn-line);
+  background: transparent;
+  color: var(--zn-text);
+}
+
+.zt-cta:hover,
+.zt-ghost:hover,
+.zi-cta:hover,
+.zi-ghost:hover {
+  filter: brightness(1.07);
+}
+
+.zt-ghost:hover,
+.zi-ghost:hover {
+  border-color: var(--accent-25);
+}
+
+.zt-foot,
+.zi-foot {
+  margin: 24px 0 0;
+  padding: 18px;
+  border: 1px solid var(--zn-line);
+  border-radius: var(--radius);
+  background: var(--zn-panel);
+}
+
+.zt-honest,
+.zi-honest {
+  margin: 0 0 14px;
+  max-width: 82ch;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--zn-faint);
+}
+
+.zt-ctas,
+.zi-ctas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* ── the invisible-character tool ──────────────────────────────────────── */
+
+.zi-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 14px;
+  margin: 22px 0 0;
+}
+
+.zi-box {
+  padding: 14px;
+  border: 1px solid var(--zn-line);
+  border-radius: var(--radius);
+  background: var(--zn-panel);
+}
+
+.zi-textarea {
+  width: 100%;
+  min-height: 190px;
+  padding: 12px;
+  border: 1px solid var(--zn-line);
+  border-radius: 11px;
+  background: var(--s2);
+  color: var(--zn-text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13px;
+  line-height: 1.55;
+  resize: vertical;
+}
+
+.zi-textarea:focus-visible {
+  outline: 2px solid var(--zn-accent);
+  outline-offset: 1px;
+}
+
+.zi-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0 0;
+}
+
+.zi-tally {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 14px;
+  margin: 0 0 10px;
+  font-size: 12.5px;
+  color: var(--zn-faint);
+}
+
+.zi-tally b {
+  font-size: 20px;
+  color: var(--zn-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.zi-tally-ok b {
+  color: var(--zn-accent);
+}
+
+.zi-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.zi-item {
+  padding: 9px 0;
+  border-top: 1px solid var(--zn-line);
+}
+
+.zi-item:first-child {
+  border-top: 0;
+}
+
+.zi-item-top {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+}
+
+.zi-name {
+  font-size: 13px;
+  color: var(--zn-text);
+}
+
+.zi-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  color: var(--zn-faint);
+}
+
+.zi-count {
+  margin-inline-start: auto;
+  font-size: 12px;
+  color: var(--zn-accent);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.zi-item[data-kind="nbsp"] .zi-count {
+  color: var(--warn);
+}
+
+.zi-why {
+  margin: 4px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--zn-faint);
+  overflow-wrap: anywhere;
+}
+
+.zi-empty {
+  margin: 0;
+  padding: 16px 0;
+  font-size: 13px;
+  color: var(--zn-faint);
+}
+
+.zi-catalog {
+  margin: 26px 0 0;
+  padding: 16px;
+  border: 1px solid var(--zn-line);
+  border-radius: var(--radius);
+  background: var(--zn-panel);
+}
+
+.zi-catalog-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.zi-catalog-item {
+  padding: 12px;
+  border: 1px solid var(--zn-line);
+  border-radius: 11px;
+  background: var(--s2);
+}
+
+.zi-catalog-item[data-kind="nbsp"] .zi-count,
+.zi-catalog-item[data-kind="full-width"] .zi-count {
+  color: var(--warn);
+}
+
+.zi-sample {
+  border-style: dashed;
+}
+
+@media (max-width: 860px) {
+  .zi-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .zt-page,
+  .zi-page {
+    padding: 18px 14px 80px;
+  }
+  .zt-cta,
+  .zt-ghost,
+  .zi-cta,
+  .zi-ghost {
+    width: 100%;
+    text-align: center;
+  }
+  .zt-verdict .zt-ghost {
+    margin-inline-start: 0;
+  }
+  .zt-cards {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zt-cta,
+  .zt-ghost,
+  .zi-cta,
+  .zi-ghost {
+    transition: none;
+  }
+}
+
+/* ── the path inside a tool card ─────────────────────────────────────────
+ * A tool is not a name and a sentence: it is something you hand an argument to, which answers. The
+ * three tiles are the same ones /services uses (src/visual/path-flow), scaled down to the card so
+ * the sidebar still fits eight of them without becoming a list of paragraphs.
+ */
+
+/* les règles `.lx-card` sont dans tools-terminal.css : c'est la feuille de /tools,
+   celle-ci est partagée avec /caracteres et /delivrabilite */
+

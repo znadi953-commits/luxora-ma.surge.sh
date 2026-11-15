@@ -1,0 +1,183 @@
+/* /sandbox — code on the left, what actually happened on the right. */
+
+/* the page frame — every page that uses `.zs-page` needs this rule in its own stylesheet,
+   because each page only loads its own CSS. Without it the page is full-bleed and the right-hand
+   column is cut off on a 1360px screen (a screenshot caught exactly that). */
+.zs-page {
+  max-width: 1020px;
+  margin: 0 auto;
+  padding: 26px 18px 90px;
+}
+
+.sbx-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 18px 0 10px;
+}
+
+.sbx-tabs button {
+  padding: 7px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--zn-line);
+  background: var(--zn-panel);
+  color: var(--zn-faint);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.sbx-tabs button[data-on="true"] {
+  color: var(--zn-text);
+  border-color: var(--zn-accent);
+}
+
+.sbx-tabs .sbx-run {
+  margin-left: auto;
+  background: var(--zn-accent);
+  border-color: transparent;
+  color: #08090a;
+  font-weight: 600;
+}
+
+.sbx-tabs .sbx-run:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.sbx-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+}
+
+.sbx-code {
+  min-height: 380px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--zn-line);
+  background: var(--zn-bg, #0a0a0b);
+  color: var(--zn-text);
+  font-family: var(--zc-mono, ui-monospace, monospace);
+  font-size: 12.5px;
+  line-height: 1.6;
+  tab-size: 2;
+  resize: vertical;
+}
+
+.sbx-out {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-radius: 12px;
+  border: 1px solid var(--zn-line);
+  background: color-mix(in srgb, var(--zn-panel) 70%, transparent);
+  overflow: hidden;
+}
+
+.sbx-head {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--zn-line);
+  font-family: var(--zc-mono, ui-monospace, monospace);
+  font-size: 10.5px;
+  color: var(--zn-faint);
+}
+
+.sbx-head span[data-state="ok"],
+.sbx-head span[data-state="ready"] {
+  color: #4ad07a;
+}
+
+.sbx-head span[data-state="fail"] {
+  color: #ff6b6b;
+}
+
+.sbx-console {
+  flex: 1;
+  margin: 0;
+  padding: 12px;
+  overflow: auto;
+  min-height: 150px;
+  font-family: var(--zc-mono, ui-monospace, monospace);
+  font-size: 12px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.sbx-frame {
+  flex: 1;
+  width: 100%;
+  min-height: 340px;
+  border: 0;
+  background: #fff;
+}
+
+@media (max-width: 780px) {
+  .sbx-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sbx-tabs .sbx-run {
+    margin-left: 0;
+  }
+}
+
+/* the notebook strip: a name, the sessions this account already has, and what was kept */
+.sbx-session {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 4px;
+}
+
+.sbx-session label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12.5px;
+  color: var(--zn-faint);
+}
+
+.sbx-session input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--zn-line);
+  background: var(--zn-panel);
+  color: var(--zn-text);
+  font: inherit;
+  font-size: 13px;
+}
+
+.sbx-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sbx-chips button {
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--zn-line);
+  background: var(--zn-panel);
+  color: var(--zn-faint);
+  font: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+.sbx-chips button[data-on="true"] {
+  color: var(--zn-text);
+  border-color: var(--zn-accent);
+}
+
+.sbx-kept {
+  margin: 0;
+  font-size: 12px;
+  color: var(--zn-accent);
+}

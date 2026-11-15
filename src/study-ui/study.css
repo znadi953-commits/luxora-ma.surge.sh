@@ -1,0 +1,447 @@
+/* /study — a vault: map table, notes cards, one question at a time, progress badges.
+   No external assets. */
+
+.zt-page {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 26px 18px 90px;
+}
+
+.zt-head h1 {
+  margin: 0;
+  font-size: clamp(24px, 3.4vw, 34px);
+  letter-spacing: -0.02em;
+}
+
+.zt-head p {
+  margin: 6px 0 0;
+  max-width: 74ch;
+  color: var(--zn-faint);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.zt-form {
+  margin: 18px 0 10px;
+  display: grid;
+  gap: 8px;
+}
+
+.zt-switch,
+.zt-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.zt-switch button,
+.zt-tabs button,
+.zt-actions button,
+.zt-row button,
+.zt-options button,
+.zt-why button,
+.zt-link {
+  padding: 9px 14px;
+  min-height: 40px;
+  border-radius: 12px;
+  border: 1px solid var(--zn-line);
+  background: var(--zn-panel);
+  color: var(--zn-text);
+  font: inherit;
+  font-size: 13.5px;
+  cursor: pointer;
+}
+
+.zt-switch button {
+  color: var(--zn-faint);
+}
+
+.zt-switch button[data-on="true"],
+.zt-tabs button[data-on="true"] {
+  border-color: var(--zn-accent);
+  color: var(--zn-text);
+}
+
+.zt-form input,
+.zt-form textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--zn-line);
+  background: var(--zn-panel);
+  color: var(--zn-text);
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.zt-form input:focus-visible,
+.zt-form textarea:focus-visible {
+  outline: 2px solid var(--zn-accent);
+  outline-offset: 1px;
+}
+
+.zt-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.zt-row label {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--zn-faint);
+}
+
+.zt-row select {
+  padding: 10px 12px;
+  min-height: 42px;
+  border-radius: 12px;
+  border: 1px solid var(--zn-line);
+  background: var(--zn-panel);
+  color: var(--zn-text);
+  font: inherit;
+  font-size: 14px;
+}
+
+.zt-row button {
+  background: var(--zn-accent);
+  border-color: transparent;
+  color: #08100c;
+  font-weight: 650;
+  min-height: 44px;
+  padding: 11px 16px;
+}
+
+.zt-row button:disabled {
+  opacity: 0.55;
+  cursor: progress;
+}
+
+.zt-error {
+  margin: 12px 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid #6b2b2b;
+  background: #2a1515;
+  color: #ffc9c9;
+  font-size: 14px;
+}
+
+.zt-vault {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 22px 0 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--zn-line);
+}
+
+.zt-vault h2 {
+  margin: 0;
+  font-size: clamp(19px, 2.6vw, 26px);
+}
+
+.zt-vault p {
+  margin: 5px 0;
+  color: #a9bbd4;
+  font-size: 14px;
+  max-width: 70ch;
+  line-height: 1.55;
+}
+
+.zt-vault small {
+  color: var(--zn-faint);
+  font-size: 12px;
+}
+
+.zt-actions button {
+  min-height: 38px;
+  padding: 8px 12px;
+  font-size: 13px;
+}
+
+.zt-tabs {
+  margin-bottom: 14px;
+}
+
+.zt-map table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.zt-map th {
+  text-align: left;
+  font-size: 11.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--zn-faint);
+  font-weight: 500;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--zn-line);
+}
+
+.zt-map td {
+  padding: 10px;
+  border-bottom: 1px solid var(--zn-line);
+  vertical-align: top;
+  color: #c9d7ea;
+  line-height: 1.5;
+}
+
+.zt-link {
+  border: none;
+  background: none;
+  color: var(--zn-accent);
+  padding: 0;
+  min-height: 0;
+  font-size: 14px;
+  text-align: left;
+  text-decoration: underline dotted;
+}
+
+.zt-glossary {
+  margin-top: 20px;
+  border: 1px solid var(--zn-line);
+  border-radius: 14px;
+  background: var(--zn-panel);
+  padding: 14px 18px;
+}
+
+.zt-glossary h3 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: #6fd3a0;
+}
+
+.zt-glossary dl {
+  margin: 0;
+  display: grid;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.zt-glossary dt {
+  font-weight: 600;
+}
+
+.zt-glossary dd {
+  margin: 2px 0 0;
+  color: var(--zn-faint);
+}
+
+.zt-notes {
+  display: grid;
+  gap: 12px;
+}
+
+.zt-notes article {
+  border: 1px solid var(--zn-line);
+  border-radius: 16px;
+  background: var(--zn-panel);
+  padding: 16px 18px;
+}
+
+.zt-notes h3 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.zt-gist {
+  margin: 4px 0 10px;
+  color: var(--zn-faint);
+  font-size: 13px;
+}
+
+.zt-notes ul {
+  margin: 0;
+  padding-left: 20px;
+  font-size: 14.5px;
+  line-height: 1.7;
+  color: #d7e3f2;
+}
+
+.zt-detail {
+  margin: 12px 0 0;
+  font-size: 14px;
+  line-height: 1.7;
+  color: #a9bbd4;
+}
+
+.zt-traps {
+  margin-top: 12px;
+  border-left: 3px solid #f0c264;
+  background: #1a1710;
+  border-radius: 8px;
+  padding: 10px 14px;
+}
+
+.zt-traps strong {
+  font-size: 11.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: #f0d9a6;
+}
+
+.zt-traps ul {
+  color: #f0d9a6;
+  font-size: 13.5px;
+  margin-top: 6px;
+}
+
+.zt-related {
+  margin-top: 12px;
+  font-size: 12.5px;
+  color: var(--zn-faint);
+}
+
+.zt-quiz {
+  border: 1px solid var(--zn-line);
+  border-radius: 16px;
+  background: var(--zn-panel);
+  padding: 18px;
+}
+
+.zt-round {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--zn-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.zt-quiz h3 {
+  margin: 10px 0 14px;
+  font-size: clamp(16px, 2vw, 19px);
+  line-height: 1.45;
+}
+
+.zt-options {
+  display: grid;
+  gap: 7px;
+}
+
+.zt-options button {
+  text-align: left;
+  justify-content: flex-start;
+  min-height: 44px;
+  padding: 11px 14px;
+  font-size: 14.5px;
+  line-height: 1.45;
+}
+
+.zt-options button[data-state="right"] {
+  border-color: #2c8f66;
+  background: #10291f;
+}
+
+.zt-options button[data-state="wrong"] {
+  border-color: #8a3b3b;
+  background: #2a1414;
+}
+
+.zt-why {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--zn-line);
+}
+
+.zt-why p {
+  margin: 0 0 6px;
+  color: #f0d9a6;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.zt-why small {
+  color: var(--zn-faint);
+  font-size: 12px;
+  display: block;
+  margin-bottom: 10px;
+}
+
+.zt-why button {
+  background: var(--zn-accent);
+  border-color: transparent;
+  color: #08100c;
+  font-weight: 650;
+}
+
+.zt-progress ul {
+  list-style: none;
+  margin: 0 0 18px;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.zt-progress li {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 10px 13px;
+  border: 1px solid var(--zn-line);
+  border-radius: 12px;
+  background: var(--zn-panel);
+  font-size: 14px;
+}
+
+.zt-progress li span:last-child {
+  margin-left: auto;
+  color: var(--zn-faint);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.zt-progress h3 {
+  font-size: 14px;
+  margin: 18px 0 8px;
+}
+
+.zt-legend {
+  color: var(--zn-faint);
+  font-size: 12.5px;
+}
+
+.zt-note {
+  color: var(--zn-faint);
+  font-size: 12.5px;
+  margin-top: 14px;
+}
+
+/* the PDF picker: a real file input, styled as one button, keyboard reachable */
+.zt-file {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  align-self: start;
+  padding: 10px 14px;
+  min-height: 42px;
+  border: 1px dashed var(--zn-line);
+  border-radius: 12px;
+  color: var(--zn-faint);
+  font-size: 13.5px;
+  cursor: pointer;
+  width: fit-content;
+}
+
+.zt-file:focus-within {
+  outline: 2px solid var(--zn-accent);
+  outline-offset: 1px;
+}
+
+.zt-file input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}

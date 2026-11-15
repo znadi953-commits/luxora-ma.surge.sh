@@ -1,0 +1,59 @@
+/* RECEPTIONNISTE WHATSAPP — prefix zpc- · blanc + pistache, une seule page, un seul agent */
+.zpc {
+  --zpc-accent: #93c572;
+  --zpc-accent-dark: #63913f;
+  --zpc-ink: #22350f;
+  --zpc-line: #e5e7eb;
+  --zpc-faint: #64748b;
+  max-width: 760px; margin: 0 auto; padding: 40px 20px 60px;
+  background: #fff; color: #0f172a; min-height: 100dvh;
+}
+.zpc-head { text-align: center; }
+.zpc-kicker { font-weight: 700; letter-spacing: .05em; color: var(--zpc-accent-dark); margin: 0 0 8px; }
+.zpc-head h1 { margin: 0; font-size: clamp(24px, 4vw, 34px); line-height: 1.2; letter-spacing: -0.02em; }
+.zpc-sub { color: var(--zpc-faint); font-size: 14px; line-height: 1.6; max-width: 560px; margin: 12px auto 0; }
+.zpc-chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 22px 0 6px; }
+.zpc-chip {
+  border: 1px solid var(--zpc-line); background: #fff; border-radius: 999px; padding: 8px 14px;
+  font-size: 13px; cursor: pointer; color: #0f172a; text-align: left;
+}
+.zpc-chip:hover { border-color: var(--zpc-accent); }
+.zpc-chip:disabled { opacity: .5; cursor: default; }
+.zpc-thread { display: grid; gap: 10px; margin: 20px 0; }
+.zpc-msg { padding: 12px 16px; border-radius: 14px; font-size: 14px; line-height: 1.6; }
+.zpc-msg b { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: #94a3b8; margin-bottom: 4px; }
+.zpc-msg p { margin: 0; white-space: pre-wrap; }
+.zpc-msg--me { background: #f1f5f9; margin-left: 40px; }
+.zpc-msg--agent { background: #fff; border: 1px solid var(--zpc-line); margin-right: 40px; }
+.zpc-ticket { border: 1px solid var(--zpc-accent); background: rgba(147, 197, 114, .12); border-radius: 14px; padding: 16px; margin: 16px 0; }
+.zpc-ticket dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 10px 0; font-size: 13px; }
+.zpc-ticket dt { color: var(--zpc-faint); }
+.zpc-ticket dd { margin: 0; }
+.zpc-copy { border: 0; background: var(--zpc-accent); color: var(--zpc-ink); font-weight: 700; padding: 9px 16px; border-radius: 999px; cursor: pointer; }
+.zpc-ticket-note { font-size: 12px; color: var(--zpc-faint); margin: 10px 0 0; }
+.zpc-bar {
+  display: flex; gap: 8px; align-items: center; position: sticky; bottom: 14px;
+  background: #fff; border: 1px solid var(--zpc-line); border-radius: 999px; padding: 8px 8px 8px 18px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, .08);
+}
+.zpc-bar input { flex: 1; border: 0; outline: 0; font-size: 14px; background: transparent; color: #0f172a; }
+.zpc-bar button {
+  border: 0; background: var(--zpc-accent); color: var(--zpc-ink); width: 34px; height: 34px;
+  border-radius: 999px; font-size: 16px; font-weight: 700; cursor: pointer; flex: none;
+}
+.zpc-bar button:disabled { opacity: .4; cursor: default; }
+.zpc-foot { font-size: 12px; color: #94a3b8; text-align: center; line-height: 1.6; margin-top: 14px; }
+body:has(.zpc) { margin: 0; background: #fff; }
+.zpc-config { border: 1px solid #e3edd8; background: #fbfdf8; border-radius: 16px; padding: 18px; margin-top: 18px; }
+.zpc-config h2 { font-size: 16px; margin: 0 0 12px; }
+.zpc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.zpc-grid label { display: grid; gap: 4px; font-size: 12.5px; font-weight: 600; color: #475569; }
+.zpc-grid input, .zpc-grid textarea { border: 1px solid #e5e7eb; border-radius: 10px; padding: 9px 11px; font: inherit; font-size: 13.5px; background: #fff; color: #0f172a; }
+.zpc-grid input:focus, .zpc-grid textarea:focus { border-color: #93c572; outline: none; }
+.zpc-wide { grid-column: 1 / -1; }
+@media (max-width: 640px) { .zpc-grid { grid-template-columns: 1fr; } }
+.zpc-warn { color: #92400e; background: #fffbeb; border: 1px solid #fcd34d; padding: 9px 12px; border-radius: 10px; font-size: 13px; margin: 12px 0 0; }
+.zpc-lead { border: 1px solid #fca5a5; background: #fef2f2; border-radius: 14px; padding: 14px 16px; margin-top: 12px; font-size: 14px; }
+.zpc-lead dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 8px 0; }
+.zpc-lead dt { color: #991b1b; font-weight: 700; } .zpc-lead dd { margin: 0; }
+.zpc-go { display: inline-block; background: #dc2626; color: #fff; padding: 8px 16px; border-radius: 999px; text-decoration: none; font-weight: 700; font-size: 13px; }

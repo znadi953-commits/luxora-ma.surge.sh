@@ -1,0 +1,631 @@
+/* /atlas — la planche. Un préfixe (zb-), aucune image, aucune police externe.
+ *
+ * Le dessin occupe une boîte de 1000 × 420 unités : les nœuds sont des éléments HTML positionnés en
+ * pourcentage (donc le texte se casse tout seul, dans les trois langues), les traits sont un SVG au
+ * même rapport d'aspect. À moins de 760 px, la carte laisse la place à une liste : un schéma illisible
+ * au téléphone ne vaut pas mieux qu'une absence de schéma.
+ */
+
+.zb-page {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 26px 18px 96px;
+}
+
+.zb-eyebrow {
+  margin: 0 0 10px;
+  font-size: 11.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--zn-accent);
+}
+
+.zb-head h1 {
+  margin: 0;
+  max-width: 30ch;
+  font-size: clamp(26px, 4vw, 42px);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.zb-lead {
+  margin: 14px 0 0;
+  max-width: 78ch;
+  font-size: 15px;
+  line-height: 1.62;
+  color: var(--zn-faint);
+}
+
+.zb-block {
+  margin: 28px 0 0;
+}
+
+.zb-block h2,
+.zb-key h2 {
+  margin: 0;
+  font-size: clamp(18px, 2.4vw, 25px);
+  letter-spacing: -0.02em;
+}
+
+.zb-block-lead {
+  margin: 8px 0 14px;
+  max-width: 84ch;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--zn-faint);
+}
+
+/* ── la carte ──────────────────────────────────────────────────────────── */
+
+.zb-map-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.zb-hint {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--zn-faint);
+}
+
+.zb-reset {
+  padding: 6px 12px;
+  border: 1px solid var(--zn-line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--zn-text);
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+.zb-reset[disabled] {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.zb-map {
+  position: relative;
+  width: 100%;
+  aspect-ratio: var(--map-ratio, 1000 / 430);
+  border: 1px solid var(--zn-line);
+  border-radius: var(--radius);
+  background: var(--zn-panel);
+}
+
+.zb-edges {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.zb-band {
+  fill: transparent;
+  stroke: var(--zn-line);
+  stroke-width: 1;
+  stroke-dasharray: 5 6;
+}
+
+.zb-band[data-zone="studio"] {
+  fill: color-mix(in srgb, var(--zn-accent) 4%, transparent);
+  stroke: color-mix(in srgb, var(--zn-accent) 26%, var(--zn-line));
+  stroke-dasharray: none;
+}
+
+.zb-edge-base {
+  fill: none;
+  stroke: var(--zn-line);
+  stroke-width: 1.2;
+  stroke-dasharray: 3 5;
+}
+
+.zb-edge-ink {
+  fill: none;
+  stroke: var(--zn-accent);
+  stroke-width: 1.6;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  opacity: 0.55;
+  /* the drawing happens once, on arrival: each wire is drawn from its source to its target */
+  animation: zb-draw 0.9s ease backwards;
+}
+
+@keyframes zb-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.zb-edges g[data-on="false"] {
+  opacity: 0.12;
+}
+
+.zb-node {
+  position: absolute;
+  display: grid;
+  align-content: start;
+  gap: 3px;
+  padding: 8px 10px;
+  border: 1px solid var(--zn-line);
+  border-radius: 11px;
+  background: var(--s2);
+  text-align: start;
+  text-decoration: none;
+  color: inherit;
+  cursor: pointer;
+  opacity: 0;
+  animation: zb-in 0.5s ease forwards;
+  animation-delay: calc(var(--i) * 110ms);
+  transition:
+    border-color 0.22s ease,
+    opacity 0.22s ease,
+    box-shadow 0.22s ease;
+}
+
+@keyframes zb-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.zb-node[data-zone="studio"] {
+  border-color: color-mix(in srgb, var(--zn-accent) 34%, var(--zn-line));
+  background: color-mix(in srgb, var(--zn-accent) 7%, var(--s2));
+}
+
+.zb-node[data-on="false"] {
+  opacity: 0.32;
+}
+
+.zb-node[data-focus="true"] {
+  border-color: var(--zn-accent);
+  box-shadow: 0 0 0 2px var(--accent-25);
+}
+
+.zb-node-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 650;
+  color: var(--zn-text);
+  overflow-wrap: anywhere;
+}
+
+.zb-node-note {
+  font-size: 10px;
+  line-height: 1.35;
+  color: var(--tx2);
+  overflow-wrap: anywhere;
+  /* la boîte a une hauteur fixe : le texte se coupe plutôt que de déborder sur le nœud voisin */
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.zb-node-dot {
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--zn-faint);
+}
+
+.zb-node-dot[data-zone="studio"] {
+  background: var(--zn-accent);
+}
+
+.zb-node-dot[data-zone="web"] {
+  background: #8fb8ff;
+}
+
+.zb-zone-labels {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 4px;
+  pointer-events: none;
+}
+
+.zb-zone-label {
+  position: absolute;
+  bottom: 0;
+  font-size: 9.5px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--zn-faint);
+  text-align: center;
+}
+
+.zb-zone-label[data-zone="studio"] {
+  color: var(--zn-accent);
+}
+
+/* la liste : le repli du téléphone, et le texte lisible même sans le dessin */
+.zb-map-list {
+  display: none;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  gap: 8px;
+}
+
+.zb-map-list li {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  align-items: baseline;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--zn-line);
+  border-radius: 10px;
+  background: var(--s2);
+  font-size: 11.5px;
+}
+
+.zb-map-list b,
+.zb-map-list a {
+  font-weight: 650;
+  color: var(--zn-text);
+  text-decoration: none;
+}
+
+.zb-map-list span:last-child {
+  font-size: 10.5px;
+  color: var(--tx2);
+}
+
+/* ── le tableau à trois colonnes ───────────────────────────────────────── */
+
+.zb-table-wrap {
+  border: 1px solid var(--zn-line);
+  border-radius: var(--radius);
+  background: var(--zn-panel);
+  overflow-x: auto;
+}
+
+.zb-table {
+  width: 100%;
+  min-width: 560px;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+
+.zb-table thead th {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--zn-line);
+  background: var(--s2);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--zn-faint);
+  text-align: start;
+}
+
+.zb-table tbody tr + tr th,
+.zb-table tbody tr + tr td {
+  border-top: 1px solid var(--zn-line);
+}
+
+.zb-table tbody th,
+.zb-table tbody td {
+  padding: 10px 12px;
+  vertical-align: middle;
+  text-align: start;
+  font-weight: 400;
+}
+
+.zb-table tbody th {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--zn-text);
+  font-weight: 650;
+}
+
+.zb-table tbody a {
+  color: var(--zn-text);
+  text-decoration: none;
+}
+
+.zb-table tbody a:hover {
+  color: var(--zn-accent);
+}
+
+.zb-table td:last-child {
+  color: var(--tx2);
+}
+
+.zb-row-num {
+  min-width: 18px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10.5px;
+  color: var(--zn-accent);
+}
+
+.zb-mark {
+  width: 62px;
+  height: 38px;
+  fill: none;
+  stroke: var(--zn-accent);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ── les chiffres ──────────────────────────────────────────────────────── */
+
+.zb-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+}
+
+.zb-stat {
+  display: grid;
+  gap: 2px;
+  padding: 14px;
+  border: 1px solid var(--zn-line);
+  border-radius: 13px;
+  background: var(--zn-panel);
+  text-decoration: none;
+  color: inherit;
+  transition: border-color 0.2s ease;
+}
+
+.zb-stat:hover {
+  border-color: var(--accent-25);
+}
+
+.zb-stat-num {
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: var(--zn-accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.zb-stat-label {
+  font-size: 11.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--zn-text);
+}
+
+.zb-stat-note {
+  margin-top: 4px;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--zn-faint);
+}
+
+.zb-stat-date {
+  margin-top: 6px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 9.5px;
+  color: var(--tx2);
+}
+
+/* ── le flux vertical ──────────────────────────────────────────────────── */
+
+.zb-flow {
+  margin: 0;
+  padding: 0 0 0 8px;
+  list-style: none;
+}
+
+.zb-step {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  align-items: baseline;
+  gap: 8px;
+  padding: 10px 0 20px 22px;
+  border-inline-start: 1px dashed var(--zn-line);
+  font-size: 12.5px;
+}
+
+.zb-step:last-child {
+  border-inline-start-color: transparent;
+  padding-bottom: 0;
+}
+
+/* the node of the flow: a filled dot on the dotted line, plus a short arrow between steps */
+.zb-step-num {
+  position: absolute;
+  inset-inline-start: -11px;
+  top: 8px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--accent-25);
+  border-radius: 999px;
+  background: var(--zn-panel);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  color: var(--zn-accent);
+}
+
+.zb-step::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: -5px;
+  bottom: 4px;
+  width: 9px;
+  height: 9px;
+  border-inline-end: 1px dashed var(--zn-line);
+  border-bottom: 1px dashed var(--zn-line);
+  transform: rotate(45deg);
+}
+
+.zb-step:last-child::after {
+  display: none;
+}
+
+.zb-step-name {
+  font-weight: 650;
+  color: var(--zn-text);
+  text-decoration: none;
+}
+
+.zb-step-name:hover {
+  color: var(--zn-accent);
+}
+
+.zb-step-line {
+  color: var(--tx2);
+  font-size: 12px;
+}
+
+/* ── la clé et le pied ─────────────────────────────────────────────────── */
+
+.zb-key {
+  margin: 28px 0 0;
+  padding: 16px;
+  border: 1px solid var(--zn-line);
+  border-radius: var(--radius);
+  background: var(--zn-panel);
+}
+
+.zb-key ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 8px 16px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.zb-key li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--tx2);
+}
+
+.zb-swatch {
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  margin-top: 3px;
+  border-radius: 4px;
+  background: var(--zn-faint);
+}
+
+.zb-swatch[data-key="zoneStudio"] {
+  background: var(--zn-accent);
+}
+
+.zb-swatch[data-key="zoneWeb"] {
+  background: #8fb8ff;
+}
+
+.zb-swatch[data-key="dependance"] {
+  background: repeating-linear-gradient(90deg, var(--zn-accent) 0 3px, transparent 3px 6px);
+}
+
+.zb-swatch[data-key="constat"] {
+  border-radius: 999px;
+  background: var(--bad);
+}
+
+.zb-foot {
+  margin: 24px 0 0;
+  padding: 18px;
+  border: 1px solid var(--zn-line);
+  border-radius: var(--radius);
+  background: var(--zn-panel);
+}
+
+.zb-honest {
+  margin: 0 0 14px;
+  max-width: 84ch;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--zn-faint);
+}
+
+.zb-ctas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.zb-cta,
+.zb-ghost {
+  display: inline-block;
+  padding: 10px 16px;
+  border-radius: 11px;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.zb-cta {
+  border: 1px solid transparent;
+  background: var(--zn-accent);
+  color: var(--accent-ink);
+}
+
+.zb-ghost {
+  border: 1px solid var(--zn-line);
+  background: transparent;
+  color: var(--zn-text);
+}
+
+.zb-cta:hover,
+.zb-ghost:hover {
+  filter: brightness(1.07);
+}
+
+@media (max-width: 760px) {
+  .zb-map {
+    display: none;
+  }
+  .zb-map-list {
+    display: grid;
+  }
+  .zb-cta,
+  .zb-ghost {
+    width: 100%;
+    text-align: center;
+  }
+  .zb-step {
+    grid-template-columns: auto 1fr;
+  }
+  .zb-step-line {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zb-node {
+    animation: none;
+    opacity: 1;
+  }
+  .zb-edge-ink {
+    animation: none;
+  }
+  .zb-node,
+  .zb-stat {
+    transition: none;
+  }
+}

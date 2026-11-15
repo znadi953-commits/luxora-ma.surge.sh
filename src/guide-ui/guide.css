@@ -1,0 +1,872 @@
+/* /guide — la fiche de référence.
+ *
+ * Un préfixe (zc-), aucune image. La fiche reprend le procédé d'une « job aid » : cinq blocs
+ * numérotés, chacun avec sa couleur, deux colonnes, des icônes tracées et des listes à cocher.
+ *
+ * La couleur d'un bloc n'est pas décorative — elle range : vert = faire, bleu = parler, orange =
+ * outils, rouge = problème. Le numéro dans son cercle est le même partout.
+ */
+
+.zc-page {
+  --zc-vert: var(--zn-accent);
+  --zc-bleu: #8fb8ff;
+  --zc-orange: #f5c451;
+  --zc-rouge: var(--bad);
+  --zc-line: var(--zn-line);
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 22px 18px 90px;
+}
+
+/* ── en-tête ───────────────────────────────────────────────────────────── */
+
+.zc-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 18px;
+  border: 1px solid color-mix(in srgb, var(--zc-vert) 34%, var(--zc-line));
+  border-radius: 16px;
+  background:
+    radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--zc-vert) 9%, transparent), transparent 62%),
+    var(--zn-panel);
+}
+
+.zc-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.zc-mark {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 auto;
+}
+
+.zc-brand span {
+  display: grid;
+  line-height: 1.15;
+}
+
+.zc-brand b {
+  font-size: 17px;
+  letter-spacing: -0.02em;
+  color: var(--zn-text);
+}
+
+.zc-brand i {
+  font-style: normal;
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--zn-faint);
+}
+
+.zc-title-block {
+  text-align: center;
+  flex: 1 1 280px;
+}
+
+.zc-title-block h1 {
+  margin: 0;
+  font-size: clamp(26px, 5vw, 44px);
+  line-height: 1;
+  letter-spacing: 0.02em;
+  color: var(--zc-vert);
+  text-transform: uppercase;
+}
+
+.zc-title-block p {
+  margin: 6px 0 0;
+  font-size: 12.5px;
+  color: var(--zn-faint);
+}
+
+/* ── les deux conseils ─────────────────────────────────────────────────── */
+
+.zc-tips {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.zc-tip {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--zc-line);
+  border-radius: 14px;
+  background: var(--zn-panel);
+}
+
+.zc-tip-mark {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--zc-vert) 16%, transparent);
+  color: var(--zc-vert);
+}
+
+.zc-tip-mark svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.zc-tip p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--tx2);
+}
+
+/* ── la grille des blocs ───────────────────────────────────────────────── */
+
+.zc-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.zc-card {
+  padding: 14px 16px 16px;
+  border: 1px solid var(--zc-line);
+  border-radius: 16px;
+  background: var(--zn-panel);
+  --tone: var(--zc-vert);
+}
+
+.zc-card[data-tone="bleu"] {
+  --tone: var(--zc-bleu);
+}
+
+.zc-card[data-tone="orange"] {
+  --tone: var(--zc-orange);
+}
+
+.zc-card[data-tone="rouge"] {
+  --tone: var(--zc-rouge);
+}
+
+.zc-card-wide {
+  grid-column: 1 / -1;
+}
+
+.zc-card h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 12px;
+  padding-bottom: 9px;
+  border-bottom: 1px solid color-mix(in srgb, var(--tone) 26%, var(--zc-line));
+  font-size: 14px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--tone);
+}
+
+.zc-num {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  flex: 0 0 auto;
+  border: 1.5px solid var(--tone);
+  border-radius: 999px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  color: var(--tone);
+}
+
+/* ── 1. accès ──────────────────────────────────────────────────────────── */
+
+.zc-two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.zc-sub {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--zn-faint);
+}
+
+.zc-mini {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.zc-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 7px;
+}
+
+.zc-steps li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: start;
+  gap: 7px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--tx2);
+}
+
+.zc-step-num {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--tone) 20%, transparent);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 9.5px;
+  color: var(--tone);
+}
+
+.zc-checks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+}
+
+.zc-checks li {
+  position: relative;
+  padding-inline-start: 16px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--tx2);
+}
+
+.zc-checks li::before {
+  content: "✓";
+  position: absolute;
+  inset-inline-start: 0;
+  color: var(--tone);
+  font-size: 11px;
+}
+
+.zc-stores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 9px;
+}
+
+.zc-stores span {
+  padding: 4px 10px;
+  border: 1px solid var(--zc-line);
+  border-radius: 7px;
+  background: var(--s2);
+  font-size: 10.5px;
+  color: var(--tx2);
+}
+
+.zc-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 12px 0 0;
+  padding: 9px 11px;
+  border: 1px solid color-mix(in srgb, var(--tone) 26%, var(--zc-line));
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--tone) 5%, transparent);
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--tx2);
+}
+
+/* ── 2. les quatre façons ──────────────────────────────────────────────── */
+
+.zc-ways {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.zc-way {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  padding: 10px 8px;
+  border: 1px solid var(--zc-line);
+  border-radius: 12px;
+  background: var(--s2);
+  text-align: center;
+}
+
+.zc-way-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid color-mix(in srgb, var(--tone) 34%, var(--zc-line));
+  border-radius: 10px;
+  color: var(--tone);
+}
+
+.zc-way-icon svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.zc-way b {
+  font-size: 11.5px;
+  color: var(--zn-text);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.zc-way span:last-child {
+  font-size: 10.5px;
+  line-height: 1.35;
+  color: var(--zn-faint);
+}
+
+.zc-under {
+  margin: 10px 0 0;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--zn-faint);
+}
+
+/* ── 3. la maquette d'interface ────────────────────────────────────────── */
+
+.zc-ui {
+  display: grid;
+  grid-template-columns: 1.55fr 1fr;
+  gap: 14px;
+  align-items: start;
+}
+
+.zc-ui-window {
+  border: 1px solid var(--zc-line);
+  border-radius: 12px;
+  background: var(--s2);
+  overflow: hidden;
+}
+
+.zc-ui-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--zc-line);
+  background: var(--zn-panel);
+}
+
+.zc-ui-dots {
+  display: flex;
+  gap: 4px;
+}
+
+.zc-ui-dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--zc-line);
+}
+
+.zc-ui-url {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 9.5px;
+  color: var(--zn-faint);
+}
+
+.zc-ui-body {
+  display: grid;
+  grid-template-columns: 0.72fr 1.5fr 0.78fr;
+  min-height: 168px;
+}
+
+.zc-ui-part {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: 9px;
+  border: 0;
+  border-inline-end: 1px solid var(--zc-line);
+  background: transparent;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.zc-ui-part:last-child {
+  border-inline-end: 0;
+}
+
+.zc-ui-part[data-on="true"] {
+  background: color-mix(in srgb, var(--tone) 9%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 46%, transparent);
+}
+
+.zc-ui-part-name {
+  font-size: 8.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--zn-faint);
+}
+
+.zc-ui-part[data-on="true"] .zc-ui-part-name {
+  color: var(--tone);
+}
+
+.zc-ui-list {
+  display: grid;
+  gap: 5px;
+}
+
+.zc-ui-list span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+  color: var(--tx2);
+  overflow-wrap: anywhere;
+}
+
+.zc-ui-bullet {
+  width: 5px;
+  height: 5px;
+  flex: 0 0 auto;
+  border-radius: 2px;
+  background: var(--zc-line);
+}
+
+.zc-ui-part[data-on="true"] .zc-ui-bullet {
+  background: var(--tone);
+}
+
+.zc-ui-chat {
+  display: grid;
+  gap: 6px;
+}
+
+.zc-ui-greeting {
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.3;
+  color: var(--zn-text);
+}
+
+.zc-ui-line {
+  padding: 5px 7px;
+  border: 1px solid var(--zc-line);
+  border-radius: 8px;
+  background: var(--zn-panel);
+  font-size: 9.5px;
+  line-height: 1.4;
+  color: var(--tx2);
+}
+
+.zc-ui-input {
+  margin-top: 2px;
+  padding: 6px 8px;
+  border: 1px dashed color-mix(in srgb, var(--tone) 40%, var(--zc-line));
+  border-radius: 999px;
+  font-size: 9.5px;
+  color: var(--zn-faint);
+}
+
+.zc-ui-explain {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  padding: 12px;
+  border: 1px solid color-mix(in srgb, var(--tone) 30%, var(--zc-line));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--tone) 6%, var(--s2));
+}
+
+.zc-ui-hint {
+  margin: 0 0 2px;
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--zn-faint);
+}
+
+.zc-ui-line-strong {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--tone);
+}
+
+.zc-ui-detail {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--tx2);
+}
+
+/* ── 4. les modes ──────────────────────────────────────────────────────── */
+
+.zc-modes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+}
+
+.zc-modes li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 10px;
+  border: 1px solid var(--zc-line);
+  border-radius: 11px;
+  background: var(--s2);
+  transition: border-color 0.2s ease;
+}
+
+.zc-modes li:hover {
+  border-color: color-mix(in srgb, var(--tone) 46%, var(--zc-line));
+}
+
+.zc-mode-icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid color-mix(in srgb, var(--tone) 32%, var(--zc-line));
+  border-radius: 9px;
+  color: var(--tone);
+}
+
+.zc-mode-icon svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.zc-mode-text {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.zc-mode-text b {
+  font-size: 12px;
+  color: var(--zn-text);
+}
+
+.zc-mode-text span {
+  font-size: 10.5px;
+  line-height: 1.4;
+  color: var(--zn-faint);
+}
+
+.zc-mode-go {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--zc-line);
+  border-radius: 999px;
+  color: var(--tone);
+  font-size: 12px;
+  text-decoration: none;
+}
+
+.zc-mode-go:hover {
+  border-color: var(--tone);
+}
+
+/* ── 5. dépannage ──────────────────────────────────────────────────────── */
+
+.zc-issues {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.zc-issue {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: 12px;
+  border: 1px solid color-mix(in srgb, var(--tone) 30%, var(--zc-line));
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--tone) 5%, var(--s2));
+}
+
+.zc-issue-icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid color-mix(in srgb, var(--tone) 40%, var(--zc-line));
+  border-radius: 999px;
+  color: var(--tone);
+}
+
+.zc-issue-icon svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.zc-issue b {
+  font-size: 12px;
+  color: var(--tone);
+}
+
+.zc-issue ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 5px;
+}
+
+.zc-issue li {
+  position: relative;
+  padding-inline-start: 15px;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--tx2);
+}
+
+.zc-issue li::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  top: 6px;
+  width: 8px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--tone);
+}
+
+.zc-issue-go {
+  justify-self: end;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--zc-line);
+  border-radius: 999px;
+  color: var(--tone);
+  font-size: 11px;
+  text-decoration: none;
+}
+
+.zc-issue-go:hover {
+  border-color: var(--tone);
+}
+
+/* ── la clé des sept couches ───────────────────────────────────────────── */
+
+.zc-key h2 {
+  color: var(--zn-text);
+  border-bottom-color: var(--zc-line);
+}
+
+.zc-key-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 7px;
+}
+
+.zc-key-row {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  align-items: baseline;
+  gap: 7px;
+  padding: 7px 9px;
+  border: 1px solid var(--zc-line);
+  border-radius: 9px;
+  background: var(--s2);
+  font-size: 11px;
+  color: var(--tx2);
+}
+
+.zc-key-num {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 9.5px;
+  color: var(--zc-vert);
+}
+
+.zc-key-row b {
+  font-size: 11.5px;
+  color: var(--zn-text);
+}
+
+/* ── pied ──────────────────────────────────────────────────────────────── */
+
+.zc-foot {
+  margin-top: 14px;
+  padding: 14px 16px;
+  border: 1px solid color-mix(in srgb, var(--zc-vert) 30%, var(--zc-line));
+  border-radius: 16px;
+  background: var(--zn-panel);
+}
+
+.zc-foot-cells {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 8px;
+}
+
+.zc-foot-cells p {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--zn-text);
+}
+
+.zc-star {
+  color: var(--zc-vert);
+}
+
+.zc-honest {
+  margin: 12px 0 0;
+  max-width: 88ch;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--zn-faint);
+}
+
+.zc-ctas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-top: 12px;
+}
+
+.zc-cta,
+.zc-ghost {
+  display: inline-block;
+  padding: 9px 15px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.zc-cta {
+  border: 1px solid transparent;
+  background: var(--zc-vert);
+  color: var(--accent-ink);
+}
+
+.zc-ghost {
+  border: 1px solid var(--zc-line);
+  color: var(--zn-text);
+}
+
+.zc-cta:hover,
+.zc-ghost:hover {
+  filter: brightness(1.07);
+}
+
+@media (max-width: 900px) {
+  .zc-grid,
+  .zc-two,
+  .zc-ui {
+    grid-template-columns: 1fr;
+  }
+  .zc-ways {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .zc-issues {
+    grid-template-columns: 1fr;
+  }
+  .zc-title-block {
+    order: -1;
+    flex-basis: 100%;
+  }
+  .zc-ui-body {
+    grid-template-columns: 1fr;
+  }
+  .zc-ui-part {
+    border-inline-end: 0;
+    border-bottom: 1px solid var(--zc-line);
+  }
+  .zc-ui-part:last-child {
+    border-bottom: 0;
+  }
+  .zc-cta,
+  .zc-ghost {
+    width: 100%;
+    text-align: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zc-way,
+  .zc-modes li,
+  .zc-ui-part {
+    transition: none;
+  }
+}
+
+/* à l'impression, la fiche tient sur une feuille : c'est une fiche de référence, pas une page */
+@media print {
+  .zc-page {
+    max-width: none;
+    padding: 0;
+  }
+  .zc-ctas {
+    display: none;
+  }
+  .zc-card,
+  .zc-head,
+  .zc-foot,
+  .zc-tip {
+    break-inside: avoid;
+    background: #fff;
+  }
+}

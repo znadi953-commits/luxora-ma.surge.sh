@@ -1,0 +1,1651 @@
+/* The sales home page.
+ *
+ * Same ground, same lime, same type as the rest of the studio — but a different job: this page has to
+ * be believed in fifteen seconds. So it is built on a strict grid, with one accent colour, hairlines
+ * instead of shadows, tabular numerals for every price, and no decoration that is not information.
+ *
+ * Everything here is scoped with `land-` so it can never collide with the app shell, and nothing is
+ * loaded from outside: no webfont, no image, no script. The page is readable with the network off.
+ */
+
+.land {
+  --land-w: 1120px;
+  --land-gap: 18px;
+  max-width: var(--land-w);
+  margin: 0 auto;
+  padding: 0 20px 96px;
+}
+
+/* ── the top bar ──────────────────────────────────────────────────────── */
+
+.land-nav {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--line, #1b1f26);
+  background: color-mix(in srgb, var(--bg, #0a0a0b) 86%, transparent);
+  backdrop-filter: blur(14px);
+}
+
+.land-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--tx, #e9ece7);
+  text-decoration: none;
+}
+
+.land-brand i {
+  font-style: normal;
+  color: var(--accent, #c8f751);
+}
+
+.land-brand-z {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: var(--accent, #c8f751);
+  color: #08090a;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.land-nav-links {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  font-size: 13px;
+}
+
+.land-nav-links a {
+  color: var(--tx3, #8b929c);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.land-nav-links a:hover {
+  color: var(--tx, #e9ece7);
+}
+
+.land-nav-space {
+  flex: 1;
+}
+
+.land-signin {
+  font-size: 13px;
+  color: var(--tx3, #8b929c);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.land-signin:hover {
+  color: var(--tx, #e9ece7);
+}
+
+.land-cta-sm {
+  padding: 9px 15px;
+  border-radius: 10px;
+  background: var(--accent, #c8f751);
+  color: #08090a;
+  font-size: 13px;
+  font-weight: 650;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+/* ── hero ─────────────────────────────────────────────────────────────── */
+
+.land-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: 44px;
+  align-items: start;
+  padding: 62px 0 40px;
+}
+
+.land-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 20px;
+  padding: 6px 12px 6px 10px;
+  border: 1px solid var(--line, #1b1f26);
+  border-radius: 999px;
+  font-size: 11.5px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--tx3, #8b929c);
+}
+
+.land-pulse {
+  position: relative;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent, #c8f751);
+}
+
+.land-pulse::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--accent, #c8f751) 45%, transparent);
+  animation: land-ring 2.6s ease-out infinite;
+}
+
+@keyframes land-ring {
+  0% {
+    transform: scale(0.7);
+    opacity: 0.9;
+  }
+  70%,
+  100% {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
+
+.land-hero h1 {
+  margin: 0;
+  font-size: clamp(34px, 4.6vw, 58px);
+  line-height: 1.03;
+  letter-spacing: -0.035em;
+  font-weight: 720;
+  text-wrap: balance;
+}
+
+.land-hero h1 em {
+  font-style: normal;
+  color: var(--accent, #c8f751);
+}
+
+.land-lead {
+  margin: 20px 0 0;
+  max-width: 58ch;
+  font-size: 16px;
+  line-height: 1.62;
+  color: var(--tx2, #b9c0c9);
+}
+
+.land-darija {
+  margin: 12px 0 0;
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--tx3, #8b929c);
+  direction: rtl;
+  text-align: right;
+  max-width: 58ch;
+}
+
+.land-cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 26px 0 0;
+}
+
+.land-cta,
+.land-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 14px 22px;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 650;
+  text-decoration: none;
+  border: 1px solid transparent;
+}
+
+.land-cta {
+  background: var(--accent, #c8f751);
+  color: #08090a;
+}
+
+.land-cta:hover {
+  filter: brightness(1.06);
+}
+
+.land-ghost {
+  border-color: var(--line, #1b1f26);
+  color: var(--tx, #e9ece7);
+}
+
+.land-ghost:hover {
+  border-color: var(--tx3, #8b929c);
+}
+
+.land-micro {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12.5px;
+  color: var(--tx3, #8b929c);
+}
+
+.land-micro li {
+  position: relative;
+  padding-left: 14px;
+}
+
+.land-micro li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 8px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--accent, #c8f751) 70%, transparent);
+}
+
+/* ── the delivery sheet ───────────────────────────────────────────────── */
+
+.land-sheet {
+  border: 1px solid var(--line, #1b1f26);
+  border-radius: 16px;
+  background:
+    radial-gradient(120% 80% at 100% 0%, color-mix(in srgb, var(--accent, #c8f751) 7%, transparent), transparent 58%),
+    var(--panel, #101216);
+  overflow: hidden;
+}
+
+.land-sheet-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line, #1b1f26);
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--tx3, #8b929c);
+}
+
+.land-sheet-ref {
+  font-variant-numeric: tabular-nums;
+  color: color-mix(in srgb, var(--accent, #c8f751) 80%, var(--tx3, #8b929c));
+}
+
+.land-sheet ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.land-sheet li {
+  padding: 14px 16px;
+  border-bottom: 1px solid color-mix(in srgb, var(--line, #1b1f26) 70%, transparent);
+}
+
+.land-sheet-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.land-sheet-row strong {
+  font-size: 14px;
+  letter-spacing: -0.01em;
+}
+
+.land-sheet-row b {
+  flex: none;
+  font-size: 12.5px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent, #c8f751);
+  white-space: nowrap;
+}
+
+.land-sheet li p {
+  margin: 5px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--tx3, #8b929c);
+}
+
+.land-sheet-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 7px 0 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--tx2, #b9c0c9);
+}
+
+.land-sheet-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 9px 0 0;
+  font-size: 11.5px;
+  color: var(--tx3, #8b929c);
+}
+
+.land-sheet-foot a,
+.land-sheet-last a {
+  color: var(--accent, #c8f751);
+  text-decoration: none;
+}
+
+.land-sheet-last {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  font-size: 12px;
+  color: var(--tx3, #8b929c);
+  background: color-mix(in srgb, var(--tx, #e9ece7) 3%, transparent);
+}
+
+/* ── the numbers ──────────────────────────────────────────────────────── */
+
+.land-proof {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-top: 1px solid var(--line, #1b1f26);
+  border-bottom: 1px solid var(--line, #1b1f26);
+  margin: 8px 0 0;
+}
+
+.land-proof-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 20px 18px;
+  border-right: 1px solid color-mix(in srgb, var(--line, #1b1f26) 65%, transparent);
+}
+
+.land-proof-cell:last-child {
+  border-right: 0;
+}
+
+.land-proof-cell b {
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.05;
+  color: var(--accent, #c8f751);
+}
+
+.land-proof-cell span {
+  font-size: 12.5px;
+  color: var(--tx, #e9ece7);
+}
+
+.land-proof-cell i {
+  font-style: normal;
+  font-size: 11.5px;
+  color: var(--tx3, #8b929c);
+}
+
+/* ── sections ─────────────────────────────────────────────────────────── */
+
+.land-section {
+  padding: 64px 0 0;
+}
+
+.land-section-head {
+  max-width: 64ch;
+}
+
+.land-kicker {
+  display: block;
+  margin-bottom: 12px;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--accent, #c8f751);
+}
+
+.land-section-head h2 {
+  margin: 0;
+  font-size: clamp(24px, 2.7vw, 34px);
+  line-height: 1.14;
+  letter-spacing: -0.028em;
+  font-weight: 680;
+  text-wrap: balance;
+}
+
+.land-section-head p {
+  margin: 12px 0 0;
+  font-size: 14.5px;
+  line-height: 1.62;
+  color: var(--tx3, #8b929c);
+}
+
+/* ── the three offers ─────────────────────────────────────────────────── */
+
+.land-offers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: var(--land-gap);
+  margin: 26px 0 0;
+}
+
+.land-offer {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+  border: 1px solid var(--line, #1b1f26);
+  border-radius: 16px;
+  background: var(--panel, #101216);
+}
+
+.land-offer[data-lead="true"] {
+  border-color: color-mix(in srgb, var(--accent, #c8f751) 38%, var(--line, #1b1f26));
+  background:
+    radial-gradient(110% 60% at 0% 0%, color-mix(in srgb, var(--accent, #c8f751) 7%, transparent), transparent 60%),
+    var(--panel, #101216);
+}
+
+.land-offer-top {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.land-offer-n {
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent, #c8f751);
+  opacity: 0.7;
+}
+
+.land-offer h3 {
+  margin: 0;
+  font-size: 17px;
+  letter-spacing: -0.015em;
+}
+
+.land-offer-price {
+  font-size: 12px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent, #c8f751);
+  white-space: nowrap;
+}
+
+.land-offer-line {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--tx2, #b9c0c9);
+}
+
+.land-offer ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.land-offer li {
+  position: relative;
+  padding-left: 17px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--tx, #e9ece7);
+}
+
+.land-offer li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 6px;
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--accent, #c8f751) 55%, transparent);
+}
+
+.land-offer-who {
+  margin: 0;
+  padding-top: 10px;
+  border-top: 1px dashed color-mix(in srgb, var(--line, #1b1f26) 80%, transparent);
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--tx3, #8b929c);
+}
+
+.land-offer-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--line, #1b1f26);
+}
+
+.land-offer-days {
+  font-size: 11.5px;
+  color: var(--tx3, #8b929c);
+}
+
+.land-offer-proof {
+  font-size: 11.5px;
+  color: var(--accent, #c8f751);
+  text-decoration: none;
+  border-bottom: 1px dotted color-mix(in srgb, var(--accent, #c8f751) 50%, transparent);
+}
+
+.land-offer-ask {
+  margin-left: auto;
+  padding: 7px 13px;
+  border: 1px solid var(--line, #1b1f26);
+  border-radius: 9px;
+  font-size: 12px;
+  color: var(--tx, #e9ece7);
+  text-decoration: none;
+}
+
+.land-offer-ask:hover {
+  border-color: var(--accent, #c8f751);
+  color: var(--accent, #c8f751);
+}
+
+.land-more {
+  margin: 18px 0 0;
+  font-size: 13px;
+  color: var(--tx3, #8b929c);
+}
+
+.land-more a {
+  color: var(--accent, #c8f751);
+}
+
+/* ── steps ────────────────────────────────────────────────────────────── */
+
+.land-step-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: var(--land-gap);
+  margin: 26px 0 0;
+  counter-reset: step;
+}
+
+.land-step {
+  position: relative;
+  padding: 22px 20px 20px;
+  border: 1px solid var(--line, #1b1f26);
+  border-radius: 16px;
+  background: var(--panel, #101216);
+}
+
+.land-step-n {
+  display: inline-block;
+  margin-bottom: 10px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.1em;
+  color: var(--accent, #c8f751);
+}
+
+.land-step h3 {
+  margin: 0 0 7px;
+  font-size: 16px;
+  letter-spacing: -0.01em;
+}
+
+.land-step p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--tx3, #8b929c);
+}
+
+/* ── try it ───────────────────────────────────────────────────────────── */
+
+.land-try-links {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+  margin: 18px 0 0;
+}
+
+.land-try-links a {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 14px 16px;
+  border: 1px solid var(--line, #1b1f26);
+  border-radius: 13px;
+  background: var(--panel, #101216);
+  text-decoration: none;
+}
+
+.land-try-links a:hover {
+  border-color: color-mix(in srgb, var(--accent, #c8f751) 45%, var(--line, #1b1f26));
+}
+
+.land-try-links b {
+  font-size: 13.5px;
+  color: var(--tx, #e9ece7);
+}
+
+.land-try-links span {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--tx3, #8b929c);
+}
+
+/* ── honesty ──────────────────────────────────────────────────────────── */
+
+.land-honest-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+  gap: var(--land-gap);
+  margin: 26px 0 0;
+}
+
+.land-honest-cell {
+  padding: 20px;
+  border: 1px solid var(--line, #1b1f26);
+  border-left: 2px solid color-mix(in srgb, var(--amber, #f0b429) 65%, transparent);
+  border-radius: 4px 16px 16px 4px;
+  background: color-mix(in srgb, var(--amber, #f0b429) 4%, var(--panel, #101216));
+}
+
+.land-honest-cell h3 {
+  margin: 0 0 7px;
+  font-size: 14.5px;
+  letter-spacing: -0.01em;
+}
+
+.land-honest-cell p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--tx3, #8b929c);
+}
+
+/* ── the studio grid ──────────────────────────────────────────────────── */
+
+.land-studio {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 10px;
+  margin: 26px 0 0;
+}
+
+.land-tool {
+  display: grid;
+  grid-template-columns: 30px 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 11px;
+  padding: 14px;
+  border: 1px solid var(--line, #1b1f26);
+  border-radius: 13px;
+  background: var(--panel, #101216);
+  text-decoration: none;
+}
+
+.land-tool:hover {
+  border-color: color-mix(in srgb, var(--accent, #c8f751) 40%, var(--line, #1b1f26));
+}
+
+.land-tool-ico {
+  grid-row: span 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--accent, #c8f751) 10%, transparent);
+  color: var(--accent, #c8f751);
+}
+
+.land-tool-ico svg {
+  width: 15px;
+  height: 15px;
+}
+
+.land-tool b {
+  font-size: 13px;
+  color: var(--tx, #e9ece7);
+  align-self: end;
+}
+
+.land-tool span:last-child {
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--tx3, #8b929c);
+}
+
+/* ── the catalogue (the tested Hub component, on a sales page) ─────────── */
+
+.land-catalog {
+  padding-top: 56px;
+}
+
+.land-catalog .zn-section {
+  padding: 0;
+  margin: 0;
+}
+
+.land-catalog .zn-section-head {
+  max-width: 64ch;
+  margin: 0 0 26px;
+  text-align: left;
+}
+
+/* the hub was built for the old, centred landing: here it follows the sales grid */
+.land-catalog .zn-hub-group-head {
+  text-align: left;
+}
+
+.land-catalog .zn-hub-foot {
+  text-align: left;
+}
+
+.land-catalog .zn-section-head h2 {
+  margin: 0;
+  font-size: clamp(24px, 2.7vw, 34px);
+  line-height: 1.14;
+  letter-spacing: -0.028em;
+}
+
+.land-catalog .zn-section-head p {
+  margin: 12px 0 0;
+  font-size: 14.5px;
+  line-height: 1.62;
+  color: var(--tx3, #8b929c);
+}
+
+/* ── plans ────────────────────────────────────────────────────────────── */
+
+.land-plan-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px;
+  margin: 26px 0 0;
+}
+
+.land-plan {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 18px;
+  border: 1px solid var(--line, #1b1f26);
+  border-radius: 14px;
+  background: var(--panel, #101216);
+}
+
+.land-plan[data-popular="true"] {
+  border-color: color-mix(in srgb, var(--accent, #c8f751) 45%, var(--line, #1b1f26));
+}
+
+.land-plan-name {
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--tx3, #8b929c);
+}
+
+.land-plan-price {
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.land-plan-price small {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--tx3, #8b929c);
+}
+
+.land-plan-tokens {
+  font-size: 12px;
+  color: var(--tx3, #8b929c);
+}
+
+.land-plan a {
+  margin-top: 10px;
+  padding: 9px 0;
+  border-top: 1px solid var(--line, #1b1f26);
+  font-size: 12.5px;
+  color: var(--accent, #c8f751);
+  text-decoration: none;
+}
+
+/* ── faq ──────────────────────────────────────────────────────────────── */
+
+.land-faq-list {
+  margin: 22px 0 0;
+  border-top: 1px solid var(--line, #1b1f26);
+}
+
+.land-faq details {
+  border-bottom: 1px solid var(--line, #1b1f26);
+}
+
+.land-faq summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 2px;
+  font-size: 14.5px;
+  font-weight: 550;
+  cursor: pointer;
+  list-style: none;
+}
+
+.land-faq summary::-webkit-details-marker {
+  display: none;
+}
+
+.land-faq summary span {
+  flex: none;
+  color: var(--accent, #c8f751);
+  font-size: 16px;
+  transition: transform 160ms ease;
+}
+
+.land-faq details[open] summary span {
+  transform: rotate(45deg);
+}
+
+.land-faq details p {
+  margin: 0 0 18px;
+  max-width: 78ch;
+  font-size: 13.5px;
+  line-height: 1.66;
+  color: var(--tx3, #8b929c);
+}
+
+/* ── the close ────────────────────────────────────────────────────────── */
+
+.land-close {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 24px;
+  margin: 68px 0 0;
+  padding: 26px;
+  border: 1px solid color-mix(in srgb, var(--accent, #c8f751) 30%, var(--line, #1b1f26));
+  border-radius: 20px;
+  background:
+    radial-gradient(90% 120% at 0% 0%, color-mix(in srgb, var(--accent, #c8f751) 9%, transparent), transparent 55%),
+    var(--panel, #101216);
+}
+
+.land-close h2 {
+  margin: 0;
+  font-size: clamp(20px, 2.3vw, 27px);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.land-close p {
+  margin: 8px 0 0;
+  max-width: 62ch;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--tx3, #8b929c);
+}
+
+.land-close-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.land-close-mascot svg {
+  display: block;
+}
+
+/* ── responsive ───────────────────────────────────────────────────────── */
+
+@media (max-width: 980px) {
+  .land-hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+    padding-top: 44px;
+  }
+
+  .land-nav-links {
+    display: none;
+  }
+
+  .land-proof {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .land-proof-cell:nth-child(2) {
+    border-right: 0;
+  }
+
+  .land-proof-cell:nth-child(-n + 2) {
+    border-bottom: 1px solid color-mix(in srgb, var(--line, #1b1f26) 65%, transparent);
+  }
+
+  .land-close {
+    grid-template-columns: 1fr;
+  }
+
+  .land-close-mascot {
+    display: none;
+  }
+}
+
+@media (max-width: 620px) {
+  .land {
+    padding: 0 14px 72px;
+  }
+
+  .land-nav {
+    padding: 10px 14px;
+    gap: 10px;
+  }
+
+  .land-signin {
+    display: none;
+  }
+
+  .land-section {
+    padding-top: 48px;
+  }
+
+  .land-darija {
+    text-align: left;
+    direction: rtl;
+  }
+
+  .land-cta,
+  .land-ghost {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+@media print {
+  .land-nav,
+  .land-cta-row,
+  .land-close-actions {
+    display: none !important;
+  }
+}
+
+/* ── the pictures (T162) ─────────────────────────────────────────
+   Three renders, in the studio's own colours: the whole studio in one
+   window, the five rooms, and the team at work. Below them, the page
+   that explains every screen with a real screenshot. */
+
+.land-art {
+  display: grid;
+  gap: 14px;
+  margin: 34px 0 10px;
+}
+.land-art figure {
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 18px;
+  background: #0c0d0d;
+}
+.land-art img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.land-art figcaption {
+  padding: 12px 16px 14px;
+  color: #a9afb0;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.land-art figcaption b {
+  color: #eef0f0;
+}
+.land-art-two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+@media (max-width: 860px) {
+  .land-art-two {
+    grid-template-columns: 1fr;
+  }
+}
+.land-art-link {
+  margin: 4px 0 0;
+  font-size: 14px;
+}
+.land-art-link a {
+  color: var(--accent);
+  text-decoration: none;
+  border-bottom: 1px solid color-mix(in oklab, var(--accent) 40%, transparent);
+}
+
+/* ── the page in Arabic ────────────────────────────────────────────────
+   The copy is chosen on the server (src/marketing/landing-copy.ts) and the block carries
+   dir="rtl"; what is left is everything that was drawn by hand in one direction: the bullets, the
+   accent bars on the left of a card, and the ones that read like a quote. */
+[dir="rtl"] .land-offer li {
+  padding-left: 0;
+  padding-right: 17px;
+}
+[dir="rtl"] .land-offer li::before {
+  left: auto;
+  right: 0;
+}
+[dir="rtl"] .land-honest-cell {
+  border-left: 1px solid var(--line, #1b1f26);
+  border-right: 2px solid color-mix(in srgb, var(--amber, #f0b429) 65%, transparent);
+  border-radius: 16px 4px 4px 16px;
+}
+[dir="rtl"] .land-sheet-meta span,
+[dir="rtl"] .land-offer-who {
+  text-align: right;
+}
+/* a code sample stays left-to-right even inside an Arabic page: it is code, not prose */
+[dir="rtl"] .land code {
+  direction: ltr;
+  unicode-bidi: embed;
+}
+
+/* the terminal block under the pitch is a tool with its own (Latin) face; it keeps its own
+   direction so the commands are readable */
+[dir="rtl"] .land-try .rt,
+[dir="rtl"] .land-try .tm {
+  direction: ltr;
+  text-align: left;
+}
+
+/* ── the stage: a poster, then the studio turning under it ───────────────
+   The reference the client sent is one composition: a centred headline, one button, a wall of cards
+   in a curve with a green light behind it, and three columns underneath. This is that composition,
+   built from the studio's own twelve captures instead of pictures of robots — the wall is the
+   product, not a decoration, and every card in it is a screen a visitor can open.
+
+   It moves without a video file and without a script: each panel is a face of a cylinder
+   (rotateY + translateZ), the cylinder turns, and the reading column never moves. A visitor with
+   "reduce motion" on gets the same wall, standing still. */
+
+.land-stage {
+  position: relative;
+  padding: 56px 0 8px;
+  text-align: center;
+}
+
+.land-stage-copy {
+  position: relative;
+  z-index: 2;
+  max-width: 780px;
+  margin: 0 auto;
+}
+
+.land-stage .land-eyebrow {
+  margin-bottom: 22px;
+}
+
+.land-stage h1 {
+  font-size: clamp(32px, 5.2vw, 62px);
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+
+.land-stage-h1 span,
+.land-stage h1 span {
+  color: var(--tx, #e9ece7);
+}
+
+.land-stage .land-lead {
+  margin: 20px auto 0;
+  max-width: 62ch;
+  text-align: center;
+}
+
+.land-stage-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 28px 0 0;
+}
+
+/* the pill of the reference: dark glass, hairline, a lime arrow — the one filled button stays the
+   quote, because a visitor who came to buy should not have to hunt for it */
+.land-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 26px;
+  border-radius: 999px;
+  background: var(--accent, #c8f751);
+  color: #08090a;
+  font-size: 15px;
+  font-weight: 680;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  box-shadow: 0 10px 30px -12px color-mix(in srgb, var(--accent, #c8f751) 55%, transparent);
+  transition: transform 0.18s ease, filter 0.18s ease;
+}
+
+.land-pill:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+}
+
+.land-stage-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 13px 22px;
+  border: 1px solid var(--line, #1b1f26);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--tx, #e9ece7) 3%, transparent);
+  color: var(--tx, #e9ece7);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.land-stage-ghost:hover {
+  border-color: color-mix(in srgb, var(--accent, #c8f751) 45%, var(--line, #1b1f26));
+}
+
+.land-stage .land-micro {
+  justify-content: center;
+  margin-top: 22px;
+}
+
+.land-stage .land-micro li {
+  padding-left: 0;
+}
+
+.land-stage .land-micro li::before {
+  display: none;
+}
+
+/* ── the wall ─────────────────────────────────────────────────────────── */
+
+.land-wall {
+  position: relative;
+  height: 330px;
+  margin: 10px 0 0;
+  perspective: 1300px;
+  perspective-origin: 50% 46%;
+  /* the sides dissolve into the page instead of being cut by an edge */
+  /* the drum sticks out of its box on purpose — the page must not: on a phone the panels sitting on
+     the far side of the cylinder are what pushed the document sideways */
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 12%, #000 88%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 12%, #000 88%, transparent 100%);
+}
+
+@media (max-width: 760px) {
+  .land-wall {
+    height: 300px;
+    perspective: 900px;
+  }
+}
+
+/* the green light of the reference: a vertical beam, a pool on the floor, a halo */
+.land-wall-beam {
+  position: absolute;
+  left: 50%;
+  top: 4%;
+  width: 2px;
+  height: 92%;
+  transform: translateX(-50%);
+  background: linear-gradient(
+    180deg,
+    transparent,
+    color-mix(in srgb, var(--accent, #c8f751) 85%, transparent) 22%,
+    color-mix(in srgb, var(--accent, #c8f751) 60%, transparent) 70%,
+    transparent
+  );
+  filter: blur(0.5px);
+  opacity: 0.75;
+  z-index: 1;
+}
+
+.land-wall-beam::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 4%;
+  width: 90px;
+  height: 100%;
+  transform: translateX(-50%);
+  background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--accent, #c8f751) 16%, transparent), transparent);
+  filter: blur(10px);
+}
+
+.land-wall-glow {
+  position: absolute;
+  left: 50%;
+  top: 34%;
+  width: 760px;
+  height: 420px;
+  transform: translate(-50%, -30%);
+  background: radial-gradient(
+    50% 50% at 50% 50%,
+    color-mix(in srgb, var(--accent, #c8f751) 26%, transparent),
+    transparent 70%
+  );
+  filter: blur(34px);
+  opacity: 0.6;
+}
+
+.land-wall-floor {
+  position: absolute;
+  left: 50%;
+  bottom: 6px;
+  width: 78%;
+  height: 90px;
+  transform: translateX(-50%);
+  background: radial-gradient(
+    50% 50% at 50% 50%,
+    color-mix(in srgb, var(--accent, #c8f751) 18%, transparent),
+    transparent 72%
+  );
+  filter: blur(16px);
+}
+
+.land-wall-spin {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  animation: land-turn 64s linear infinite;
+}
+
+.land-wall:hover .land-wall-spin {
+  animation-play-state: paused;
+}
+
+/* twelve faces on a cylinder: 360/11 gives a tighter, more "wall" feel than an even 30 degrees */
+.land-panel {
+  --n: 11;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 380px;
+  height: 237px;
+  margin: -118px 0 0 -190px;
+  border: 1px solid color-mix(in srgb, var(--accent, #c8f751) 22%, var(--line, #1b1f26));
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--panel, #101216);
+  box-shadow: 0 24px 60px -30px #000, 0 0 0 1px color-mix(in srgb, #000 40%, transparent);
+  /* a drum, not a fan: each face sits 720 px out on its own radius, so the ones at the edge are
+     smaller and further away — the curve of the reference comes from the projection, not from a
+     hand-placed offset per card */
+  /* the cylinder sits *behind* the page plane: a face at negative Z is projected smaller than its
+     CSS size, which is what makes the wall read as cards receding instead of one screen pushed in
+     the reader's face */
+  transform: rotateY(calc(var(--i) * 24deg)) translateZ(-640px);
+  backface-visibility: hidden;
+}
+
+@media (max-width: 760px) {
+  .land-panel {
+    width: 230px;
+    height: 144px;
+    margin: -72px 0 0 -115px;
+    transform: rotateY(calc(var(--i) * 24deg)) translateZ(-470px);
+  }
+
+  .land-panel figcaption {
+    font-size: 9px;
+    padding: 4px 6px 5px;
+  }
+}
+
+.land-panel img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top left;
+  /* the captures are of a dark product; a touch of brightness keeps the text in them legible at
+     this size without turning the wall into a light box */
+  filter: brightness(1.22) contrast(1.05);
+}
+
+.land-panel figcaption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 6px 10px 7px;
+  font-size: 10.5px;
+  letter-spacing: 0.02em;
+  color: var(--tx2, #b9c0c9);
+  background: linear-gradient(0deg, color-mix(in srgb, #05060a 88%, transparent), transparent);
+  text-align: center;
+}
+
+@keyframes land-turn {
+  from {
+    transform: rotateY(0deg);
+  }
+  to {
+    transform: rotateY(-360deg);
+  }
+}
+
+/* Arabic turns the other way: the same drum, read in the direction the page is read */
+[dir="rtl"] .land-wall-spin {
+  animation-name: land-turn-rtl;
+}
+
+@keyframes land-turn-rtl {
+  from {
+    transform: rotateY(0deg);
+  }
+  to {
+    transform: rotateY(360deg);
+  }
+}
+
+/* a visitor who asked the system for less motion gets the same wall, standing still, at an angle
+   that still shows the curve — never a blank space where an animation used to be */
+@media (prefers-reduced-motion: reduce) {
+  .land-wall-spin,
+  [dir="rtl"] .land-wall-spin {
+    animation: none;
+    transform: rotateY(18deg);
+  }
+}
+
+.land-stage-note {
+  margin: 6px auto 0;
+  max-width: 60ch;
+  font-size: 12px;
+  color: var(--tx3, #8b929c);
+  text-align: center;
+}
+
+/* ── the three columns under the wall ─────────────────────────────────── */
+
+.land-stage-features {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 26px;
+  margin: 32px 0 0;
+  padding: 28px 0 0;
+  border-top: 1px solid var(--line, #1b1f26);
+  list-style: none;
+  text-align: left;
+}
+
+.land-stage-features h2 {
+  margin: 0 0 7px;
+  font-size: 15.5px;
+  font-weight: 660;
+  letter-spacing: -0.015em;
+  color: var(--tx, #e9ece7);
+}
+
+.land-stage-features h2::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 9px;
+  border-radius: 2px;
+  background: var(--accent, #c8f751);
+  vertical-align: 1px;
+}
+
+.land-stage-features p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--tx3, #8b929c);
+}
+
+/* ── the sheet, now a three-up tag under the wall ─────────────────────── */
+
+.land-sheet--wide {
+  margin: 34px 0 0;
+}
+
+.land-sheet--wide ul {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.land-sheet--wide li {
+  border-bottom: 0;
+  border-right: 1px solid color-mix(in srgb, var(--line, #1b1f26) 70%, transparent);
+}
+
+.land-sheet--wide li:last-child {
+  border-right: 0;
+}
+
+@media (max-width: 900px) {
+  .land-stage-features,
+  .land-sheet--wide ul {
+    grid-template-columns: 1fr;
+  }
+
+  .land-sheet--wide li {
+    border-right: 0;
+    border-bottom: 1px solid color-mix(in srgb, var(--line, #1b1f26) 70%, transparent);
+  }
+}
+
+/* the old two-column hero is gone; the sheet keeps its own styles above */
+
+/* ── three ways to start ─────────────────────────────────────────────────
+   The section the client asked for by name: "three ways to start — and nothing else to pay to see
+   them". It sits right under the drawings, because a visitor who has just seen the studio move is
+   the one asking "and how do I begin?". Three doors, in the same language as the rest of the page:
+   a hairline card, a lime edge on hover, a scene drawn in code at the top, and the cost of looking
+   written on the card — which is zero for two of them. */
+
+.land-starts {
+  margin: 22px 0 0;
+  padding: 34px 0 0;
+  border-top: 1px solid var(--line, #1b1f26);
+}
+
+.land-starts-head {
+  max-width: 760px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.land-starts-head .land-kicker {
+  display: inline-block;
+  margin-bottom: 10px;
+}
+
+.land-starts-head h2 {
+  margin: 0;
+  font-size: clamp(24px, 3vw, 34px);
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.land-starts-head p {
+  margin: 12px auto 0;
+  max-width: 66ch;
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: var(--tx3, #8b929c);
+}
+
+.land-start-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 26px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.land-start {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 0 0 16px;
+  border: 1px solid var(--line, #1b1f26);
+  border-radius: 16px;
+  background:
+    radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--accent, #c8f751) 6%, transparent), transparent 62%),
+    var(--panel, #101216);
+  overflow: hidden;
+  transition: transform 0.22s ease, border-color 0.22s ease;
+}
+
+.land-start:hover,
+.land-start:focus-within {
+  transform: translateY(-3px);
+  border-color: color-mix(in srgb, var(--accent, #c8f751) 38%, var(--line, #1b1f26));
+}
+
+/* the scene, full-bleed at the top of the card */
+.land-start-scene {
+  display: block;
+  padding: 10px 10px 0;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent, #c8f751) 5%, transparent), transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--line, #1b1f26) 60%, transparent);
+}
+
+.land-start-scene .art {
+  max-height: 150px;
+  margin: 0 auto;
+}
+
+.land-start-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 16px;
+}
+
+.land-start-n {
+  font-size: 10.5px;
+  letter-spacing: 0.16em;
+  color: color-mix(in srgb, var(--accent, #c8f751) 75%, var(--tx3, #8b929c));
+  font-variant-numeric: tabular-nums;
+}
+
+.land-start h3 {
+  margin: 0;
+  font-size: 16.5px;
+  font-weight: 670;
+  letter-spacing: -0.02em;
+  color: var(--tx, #e9ece7);
+}
+
+.land-start p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--tx3, #8b929c);
+}
+
+.land-start-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: auto;
+  padding: 12px 16px 0;
+  border-top: 1px solid color-mix(in srgb, var(--line, #1b1f26) 60%, transparent);
+}
+
+/* the price of looking: zero on two of the three, and said plainly */
+.land-start-cost {
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--tx2, #b9c0c9);
+  white-space: nowrap;
+}
+
+.land-start-cost b {
+  color: var(--accent, #c8f751);
+  font-weight: 650;
+}
+
+.land-start-go {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 14px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--accent, #c8f751) 45%, transparent);
+  color: var(--tx, #e9ece7);
+  font-size: 12.5px;
+  font-weight: 620;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.land-start-go:hover {
+  background: var(--accent, #c8f751);
+  color: #08090a;
+  border-color: var(--accent, #c8f751);
+}
+
+/* the third door is the one that costs money: it wears the filled button */
+.land-start--paid .land-start-go {
+  background: var(--accent, #c8f751);
+  border-color: var(--accent, #c8f751);
+  color: #08090a;
+}
+
+.land-start--paid .land-start-go:hover {
+  filter: brightness(1.06);
+}
+
+@media (max-width: 900px) {
+  .land-start-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .land-starts-head {
+    text-align: start;
+  }
+
+  .land-start-scene .art {
+    max-height: 128px;
+  }
+}
+
+/* a right-pointing arrow is a direction, not a decoration: in an Arabic page the door opens to the
+   left, so the arrow does too */
+[dir="rtl"] .land-go-arrow {
+  display: inline-block;
+  transform: scaleX(-1);
+}

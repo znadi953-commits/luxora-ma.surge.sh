@@ -1,0 +1,434 @@
+/* The price slider.
+ *
+ * The geometry is the reference's: three cards visible, the centre one at full size and full colour,
+ * the two neighbours pushed back, scaled down and desaturated, sliding behind it. The travel is one
+ * transform per card, driven by --offset, so the browser moves them on the compositor and the cards
+ * never reflow.
+ *
+ * Everything is scoped to .plans- so it cannot touch the app shell. With no JavaScript the list is
+ * still a list: the CSS alone lays the cards out in a row that scrolls, which is why the fallback is
+ * `overflow-x: auto` on the track and not a single card with the rest hidden.
+ */
+
+.plans-slider {
+  --card-w: 340px;
+  --card-gap: 18px;
+  position: relative;
+  margin: 26px 0 0;
+  padding: 0 0 8px;
+  outline: none;
+  /* the neighbours are meant to bleed past the card — past the *section* they must not, or a phone
+     ends up with a page that scrolls sideways (measured: 568 px of content on a 390 px screen) */
+  overflow-x: clip;
+}
+
+.plans-track {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  gap: var(--card-gap);
+  margin: 0;
+  padding: 12px 0 20px;
+  list-style: none;
+  height: 460px;
+  perspective: 1400px;
+}
+
+/* ── one card ─────────────────────────────────────────────────────────── */
+
+.plans-card {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  width: var(--card-w);
+  height: 420px;
+  margin-left: calc(var(--card-w) / -2);
+  border-radius: 18px;
+  background: transparent;
+  transform-style: preserve-3d;
+  /* the transform, the opacity and the filter come from the component, one value per card; this
+     block only says how they travel */
+  will-change: transform, opacity;
+  transition:
+    transform 0.55s cubic-bezier(0.22, 0.8, 0.24, 1),
+    opacity 0.45s ease,
+    filter 0.45s ease;
+}
+
+.plans-card[data-active="true"] {
+  z-index: 20;
+  cursor: default;
+}
+
+/* the card itself: a dark glass panel lit from the top, like the reference's centre card */
+.plans-card-face {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 22px 22px 20px;
+  border: 1px solid color-mix(in srgb, var(--line, #1b1f26) 90%, transparent);
+  border-radius: 18px;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 80% at 50% -10%, color-mix(in srgb, var(--accent, #c8f751) 14%, transparent), transparent 62%),
+    linear-gradient(180deg, #12171a 0%, #0b0e10 100%);
+}
+
+.plans-card[data-active="true"] .plans-card-face {
+  border-color: color-mix(in srgb, var(--accent, #c8f751) 52%, transparent);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--accent, #c8f751) 16%, transparent),
+    0 30px 70px -40px color-mix(in srgb, var(--accent, #c8f751) 60%, transparent);
+}
+
+/* the halo of the centre card */
+.plans-halo {
+  position: absolute;
+  left: 50%;
+  top: -40%;
+  width: 340px;
+  height: 340px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--accent, #c8f751) 22%, transparent), transparent 70%);
+  filter: blur(14px);
+  opacity: 0.65;
+  pointer-events: none;
+}
+
+.plans-card[data-active="true"] .plans-halo {
+  animation: plans-pulse 5.5s ease-in-out infinite;
+}
+
+@keyframes plans-pulse {
+  0%,
+  100% {
+    opacity: 0.5;
+    transform: translateX(-50%) scale(0.95);
+  }
+  50% {
+    opacity: 0.85;
+    transform: translateX(-50%) scale(1.05);
+  }
+}
+
+.plans-kicker {
+  position: relative;
+  font-size: 10.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--accent, #c8f751) 78%, var(--tx3, #8b929c));
+}
+
+.plans-card h3 {
+  position: relative;
+  margin: 10px 0 0;
+  font-size: clamp(26px, 3vw, 34px);
+  line-height: 1;
+  letter-spacing: -0.035em;
+  font-weight: 720;
+  color: var(--tx, #e9ece7);
+}
+
+.plans-price {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 14px 0 0;
+  font-size: 40px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent, #c8f751);
+}
+
+.plans-price small {
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--tx3, #8b929c);
+}
+
+.plans-tokens {
+  position: relative;
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  color: var(--tx2, #b9c0c9);
+}
+
+.plans-perks {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--tx2, #b9c0c9);
+}
+
+.plans-perks li {
+  position: relative;
+  padding-left: 17px;
+}
+
+.plans-perks li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 6px;
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--accent, #c8f751) 70%, transparent);
+}
+
+.plans-cta {
+  position: relative;
+  margin-top: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 18px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--accent, #c8f751) 45%, transparent);
+  color: var(--tx, #e9ece7);
+  font-size: 13.5px;
+  font-weight: 640;
+  text-decoration: none;
+}
+
+.plans-card[data-active="true"] .plans-cta {
+  background: var(--accent, #c8f751);
+  border-color: var(--accent, #c8f751);
+  color: #08090a;
+}
+
+.plans-card[data-active="true"] .plans-cta:hover {
+  filter: brightness(1.06);
+}
+
+/* the click target that brings a neighbour into the light: it covers the card, so the whole card is
+   the control, and it disappears on the active card so the CTA underneath is reachable */
+.plans-pick {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  border-radius: 18px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.plans-card[data-active="true"] .plans-pick {
+  display: none;
+}
+
+.plans-pick:focus-visible {
+  outline: 2px solid var(--accent, #c8f751);
+  outline-offset: 3px;
+}
+
+/* ── the arrows ───────────────────────────────────────────────────────── */
+
+.plans-arrow {
+  position: absolute;
+  top: 46%;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--line, #1b1f26) 90%, transparent);
+  background: color-mix(in srgb, var(--panel, #101216) 88%, transparent);
+  color: var(--tx, #e9ece7);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  transition: border-color 0.2s ease, background 0.2s ease, opacity 0.2s ease;
+}
+
+.plans-arrow:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--accent, #c8f751) 55%, transparent);
+  background: color-mix(in srgb, var(--accent, #c8f751) 12%, var(--panel, #101216));
+}
+
+.plans-arrow:disabled {
+  opacity: 0.32;
+  cursor: default;
+}
+
+.plans-arrow--prev {
+  left: 4px;
+}
+
+.plans-arrow--next {
+  right: 4px;
+}
+
+/* ── the dots and the counter ─────────────────────────────────────────── */
+
+.plans-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 2px 0 0;
+}
+
+.plans-dot {
+  width: 26px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+.plans-dot span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--tx, #e9ece7) 26%, transparent);
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.plans-dot[aria-selected="true"] span {
+  background: var(--accent, #c8f751);
+  transform: scale(1.35);
+}
+
+.plans-count {
+  margin-left: 8px;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.06em;
+  color: var(--tx3, #8b929c);
+}
+
+/* ── phones: one card, full width, swipe ──────────────────────────────── */
+
+@media (max-width: 760px) {
+  .plans-slider {
+    --card-w: min(82vw, 320px);
+  }
+
+  .plans-track {
+    height: 400px;
+  }
+
+  /* on a phone the card is as tall as what it says: a fixed 430 px left a dead band between the
+     third line and the button, which reads as a missing paragraph */
+  .plans-card {
+    height: auto;
+    min-height: 380px;
+  }
+
+  .plans-card-face {
+    padding: 18px 16px 16px;
+  }
+
+  .plans-price {
+    font-size: 34px;
+  }
+
+  .plans-arrow {
+    width: 40px;
+    height: 40px;
+    font-size: 19px;
+  }
+
+  .plans-arrow--prev {
+    left: 0;
+  }
+
+  .plans-arrow--next {
+    right: 0;
+  }
+}
+
+/* ── no JavaScript: the same cards, in a row you can scroll ───────────── */
+
+@media (scripting: none) {
+  .plans-track {
+    position: static;
+    height: auto;
+    overflow-x: auto;
+    justify-content: flex-start;
+    padding: 12px;
+    scroll-snap-type: x mandatory;
+  }
+
+  .plans-card {
+    position: static;
+    margin: 0;
+    flex: 0 0 var(--card-w);
+    height: 460px;
+    transform: none;
+    opacity: 1;
+    filter: none;
+    scroll-snap-align: center;
+  }
+
+  .plans-pick,
+  .plans-arrow,
+  .plans-dots {
+    display: none;
+  }
+}
+
+/* ── and for a reader who asked for less motion: no travel, same cards ── */
+
+@media (prefers-reduced-motion: reduce) {
+  .plans-card,
+  .plans-dot span,
+  .plans-arrow {
+    transition: none;
+  }
+
+  .plans-card[data-active="true"] .plans-halo {
+    animation: none;
+  }
+}
+
+/* ── Arabic: the arrows change sides, and their glyphs turn with them ────
+   In a right-to-left page "previous" is the card on the right; leaving the chevrons where the Latin
+   layout put them makes the reader press the wrong way every time. */
+[dir="rtl"] .plans-arrow--prev {
+  left: auto;
+  right: 4px;
+}
+
+[dir="rtl"] .plans-arrow--next {
+  right: auto;
+  left: 4px;
+}
+
+[dir="rtl"] .plans-arrow span {
+  display: inline-block;
+  transform: scaleX(-1);
+}
+
+[dir="rtl"] .plans-perks li {
+  padding-left: 0;
+  padding-right: 17px;
+}
+
+[dir="rtl"] .plans-perks li::before {
+  left: auto;
+  right: 0;
+}
+
+[dir="rtl"] .plans-count {
+  margin-left: 0;
+  margin-right: 8px;
+  direction: ltr;
+}

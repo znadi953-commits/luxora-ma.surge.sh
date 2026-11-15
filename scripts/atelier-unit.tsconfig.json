@@ -1,0 +1,29 @@
+{
+  "comment": "Compile l'atelier seul, en CommonJS, pour les tests hors ligne (scripts/atelier_resume.sh). Les alias @/ restent dans le JS émis : les tests les résolvent vers /tmp/atelier-unit.",
+  "compilerOptions": {
+    "outDir": "/tmp/atelier-unit",
+    "module": "commonjs",
+    "target": "es2020",
+    "moduleResolution": "node",
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "baseUrl": "..",
+    "paths": {
+      "@/*": [
+        "src/*"
+      ]
+    },
+    "jsx": "react-jsx",
+    "rootDir": "../src"
+  },
+  "files": [
+    "../src/atelier/run.ts",
+    "../src/atelier/research.ts",
+    "../src/atelier/receipt.ts",
+    "../src/atelier/score.ts",
+    "../src/atelier/missions.ts",
+    "../src/atelier/types.ts",
+    "../src/atelier/trail.ts",
+    "../src/services/manifest-data.ts"
+  ]
+}

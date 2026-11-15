@@ -1,0 +1,473 @@
+/* /automatisation — the ladder of seven layers. One prefix (za-), no image, no external font.
+ *
+ * The animation is the point: when the switch goes to "demo", the five production layers collapse —
+ * they dim, lose their flow strip, and swap their "how you know it is there" for "what breaks without
+ * it". A reader who only presses the button understands the whole page.
+ */
+
+.za-page {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 26px 18px 96px;
+}
+
+.za-eyebrow {
+  margin: 0 0 10px;
+  font-size: 11.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--zn-accent);
+}
+
+.za-head h1 {
+  margin: 0;
+  font-size: clamp(26px, 4vw, 42px);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  max-width: 26ch;
+  text-wrap: balance;
+}
+
+.za-lead {
+  margin: 14px 0 0;
+  max-width: 76ch;
+  font-size: 15px;
+  line-height: 1.62;
+  color: var(--zn-faint);
+}
+
+/* ── the switch ────────────────────────────────────────────────────────── */
+
+.za-switch {
+  margin: 26px 0 0;
+  padding: 14px 16px;
+  border: 1px solid var(--zn-line);
+  border-radius: var(--radius);
+  background: var(--zn-panel);
+}
+
+.za-label {
+  margin: 0 0 8px;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--zn-faint);
+}
+
+.za-switch-row {
+  display: inline-flex;
+  padding: 4px;
+  border: 1px solid var(--zn-line);
+  border-radius: 999px;
+  background: var(--s2);
+}
+
+.za-mode {
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--zn-faint);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.18s ease,
+    color 0.18s ease;
+}
+
+.za-mode:hover {
+  color: var(--zn-text);
+}
+
+.za-mode[data-on="true"] {
+  background: var(--zn-accent);
+  color: var(--accent-ink);
+}
+
+.za-note {
+  margin: 12px 0 0;
+  max-width: 84ch;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--zn-faint);
+}
+
+.za-note b {
+  color: var(--zn-text);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── the ladder ────────────────────────────────────────────────────────── */
+
+.za-ladder {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 12px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.za-layer {
+  position: relative;
+  padding: 14px 14px 14px 18px;
+  border: 1px solid var(--zn-line);
+  border-radius: var(--radius);
+  background: var(--zn-panel);
+  transition:
+    opacity 0.24s ease,
+    border-color 0.24s ease,
+    background 0.24s ease;
+}
+
+/* the flow strip: only on the layers that exist in the current mode */
+.za-layer::before {
+  content: "";
+  position: absolute;
+  inset-block: 12px;
+  inset-inline-start: 6px;
+  width: 3px;
+  border-radius: 2px;
+  background-image: repeating-linear-gradient(180deg, var(--zn-accent) 0 6px, transparent 6px 13px);
+  background-size: 3px 13px;
+  opacity: 0.7;
+  animation: za-flow 1.2s linear infinite;
+}
+
+.za-layer:nth-child(2n)::before {
+  animation-delay: -0.35s;
+}
+
+.za-layer[data-present="false"]::before {
+  opacity: 0;
+  animation: none;
+}
+
+.za-layer[data-present="false"] {
+  opacity: 0.62;
+  border-color: rgba(255, 107, 107, 0.28);
+  background: rgba(255, 107, 107, 0.04);
+}
+
+.za-layer[data-core="true"] {
+  border-color: var(--accent-25);
+}
+
+@keyframes za-flow {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 0 13px;
+  }
+}
+
+.za-layer-top {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.za-num {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 7px;
+  background: var(--s3);
+  color: var(--zn-faint);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.za-layer[data-present="true"] .za-num {
+  background: var(--accent-25);
+  color: var(--accent-ink);
+  font-weight: 700;
+}
+
+.za-layer h2 {
+  margin: 0;
+  font-size: 15px;
+  letter-spacing: -0.01em;
+}
+
+.za-state {
+  margin-inline-start: auto;
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--zn-faint);
+  white-space: nowrap;
+}
+
+.za-layer[data-present="true"] .za-state {
+  color: var(--zn-accent);
+}
+
+.za-layer[data-present="false"] .za-state {
+  color: var(--bad);
+}
+
+.za-line {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--tx2);
+  overflow-wrap: anywhere;
+}
+
+.za-k {
+  margin: 10px 0 3px;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--zn-faint);
+}
+
+.za-k-bad {
+  color: var(--bad);
+}
+
+.za-signal,
+.za-missing,
+.za-small {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--zn-faint);
+  overflow-wrap: anywhere;
+}
+
+.za-missing {
+  color: var(--tx2);
+}
+
+/* present in both modes, but only loud when the layer is missing */
+.za-missing[data-absent="false"] {
+  color: var(--zn-faint);
+  opacity: 0.85;
+}
+
+/* ── the three cases ───────────────────────────────────────────────────── */
+
+.za-cases {
+  margin: 26px 0 0;
+}
+
+.za-cases h2,
+.za-questions h2,
+.za-refused h2 {
+  margin: 0;
+  font-size: clamp(18px, 2.4vw, 23px);
+  letter-spacing: -0.02em;
+  max-width: 46ch;
+}
+
+.za-cases-lead,
+.za-questions-lead {
+  margin: 8px 0 0;
+  max-width: 80ch;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--zn-faint);
+}
+
+.za-case-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 12px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.za-case {
+  padding: 14px;
+  border: 1px solid var(--zn-line);
+  border-radius: var(--radius);
+  background: var(--zn-panel);
+}
+
+.za-case h3 {
+  margin: 0;
+  font-size: 15px;
+  letter-spacing: -0.01em;
+}
+
+.za-flow {
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px dashed var(--zn-line);
+  border-radius: 9px;
+  background: var(--s2);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--zn-text);
+  overflow-wrap: anywhere;
+}
+
+/* ── the canvas section ────────────────────────────────────────────────── */
+
+.za-flowbuild {
+  margin: 24px 0 0;
+}
+
+.za-flowbuild h2 {
+  margin: 0;
+  font-size: clamp(19px, 2.4vw, 26px);
+  letter-spacing: -0.02em;
+}
+
+/* ── questions and refusals ────────────────────────────────────────────── */
+
+.za-questions,
+.za-refused {
+  margin: 24px 0 0;
+  padding: 18px;
+  border: 1px solid var(--zn-line);
+  border-radius: var(--radius);
+  background: var(--zn-panel);
+}
+
+.za-questions {
+  border-inline-start: 3px solid var(--zn-accent);
+}
+
+.za-refused {
+  border-inline-start: 3px solid var(--bad);
+}
+
+.za-question-list {
+  margin: 14px 0 16px;
+  padding-inline-start: 20px;
+  max-width: 82ch;
+}
+
+.za-question-list li {
+  margin: 0 0 8px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--tx2);
+}
+
+.za-refused-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.za-refused-list li {
+  padding: 12px;
+  border: 1px solid var(--zn-line);
+  border-radius: 11px;
+  background: var(--s2);
+}
+
+.za-refused-name {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--bad);
+  overflow-wrap: anywhere;
+}
+
+.za-why {
+  margin: 6px 0 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--tx2);
+}
+
+/* ── buttons and foot ──────────────────────────────────────────────────── */
+
+.za-cta,
+.za-ghost {
+  display: inline-block;
+  padding: 10px 16px;
+  border-radius: 11px;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    filter 0.16s ease,
+    border-color 0.16s ease;
+}
+
+.za-cta {
+  border: 1px solid transparent;
+  background: var(--zn-accent);
+  color: var(--accent-ink);
+}
+
+.za-ghost {
+  border: 1px solid var(--zn-line);
+  background: transparent;
+  color: var(--zn-text);
+}
+
+.za-cta:hover,
+.za-ghost:hover {
+  filter: brightness(1.07);
+}
+
+.za-ghost:hover {
+  border-color: var(--accent-25);
+}
+
+.za-foot {
+  margin: 24px 0 0;
+  padding: 18px;
+  border: 1px solid var(--zn-line);
+  border-radius: var(--radius);
+  background: var(--zn-panel);
+}
+
+.za-honest {
+  margin: 0 0 14px;
+  max-width: 82ch;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--zn-faint);
+}
+
+.za-ctas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+@media (max-width: 560px) {
+  .za-page {
+    padding: 18px 14px 80px;
+  }
+  .za-ladder,
+  .za-case-list {
+    grid-template-columns: 1fr;
+  }
+  .za-cta,
+  .za-ghost {
+    width: 100%;
+    text-align: center;
+  }
+  .za-state {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .za-layer::before {
+    animation: none;
+  }
+  .za-layer,
+  .za-mode,
+  .za-cta,
+  .za-ghost {
+    transition: none;
+  }
+}

@@ -1,0 +1,27 @@
+node_modules
+.DS_Store
+.next
+out
+dist
+*.local
+.env
+.env.*
+!.env.example
+.vercel
+tsconfig.tsbuildinfo
+
+.env*
+.idea
+
+# images made by the free model (stored on the server)
+.free-media
+
+# AI Router settings saved on a normal server (encrypted)
+.router
+
+# local-only: the standalone page served on :8080 (source of truth is reports/site.html)
+public-site/
+
+# kept on disk, out of git: 7 MB of video is not worth the snapshot budget
+reports/film/
+scripts/gpu/.motion-cache/

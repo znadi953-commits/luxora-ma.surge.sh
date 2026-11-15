@@ -1,0 +1,792 @@
+/* /content — one idea, six rooms, thirty pieces.
+ *
+ * Its own prefix (zc-) so it cannot collide with anything else in the studio. The diagram is built
+ * out of plain blocks and two rails: the idea at the top, six rooms on the rail, the count of pieces
+ * at the bottom — the same shape as the picture, drawn in the studio's own type and lime accent.
+ *
+ * Nothing here loads anything external: no font, no image, no script. It renders the same in a
+ * screenshot, in an iframe and on a phone.
+ */
+
+.zc-page {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 26px 18px 96px;
+}
+
+/* ── head ─────────────────────────────────────────────────────────────── */
+
+.zc-eyebrow {
+  margin: 0 0 8px;
+  font-size: 11.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--zn-accent);
+}
+
+.zc-head h1 {
+  margin: 0;
+  font-size: clamp(26px, 3.6vw, 38px);
+  letter-spacing: -0.025em;
+}
+
+.zc-head > p {
+  margin: 8px 0 0;
+  max-width: 78ch;
+  color: var(--zn-faint);
+  font-size: 14.5px;
+  line-height: 1.6;
+}
+
+/* ── the door ─────────────────────────────────────────────────────────── */
+
+.zc-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px 12px;
+  margin: 20px 0 10px;
+  padding: 14px;
+  border: 1px solid var(--zn-line);
+  border-radius: 16px;
+  background: var(--zn-panel);
+}
+
+.zc-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.zc-field-wide {
+  grid-column: 1 / -1;
+}
+
+.zc-field > span {
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--zn-faint);
+}
+
+.zc-field > span i {
+  font-style: normal;
+  opacity: 0.6;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.zc-field input {
+  min-width: 0;
+  padding: 11px 13px;
+  border-radius: 11px;
+  border: 1px solid var(--zn-line);
+  background: var(--zn-panel-2, var(--zn-panel));
+  color: var(--zn-text);
+  font: inherit;
+  font-size: 15px;
+}
+
+.zc-field-wide input {
+  font-size: 16.5px;
+}
+
+.zc-field input:focus-visible {
+  outline: 2px solid var(--zn-accent);
+  outline-offset: 1px;
+}
+
+.zc-seg {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid var(--zn-line);
+  border-radius: 11px;
+  background: var(--zn-panel-2, var(--zn-panel));
+}
+
+.zc-seg button {
+  flex: 1;
+  padding: 7px 4px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--zn-faint);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.zc-seg button[aria-pressed="true"] {
+  background: var(--zn-accent);
+  color: #08090a;
+  font-weight: 600;
+}
+
+.zc-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+
+.zc-run {
+  padding: 12px 22px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: var(--zn-accent);
+  color: #08090a;
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.zc-run:hover {
+  filter: brightness(1.06);
+}
+
+.zc-dry {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  color: var(--zn-faint);
+  cursor: pointer;
+}
+
+.zc-dry input {
+  accent-color: var(--zn-accent);
+}
+
+.zc-examples {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  color: var(--zn-faint);
+}
+
+.zc-examples button {
+  padding: 5px 10px;
+  border: 1px solid var(--zn-line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--zn-faint);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.zc-examples button:hover {
+  color: var(--zn-text);
+  border-color: var(--zn-accent);
+}
+
+.zc-error {
+  margin: 10px 0 0;
+  padding: 10px 13px;
+  border: 1px solid color-mix(in srgb, #ff6b6b 45%, transparent);
+  border-radius: 11px;
+  background: color-mix(in srgb, #ff6b6b 10%, transparent);
+  color: var(--zn-text);
+  font-size: 13.5px;
+}
+
+.zc-restore {
+  margin: 12px 0 0;
+  font-size: 12.5px;
+  color: var(--zn-faint);
+}
+
+.zc-restore button {
+  margin-left: 8px;
+  padding: 3px 9px;
+  border: 1px solid var(--zn-line);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--zn-accent);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+/* ── the diagram ──────────────────────────────────────────────────────── */
+
+.zc-map {
+  margin: 22px 0 6px;
+  padding: 18px 14px 20px;
+  border: 1px solid var(--zn-line);
+  border-radius: 18px;
+  background:
+    radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--zn-accent) 8%, transparent), transparent 62%),
+    var(--zn-panel);
+}
+
+.zc-node {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 11px 14px;
+  border: 1px solid var(--zn-line);
+  border-radius: 13px;
+  background: var(--zn-panel-2, var(--zn-panel));
+}
+
+.zc-node-idea {
+  max-width: 620px;
+  margin: 0 auto;
+}
+
+.zc-node-idea strong {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.zc-node-k {
+  flex: none;
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--zn-accent);
+}
+
+.zc-node-out {
+  max-width: 640px;
+  margin: 0 auto;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.zc-node-out strong {
+  display: block;
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+}
+
+.zc-node-out strong em {
+  font-style: normal;
+  color: var(--zn-faint);
+  font-size: 12.5px;
+}
+
+.zc-node-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 11.5px;
+  color: var(--zn-faint);
+}
+
+/* the thirty squares: six rooms of five, filling as the pieces arrive */
+.zc-squares {
+  display: grid;
+  grid-template-columns: repeat(10, 9px);
+  gap: 3px;
+  flex: none;
+}
+
+.zc-squares span {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--zn-text) 12%, transparent);
+  transition: background 220ms ease, transform 220ms ease;
+}
+
+.zc-squares span.on {
+  background: var(--zn-accent);
+  transform: scale(1.04);
+}
+
+/* the rail: a line from the idea down to the rooms, and from the rooms down to the count */
+.zc-rail {
+  position: relative;
+  height: 26px;
+  margin: 0 auto;
+  width: 1px;
+  background: color-mix(in srgb, var(--zn-accent) 40%, var(--zn-line));
+}
+
+.zc-rail::before,
+.zc-rail::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  width: 5px;
+  height: 5px;
+  margin-left: -2.5px;
+  border-radius: 50%;
+  background: var(--zn-accent);
+  opacity: 0.55;
+}
+
+.zc-rail::before {
+  top: -2px;
+}
+
+.zc-rail::after {
+  bottom: -2px;
+}
+
+.zc-rooms {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.zc-room {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 11px 11px;
+  border: 1px solid var(--zn-line);
+  border-radius: 12px;
+  background: var(--zn-panel-2, var(--zn-panel));
+  transition: border-color 200ms ease, box-shadow 240ms ease, transform 240ms ease;
+}
+
+.zc-room h3 {
+  margin: 4px 0 0;
+  font-size: 14px;
+  letter-spacing: -0.01em;
+}
+
+.zc-room-kicker {
+  margin: 0;
+  font-size: 10.5px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--zn-accent);
+  opacity: 0.85;
+}
+
+.zc-room-role {
+  margin: 4px 0 6px;
+  font-size: 11.5px;
+  line-height: 1.42;
+  color: var(--zn-faint);
+  min-height: 4.2em;
+}
+
+.zc-room-top {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.zc-room-n {
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--zn-faint);
+}
+
+.zc-room-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--zn-text) 22%, transparent);
+}
+
+.zc-room-count {
+  margin-left: auto;
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--zn-faint);
+}
+
+.zc-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 3px;
+  margin-top: auto;
+  min-height: 36px;
+}
+
+.zc-chips span {
+  padding: 2px 6px;
+  border: 1px solid var(--zn-line);
+  border-radius: 999px;
+  font-size: 9.5px;
+  letter-spacing: 0.02em;
+  color: var(--zn-faint);
+  white-space: nowrap;
+}
+
+.zc-room-forms {
+  margin: 5px 0 0;
+  min-height: 2.6em;
+  font-size: 9.5px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--zn-accent) 70%, var(--zn-faint));
+}
+
+.zc-room-meta,
+.zc-room-pass {
+  margin: 5px 0 0;
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--zn-faint);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.zc-room-pass {
+  color: var(--zn-accent);
+  opacity: 0.8;
+}
+
+/* the three states the picture has no room for, and the run needs */
+.zc-room.zc-working {
+  border-color: var(--zn-accent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--zn-accent) 35%, transparent), 0 8px 26px -18px var(--zn-accent);
+  transform: translateY(-2px);
+}
+
+.zc-room.zc-working .zc-room-dot {
+  background: var(--zn-accent);
+  animation: zc-pulse 1.15s ease-in-out infinite;
+}
+
+.zc-room.zc-done .zc-room-dot {
+  background: var(--zn-accent);
+}
+
+.zc-room.zc-failed {
+  border-color: color-mix(in srgb, #ff6b6b 55%, var(--zn-line));
+}
+
+.zc-room.zc-failed .zc-room-dot {
+  background: #ff6b6b;
+}
+
+@keyframes zc-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--zn-accent) 60%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--zn-accent) 0%, transparent);
+  }
+}
+
+.zc-progress {
+  height: 2px;
+  margin: 14px auto 0;
+  max-width: 640px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--zn-text) 10%, transparent);
+  overflow: hidden;
+}
+
+.zc-progress span {
+  display: block;
+  height: 100%;
+  background: var(--zn-accent);
+  transition: width 260ms ease;
+}
+
+/* ── what the run said about itself ───────────────────────────────────── */
+
+.zc-warns {
+  margin: 18px 0 0;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--zn-accent) 34%, var(--zn-line));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--zn-accent) 6%, transparent);
+}
+
+.zc-warns h2 {
+  margin: 0 0 6px;
+  font-size: 12px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--zn-accent);
+}
+
+.zc-warns ul {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--zn-faint);
+}
+
+/* ── the pieces ───────────────────────────────────────────────────────── */
+
+.zc-out {
+  margin-top: 22px;
+}
+
+.zc-block {
+  margin: 22px 0 0;
+}
+
+.zc-block > header {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 9px;
+  padding-bottom: 7px;
+  border-bottom: 1px solid var(--zn-line);
+}
+
+.zc-block > header h2 {
+  margin: 0;
+  font-size: 15px;
+  letter-spacing: -0.01em;
+}
+
+.zc-block > header h2 span {
+  margin-left: 8px;
+  font-size: 11.5px;
+  font-weight: 400;
+  color: var(--zn-faint);
+}
+
+.zc-copy-all,
+.zc-copy {
+  margin-left: auto;
+  padding: 4px 9px;
+  border: 1px solid var(--zn-line);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--zn-faint);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.zc-copy-all:hover,
+.zc-copy:hover {
+  color: var(--zn-accent);
+  border-color: var(--zn-accent);
+}
+
+.zc-pieces {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 10px;
+}
+
+.zc-piece {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 13px;
+  border: 1px solid var(--zn-line);
+  border-radius: 12px;
+  background: var(--zn-panel);
+}
+
+.zc-piece-flagged {
+  border-color: color-mix(in srgb, #f0b429 45%, var(--zn-line));
+}
+
+.zc-piece-top {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.zc-piece-n {
+  flex: none;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  color: var(--zn-accent);
+  opacity: 0.8;
+}
+
+.zc-piece-top h3 {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.35;
+  letter-spacing: -0.005em;
+}
+
+.zc-piece-body {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  color: var(--zn-text);
+  overflow-wrap: anywhere;
+}
+
+.zc-piece-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 10.5px;
+}
+
+.zc-tag {
+  padding: 2px 7px;
+  border: 1px solid var(--zn-line);
+  border-radius: 999px;
+  text-transform: lowercase;
+  color: var(--zn-faint);
+}
+
+.zc-ok {
+  color: var(--zn-accent);
+  opacity: 0.85;
+}
+
+.zc-bad {
+  color: #f0b429;
+}
+
+.zc-piece-act {
+  margin: 0;
+  padding-top: 7px;
+  border-top: 1px dashed var(--zn-line);
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--zn-faint);
+}
+
+/* ── keep it ──────────────────────────────────────────────────────────── */
+
+.zc-keep,
+.zc-honest {
+  margin: 26px 0 0;
+  padding: 14px 16px;
+  border: 1px solid var(--zn-line);
+  border-radius: 14px;
+  background: var(--zn-panel);
+}
+
+.zc-keep h2,
+.zc-honest h2 {
+  margin: 0 0 6px;
+  font-size: 14px;
+}
+
+.zc-keep p {
+  margin: 0 0 10px;
+  max-width: 76ch;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--zn-faint);
+}
+
+.zc-keep-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.zc-keep-actions button {
+  padding: 9px 14px;
+  border: 1px solid var(--zn-line);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--zn-text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.zc-keep-actions button:hover {
+  border-color: var(--zn-accent);
+  color: var(--zn-accent);
+}
+
+.zc-keep-actions button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.zc-honest-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+}
+
+.zc-honest h3 {
+  margin: 8px 0 6px;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--zn-accent);
+}
+
+.zc-honest ul {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--zn-faint);
+}
+
+.zc-honest code {
+  padding: 1px 5px;
+  border: 1px solid var(--zn-line);
+  border-radius: 5px;
+  font-size: 11.5px;
+  color: var(--zn-text);
+}
+
+/* ── narrow: the six rooms keep their order, two by two ───────────────── */
+
+@media (max-width: 900px) {
+  .zc-rooms {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .zc-rail {
+    display: none;
+  }
+
+  .zc-node-idea,
+  .zc-node-out {
+    margin: 10px 0 0;
+    max-width: none;
+  }
+}
+
+@media (max-width: 620px) {
+  .zc-rooms {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .zc-room-role {
+    min-height: 0;
+  }
+
+  .zc-node-out {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .zc-squares {
+    grid-template-columns: repeat(15, 9px);
+  }
+}
+
+@media print {
+  .zc-form,
+  .zc-keep-actions,
+  .zc-copy,
+  .zc-copy-all,
+  .zc-examples,
+  .zc-actions,
+  .zc-warns {
+    display: none !important;
+  }
+
+  .zc-piece {
+    break-inside: avoid;
+  }
+}

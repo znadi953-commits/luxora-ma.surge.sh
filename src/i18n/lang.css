@@ -1,0 +1,56 @@
+/* the language switch: three letters, the active one lit — nothing more, it sits in a bar that is
+   already full */
+.lang-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--line-2, rgba(255, 255, 255, 0.12));
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--s2, #16181a) 70%, transparent);
+}
+.lang-switch button {
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--tx3, #7d8587);
+  /* 10.5px was below the legibility floor: three letters a client taps to read the site in his own
+     language are functional text, not decoration */
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+.lang-switch button:hover {
+  color: var(--tx, #eef0f0);
+}
+.lang-switch button[aria-pressed="true"] {
+  background: var(--accent, #d1fe17);
+  color: var(--accent-ink, #141a02);
+}
+.lang-switch--compact button {
+  padding: 3px 6px;
+  font-size: 10px;
+}
+
+/* the translated surfaces read right-to-left when Arabic is chosen; the tools inside keep their
+   own layout, because a mirrored timeline is a bug and not a translation */
+body[data-dir="rtl"] .zn-nav-links,
+body[data-dir="rtl"] .zn-drawer,
+body[data-dir="rtl"] .land-hero-copy,
+body[data-dir="rtl"] .land-sheet,
+body[data-dir="rtl"] .hub-page > .hub-head,
+body[data-dir="rtl"] .hub-section-head,
+body[data-dir="rtl"] .ins-head,
+body[data-dir="rtl"] .ins-room-copy {
+  direction: rtl;
+  text-align: right;
+}
+body[data-dir="rtl"] .land-micro,
+body[data-dir="rtl"] .hub-strip,
+body[data-dir="rtl"] code {
+  direction: ltr;
+}

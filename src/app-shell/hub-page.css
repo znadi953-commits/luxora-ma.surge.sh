@@ -1,0 +1,208 @@
+/* The shell around a hub page: one header, a strip of anchors, and the tools mounted underneath.
+   Colours come from `.zn` / `.rt`; nothing here defines a colour of its own except the accent. */
+
+.hub-page {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 36px 20px 100px;
+}
+
+.hub-head {
+  max-width: 78ch;
+}
+
+.hub-kicker {
+  margin: 0;
+  color: var(--accent);
+  font-size: 11.5px;
+  font-weight: 650;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.hub-head h1 {
+  margin: 12px 0 10px;
+  font-size: clamp(28px, 4vw, 44px);
+  line-height: 1.06;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.hub-lead {
+  margin: 0;
+  max-width: 70ch;
+  color: var(--tx2);
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+/* the strip stays under the bar while the page scrolls: on a page that is six tools tall, the way
+   back to the top is not a scroll, it is a click */
+.hub-strip {
+  position: sticky;
+  top: 58px;
+  z-index: 5;
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin: 22px -20px 8px;
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in oklab, var(--bg) 88%, transparent);
+  backdrop-filter: blur(12px);
+}
+.hub-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.hub-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex: none;
+  padding: 7px 12px 7px 9px;
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--s2) 70%, transparent);
+  color: var(--tx2);
+  font-size: 12.5px;
+  font-weight: 550;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: border-color 0.16s ease, color 0.16s ease, background-color 0.16s ease;
+}
+.hub-pill b {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--s4);
+  color: var(--tx3);
+  font-size: 10.5px;
+  font-weight: 700;
+}
+.hub-pill:hover {
+  border-color: var(--accent-25);
+  color: var(--tx);
+}
+.hub-pill:hover b {
+  background: var(--accent-10);
+  color: var(--accent);
+}
+
+.hub-section {
+  padding-top: 34px;
+  scroll-margin-top: 108px;
+}
+
+.hub-section-head {
+  display: flex;
+  gap: 14px;
+  align-items: baseline;
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.hub-n {
+  flex: none;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.hub-section-head h2 {
+  margin: 0;
+  font-size: clamp(19px, 2.2vw, 25px);
+  letter-spacing: -0.02em;
+}
+
+.hub-section-head p {
+  margin: 6px 0 0;
+  max-width: 72ch;
+  color: var(--tx2);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+/* the tool brings its own layout; this only guarantees it gets the whole width */
+.hub-mount {
+  min-width: 0;
+  /* a mount is a box in the page, not the page itself — and it is its own paint context, so a
+     client's decoration cannot leak over the section above it */
+  position: relative;
+  isolation: isolate;
+}
+
+/* a code block scrolls inside its own box; it is never allowed to widen the page */
+.hub-mount pre {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.hub-mount :is(.cb-list, .cb-card, .cb-actions, .cb-card header) {
+  min-width: 0;
+}
+
+/* ── a client that was written to BE the page ─────────────────────────
+   Several tools were built as the whole screen: a room painted behind everything with a fixed,
+   inset-0 gradient, and a `min-height: 100dvh`. Mounted inside a section, that room covered the
+   page — /chat rendered its title and the chat itself invisible under the copilot's own fixed
+   backdrop, and the visitor saw an empty screen. Inside a mount the room becomes a section:
+   the decoration stays, the fixed frame goes. */
+.hub-mount .cp {
+  min-height: 0;
+  background: transparent;
+}
+.hub-mount .cp::before,
+.hub-mount .cp::after {
+  position: absolute;
+}
+
+.hub-note {
+  margin: 10px 0 0;
+  color: var(--tx3);
+  font-size: 12.5px;
+}
+
+.hub-offer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 44px;
+  padding: 18px 20px;
+  border: 1px solid var(--line-2);
+  border-radius: 16px;
+  background: var(--s2);
+}
+.hub-offer p {
+  margin: 0;
+  max-width: 62ch;
+  color: var(--tx2);
+  font-size: 14px;
+}
+.hub-cta {
+  flex: none;
+  padding: 10px 18px;
+  border-radius: 11px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 13.5px;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+@media (max-width: 640px) {
+  .hub-strip {
+    top: 52px;
+  }
+  .hub-section-head {
+    flex-direction: column;
+    gap: 6px;
+  }
+}

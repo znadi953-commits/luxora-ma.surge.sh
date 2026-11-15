@@ -1,0 +1,268 @@
+/* The 50-step path — a numbered route, not a course shell. */
+.pa-page {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 24px 20px 80px;
+  color: var(--vz-tx, #e9f2ff);
+}
+.pa-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 20px;
+  align-items: center;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--vz-line, rgba(150, 200, 255, 0.14));
+}
+.pa-kicker {
+  font-family: var(--vz-mono, ui-monospace, monospace);
+  font-size: 9.5px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--vz-tx-3, #66788f);
+}
+.pa-head h1 {
+  margin: 6px 0 8px;
+  font-size: clamp(28px, 4.2vw, 44px);
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+}
+.pa-head h1 em {
+  font-style: normal;
+  color: var(--vz-lime, #d1fe17);
+}
+.pa-head p {
+  margin: 0;
+  max-width: 72ch;
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--vz-tx-2, #9db0c6);
+}
+.pa-ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 118px;
+  height: 118px;
+}
+.pa-ring svg {
+  width: 118px;
+  height: 118px;
+  transform: rotate(-90deg);
+}
+.pa-ring-bg,
+.pa-ring-fg {
+  fill: none;
+  stroke-width: 8;
+}
+.pa-ring-bg {
+  stroke: rgba(150, 200, 255, 0.12);
+}
+.pa-ring-fg {
+  stroke: var(--vz-lime, #d1fe17);
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 8px rgba(209, 254, 23, 0.4));
+  transition: stroke-dasharray 0.4s ease;
+}
+.pa-ring-text {
+  position: absolute;
+  text-align: center;
+}
+.pa-ring-text b {
+  display: block;
+  font-size: 22px;
+  letter-spacing: -0.02em;
+}
+.pa-ring-text span {
+  font-family: var(--vz-mono, ui-monospace, monospace);
+  font-size: 9.5px;
+  color: var(--vz-tx-3, #66788f);
+}
+
+.pa-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--vz-line, rgba(150, 200, 255, 0.14));
+  background: rgba(10, 15, 22, 0.72);
+}
+.pa-seg {
+  display: inline-flex;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 9px;
+  border: 1px solid var(--vz-line, rgba(150, 200, 255, 0.14));
+}
+.pa-seg button {
+  height: 26px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--vz-tx-3, #66788f);
+  font-size: 11.5px;
+  cursor: pointer;
+}
+.pa-seg button[aria-pressed="true"] {
+  background: rgba(209, 254, 23, 0.14);
+  color: var(--vz-lime, #d1fe17);
+}
+.pa-next {
+  flex: 1;
+  min-width: 220px;
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--vz-tx-2, #9db0c6);
+}
+.pa-next b {
+  color: var(--vz-tx, #e9f2ff);
+}
+.pa-next--done {
+  color: var(--vz-lime, #d1fe17);
+}
+.pa-reset {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--vz-line, rgba(150, 200, 255, 0.14));
+  background: transparent;
+  color: var(--vz-tx-3, #66788f);
+  font-size: 11px;
+  cursor: pointer;
+}
+.pa-reset:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.pa-stages {
+  display: grid;
+  gap: 18px;
+}
+.pa-stage-head {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--vz-line, rgba(150, 200, 255, 0.1));
+}
+.pa-stage-head b {
+  font-size: 14px;
+  letter-spacing: -0.01em;
+}
+.pa-stage-head span {
+  font-size: 11px;
+  color: var(--vz-tx-3, #66788f);
+}
+.pa-stage-head i {
+  margin-left: auto;
+  font-style: normal;
+  font-family: var(--vz-mono, ui-monospace, monospace);
+  font-size: 10px;
+  color: var(--vz-tx-3, #66788f);
+}
+.pa-steps {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.pa-step {
+  display: flex;
+  gap: 11px;
+  padding: 10px 12px;
+  border-radius: 11px;
+  border: 1px solid var(--vz-line, rgba(150, 200, 255, 0.12));
+  background: rgba(255, 255, 255, 0.022);
+}
+.pa-step[data-done="1"] {
+  border-color: rgba(94, 224, 138, 0.28);
+  background: rgba(94, 224, 138, 0.05);
+}
+.pa-tick {
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid var(--vz-line-2, rgba(150, 200, 255, 0.28));
+  background: rgba(6, 9, 14, 0.7);
+  color: var(--vz-tx-2, #9db0c6);
+  font-family: var(--vz-mono, ui-monospace, monospace);
+  font-size: 11px;
+  cursor: pointer;
+}
+.pa-tick[aria-pressed="true"] {
+  border-color: var(--vz-mint, #5ee08a);
+  background: rgba(94, 224, 138, 0.18);
+  color: var(--vz-mint, #5ee08a);
+}
+.pa-step-body {
+  min-width: 0;
+}
+.pa-step-body > b {
+  font-size: 13px;
+  font-weight: 600;
+}
+.pa-step[data-done="1"] .pa-step-body > b {
+  text-decoration: line-through;
+  color: var(--vz-tx-3, #66788f);
+}
+.pa-step-body p {
+  margin: 2px 0 6px;
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: var(--vz-tx-2, #9db0c6);
+}
+.pa-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  font-size: 11px;
+}
+.pa-links a {
+  color: var(--vz-cyan, #7ce7ff);
+  text-decoration: none;
+}
+.pa-links a:hover {
+  text-decoration: underline;
+}
+.pa-links .pa-here {
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(209, 254, 23, 0.3);
+  color: var(--vz-lime, #d1fe17);
+}
+.pa-note,
+.pa-loading {
+  margin: 20px 0 0;
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--vz-tx-3, #66788f);
+}
+@media (max-width: 720px) {
+  .pa-page {
+    padding: 16px 12px 72px;
+  }
+  .pa-head {
+    grid-template-columns: 1fr;
+  }
+  .pa-ring {
+    justify-self: start;
+    width: 96px;
+    height: 96px;
+  }
+  .pa-ring svg {
+    width: 96px;
+    height: 96px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pa-ring-fg {
+    transition: none;
+  }
+}

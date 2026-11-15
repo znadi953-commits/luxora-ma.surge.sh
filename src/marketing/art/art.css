@@ -1,0 +1,552 @@
+/* The two drawings, moving.
+ *
+ * Every rule here is a transform or an opacity on an SVG the page already painted: nothing is
+ * fetched, nothing is measured, nothing runs on the main thread but the compositor. A reader who
+ * asked the system for less motion gets the same drawing, standing still — the scene never becomes
+ * an empty box, which is the failure mode of every "animated illustration" that hides itself.
+ */
+
+.art {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  --art-lime: var(--accent, #c8f751);
+}
+
+/* ── the studio, isometric ─────────────────────────────────────────────── */
+
+.art-grid line {
+  stroke: color-mix(in srgb, var(--art-lime) 9%, transparent);
+  stroke-width: 0.8;
+}
+
+.art-grid {
+  animation: art-breathe 9s ease-in-out infinite;
+}
+
+.art-wall-left {
+  stroke: color-mix(in srgb, var(--art-lime) 16%, transparent);
+  stroke-width: 0.8;
+}
+
+.art-wall-right {
+  stroke: color-mix(in srgb, var(--art-lime) 10%, transparent);
+  stroke-width: 0.8;
+}
+
+/* the near edges: a hairline that glows, over a wide soft copy of itself */
+.art-edge {
+  fill: none;
+  stroke: var(--art-lime);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--art-lime) 65%, transparent));
+}
+
+.art-rim {
+  fill: none;
+  stroke: color-mix(in srgb, var(--art-lime) 26%, transparent);
+  stroke-width: 0.7;
+  stroke-dasharray: 3 5;
+  animation: art-march 14s linear infinite;
+}
+
+/* the pulse that runs along each near edge, one room after the other */
+.art-pulse {
+  stroke: #ffffff;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-dasharray: 16 260;
+  opacity: 0;
+  animation: art-sweep 6s linear infinite;
+}
+
+.art-room:nth-of-type(2) .art-pulse {
+  animation-delay: 0.6s;
+}
+
+.art-room:nth-of-type(3) .art-pulse {
+  animation-delay: 1.2s;
+}
+
+@keyframes art-sweep {
+  0% {
+    stroke-dashoffset: 40;
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.95;
+  }
+  60% {
+    opacity: 0.9;
+  }
+  100% {
+    stroke-dashoffset: -240;
+    opacity: 0;
+  }
+}
+
+@keyframes art-march {
+  to {
+    stroke-dashoffset: -160;
+  }
+}
+
+@keyframes art-breathe {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* the icons float a few pixels, each on its own clock so the room never looks mechanical */
+.art-icon {
+  animation: art-float 7s ease-in-out infinite;
+}
+
+.art-room:nth-of-type(2) .art-icon {
+  animation-delay: 1.4s;
+}
+
+.art-room:nth-of-type(3) .art-icon {
+  animation-delay: 2.6s;
+}
+
+.art-icon-body {
+  fill: color-mix(in srgb, var(--art-lime) 14%, transparent);
+  stroke: var(--art-lime);
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--art-lime) 70%, transparent));
+}
+
+.art-icon-dot {
+  fill: var(--art-lime);
+  animation: art-blink 2.4s ease-in-out infinite;
+}
+
+.art-icon-dot:nth-of-type(2) {
+  animation-delay: 0.3s;
+}
+
+.art-icon-dot:nth-of-type(3) {
+  animation-delay: 0.6s;
+}
+
+.art-icon-line {
+  fill: none;
+  stroke: var(--art-lime);
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.art-plinth {
+  fill: color-mix(in srgb, var(--art-lime) 8%, #0d110e);
+  stroke: color-mix(in srgb, var(--art-lime) 40%, transparent);
+  stroke-width: 0.9;
+}
+
+@keyframes art-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes art-blink {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+
+/* the light path between the rooms: a still line, then a dash travelling along it */
+.art-path {
+  fill: none;
+  stroke: url(#art-path);
+  stroke-width: 1.4;
+  opacity: 0.5;
+}
+
+.art-path-flow {
+  fill: none;
+  stroke: var(--art-lime);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-dasharray: 26 300;
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--art-lime) 70%, transparent));
+  animation: art-travel 5.5s linear infinite;
+}
+
+@keyframes art-travel {
+  from {
+    stroke-dashoffset: 330;
+  }
+  to {
+    stroke-dashoffset: -60;
+  }
+}
+
+/* ── the agents, wireframe ─────────────────────────────────────────────── */
+
+.art-board rect,
+.art-board path {
+  fill: none;
+  stroke: color-mix(in srgb, var(--art-lime) 12%, transparent);
+  stroke-width: 0.9;
+}
+
+.art-board circle {
+  fill: color-mix(in srgb, var(--art-lime) 30%, transparent);
+}
+
+.art-board {
+  animation: art-breathe 11s ease-in-out infinite;
+}
+
+.art-edge-line {
+  stroke: color-mix(in srgb, var(--art-lime) 34%, transparent);
+  stroke-width: 1.1;
+}
+
+.art-edge-flow {
+  stroke: var(--art-lime);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 30 190;
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--art-lime) 75%, transparent));
+  animation: art-travel 4.5s linear infinite;
+}
+
+.art-edges g:nth-child(2n) .art-edge-flow {
+  animation-delay: 0.8s;
+}
+
+.art-edges g:nth-child(3n) .art-edge-flow {
+  animation-delay: 1.6s;
+}
+
+.art-gem-edge {
+  stroke: var(--art-lime);
+  stroke-width: 1.15;
+  opacity: 0.85;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--art-lime) 55%, transparent));
+}
+
+.art-gem-dot {
+  fill: color-mix(in srgb, var(--art-lime) 70%, #ffffff);
+  opacity: 0.75;
+}
+
+/* each solid turns very slowly on itself — enough that the eye catches it, not enough to distract */
+.art-solid {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: art-turn 26s linear infinite;
+  animation-delay: calc(var(--i) * -3s);
+}
+
+.art-solid-core {
+  animation-duration: 18s;
+}
+
+@keyframes art-turn {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.art-halo {
+  animation: art-glow 3.6s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@keyframes art-glow {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(0.94);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+/* ── the same drawings, standing still ─────────────────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  .art *,
+  .art-grid,
+  .art-icon,
+  .art-solid,
+  .art-halo,
+  .art-path-flow,
+  .art-edge-flow,
+  .art-pulse,
+  .art-rim,
+  .art-board {
+    animation: none !important;
+  }
+
+  /* a still frame of the same scene: the flow dashes stay visible where they stopped, so the
+     drawing still shows the light and not a blank line */
+  .art-path-flow,
+  .art-edge-flow {
+    opacity: 0.9;
+    stroke-dasharray: 26 40;
+  }
+
+  .art-pulse {
+    opacity: 0.9;
+  }
+}
+
+/* the pedestal: a lit diamond on the floor and two uprights, so the icon stands on something */
+.art-plinth-side {
+  stroke: color-mix(in srgb, var(--art-lime) 45%, transparent);
+  stroke-width: 1.1;
+  stroke-linecap: round;
+}
+
+.art-icon-body,
+.art-icon-line {
+  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--art-lime) 80%, transparent));
+}
+
+/* ── the three doors ─────────────────────────────────────────────────────
+   Same language as the rest of the page: a floor, a neon edge, a sheet or a screen standing on it.
+   The three scenes are what the section claims — a terminal that answers, a wall that turns, a price
+   that fills in — so the animation is the sentence, not a decoration. */
+
+.art-start {
+  max-height: 168px;
+}
+
+.start-floor {
+  fill: color-mix(in srgb, var(--art-lime) 5%, #0c100d);
+  stroke: color-mix(in srgb, var(--art-lime) 18%, transparent);
+  stroke-width: 0.8;
+}
+
+.start-screen {
+  fill: #0e1310;
+  stroke: color-mix(in srgb, var(--art-lime) 45%, transparent);
+  stroke-width: 1.1;
+}
+
+.start-screen-bar {
+  stroke: color-mix(in srgb, var(--art-lime) 22%, transparent);
+  stroke-width: 0.9;
+}
+
+/* the line that types itself, over and over */
+.start-typed {
+  stroke: var(--art-lime);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 26;
+  animation: start-type 4.2s steps(14, end) infinite;
+}
+
+.start-caret {
+  fill: var(--art-lime);
+  animation: start-blink 1.05s steps(2, end) infinite;
+}
+
+@keyframes start-type {
+  0% {
+    stroke-dashoffset: 26;
+  }
+  55%,
+  90% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: 26;
+  }
+}
+
+@keyframes start-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* the miniature wall: three faces in a row, and the row swings a few degrees, forever */
+.start-shot {
+  fill: #0f1411;
+  stroke: color-mix(in srgb, var(--art-lime) 40%, transparent);
+  stroke-width: 1;
+}
+
+.start-shot-bar {
+  fill: color-mix(in srgb, var(--art-lime) 12%, transparent);
+  stroke: none;
+}
+
+/* the "text" of the miniature screens is drawn as rounded bars, not strokes: at 130 px wide a
+  1 px line turns into a grey smear, while a 2.6 px bar stays legible */
+.start-line,
+.start-line-faint,
+.start-line-strong {
+  fill: color-mix(in srgb, var(--art-lime) 34%, transparent);
+}
+
+.start-line-faint {
+  fill: color-mix(in srgb, var(--art-lime) 20%, transparent);
+}
+
+.start-line-strong {
+  fill: color-mix(in srgb, var(--art-lime) 72%, transparent);
+}
+
+/* the sheet lifts a few pixels off its floor, so it reads as standing on it rather than painted on */
+.start-screen-lift {
+  animation: start-hover 8s ease-in-out infinite;
+}
+
+@keyframes start-hover {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+/* the lit band at the foot of the floor */
+.start-plinth {
+  fill: none;
+  stroke: color-mix(in srgb, var(--art-lime) 30%, transparent);
+  stroke-width: 0.7;
+}
+
+.start-underline {
+  stroke: color-mix(in srgb, var(--art-lime) 20%, transparent);
+  stroke-width: 0.8;
+  stroke-dasharray: 4 6;
+  animation: art-march 12s linear infinite;
+}
+
+.start-beam {
+  stroke: var(--art-lime);
+  stroke-width: 1.4;
+  opacity: 0.55;
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--art-lime) 70%, transparent));
+  animation: art-breathe 4.4s ease-in-out infinite;
+}
+
+.start-drum {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: start-swing 9s ease-in-out infinite;
+}
+
+@keyframes start-swing {
+  0%,
+  100% {
+    transform: rotate(-4deg) translateY(0);
+  }
+  50% {
+    transform: rotate(4deg) translateY(-3px);
+  }
+}
+
+/* the price line fills in, then holds, then starts again */
+.start-price {
+  fill: color-mix(in srgb, var(--art-lime) 70%, transparent);
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: start-fill 5.4s ease-in-out infinite;
+}
+
+@keyframes start-fill {
+  0% {
+    transform: scaleX(0.08);
+  }
+  45%,
+  80% {
+    transform: scaleX(1);
+  }
+  100% {
+    transform: scaleX(0.08);
+  }
+}
+
+/* the seal lands with a small overshoot, the way a stamp does */
+.start-seal {
+  animation: start-stamp 5.4s cubic-bezier(0.5, 1.6, 0.4, 1) infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.start-seal-ring {
+  fill: color-mix(in srgb, var(--art-lime) 16%, transparent);
+  stroke: var(--art-lime);
+  stroke-width: 1.3;
+}
+
+@keyframes start-stamp {
+  0%,
+  30% {
+    opacity: 0;
+    transform: scale(1.7) rotate(-14deg);
+  }
+  42% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+  88% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.5) rotate(-10deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .start-typed,
+  .start-caret,
+  .start-screen-lift,
+  .start-underline,
+  .start-beam,
+  .start-drum,
+  .start-price,
+  .start-seal {
+    animation: none !important;
+  }
+
+  /* the still frame still says what the scene says: a typed line, a filled price, a landed seal */
+  .start-typed {
+    stroke-dashoffset: 0;
+  }
+
+  .start-price {
+    transform: scaleX(1);
+  }
+
+  .start-seal {
+    opacity: 1;
+    transform: none;
+  }
+}

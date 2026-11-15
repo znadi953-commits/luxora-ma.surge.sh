@@ -1,0 +1,198 @@
+/* /brain — one page, one job: prove the library exists by letting a person search it. */
+
+.br {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 28px 18px 90px;
+}
+.br-hero {
+  border: 1px solid var(--line-2);
+  border-radius: 20px;
+  padding: 26px 24px;
+  background:
+    radial-gradient(110% 90% at 8% 0%, rgba(95, 240, 255, 0.10), transparent 55%),
+    radial-gradient(90% 80% at 92% 10%, rgba(209, 254, 23, 0.10), transparent 60%), var(--s1);
+}
+.br-kicker {
+  margin: 0;
+  font-size: 11px;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.br-hero h1 {
+  margin: 10px 0 0;
+  font-size: clamp(24px, 3.6vw, 38px);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+.br-hero h1 em {
+  font-style: normal;
+  color: var(--accent);
+}
+.br-hero p {
+  margin: 12px 0 0;
+  color: var(--tx2);
+  font-size: 14px;
+  line-height: 1.75;
+  max-width: 74ch;
+}
+.br-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  margin-top: 20px;
+}
+.br-stats div {
+  border: 1px solid var(--line-2);
+  border-radius: 12px;
+  padding: 11px 13px;
+  background: rgba(255, 255, 255, 0.025);
+}
+.br-stats b {
+  display: block;
+  font-size: 22px;
+  color: var(--accent);
+}
+.br-stats span {
+  display: block;
+  color: var(--tx3);
+  font-size: 11.5px;
+  margin-top: 2px;
+}
+.br-field {
+  position: relative;
+  margin: 22px 0 10px;
+}
+.br-field input {
+  width: 100%;
+  background: var(--s2);
+  border: 1px solid var(--line-2);
+  border-radius: 12px;
+  color: var(--tx);
+  font: inherit;
+  font-size: 14.5px;
+  padding: 13px 14px;
+}
+.br-field input:focus {
+  outline: 2px solid var(--accent-25);
+  border-color: var(--accent);
+}
+.br-busy {
+  position: absolute;
+  inset-inline-end: 14px;
+  top: 14px;
+  color: var(--tx3);
+}
+.br-examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 18px;
+}
+.br-examples button {
+  font: inherit;
+  font-size: 12px;
+  color: var(--tx2);
+  background: var(--s2);
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  padding: 5px 11px;
+  cursor: pointer;
+}
+.br-examples button:hover {
+  color: var(--tx);
+  border-color: var(--accent-25);
+}
+.br-none {
+  color: var(--tx3);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.br-list {
+  display: grid;
+  gap: 10px;
+}
+.br-card {
+  border: 1px solid var(--line-2);
+  border-left: 3px solid var(--line-2);
+  border-radius: 12px;
+  background: var(--s1);
+  padding: 12px 14px;
+}
+.br-card.br-method { border-left-color: #5ff0ff; }
+.br-card.br-tool { border-left-color: #d1fe17; }
+.br-card.br-page { border-left-color: #ff4fa3; }
+.br-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  width: 100%;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.br-kind {
+  font-size: 10.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--tx3);
+}
+.br-title {
+  font-weight: 600;
+  font-size: 14.5px;
+  flex: 1;
+}
+.br-score {
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+  font-size: 12px;
+}
+.br-line {
+  margin: 6px 0 0;
+  color: var(--tx2);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+.br-body {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  background: #0b0c0e;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  color: var(--tx2);
+  font-size: 11.5px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-x: auto;
+}
+.br-why {
+  margin: 8px 0 0;
+  color: var(--tx3);
+  font-size: 11.5px;
+}
+.br-why b {
+  color: var(--tx2);
+}
+.br-why a {
+  color: var(--accent);
+}
+.br-note {
+  margin-top: 26px;
+  border: 1px solid var(--line-2);
+  border-left: 3px solid var(--accent);
+  border-radius: 12px;
+  padding: 14px 16px;
+  color: var(--tx2);
+  font-size: 12.5px;
+  line-height: 1.7;
+}
+.br-note code {
+  color: var(--accent);
+  font-family: ui-monospace, monospace;
+  font-size: 11.5px;
+}

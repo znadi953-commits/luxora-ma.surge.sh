@@ -1,0 +1,254 @@
+/* /runs — a list of checkpoints: one line each, the steps and the answer behind a click. */
+
+.zrun-page {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 24px 16px 100px;
+}
+
+.zrun-kicker {
+  margin: 0;
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--zn-accent);
+}
+
+.zrun-head h1 {
+  margin: 6px 0 0;
+  font-size: clamp(24px, 3.2vw, 32px);
+  letter-spacing: -0.02em;
+}
+
+.zrun-head p {
+  margin: 8px 0 0;
+  max-width: 76ch;
+  color: var(--zn-faint);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.zrun-head a {
+  color: var(--zn-accent);
+}
+
+.zrun-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 16px 0 12px;
+}
+
+.zrun-tools input {
+  flex: 1 1 280px;
+  min-width: 0;
+  padding: 11px 13px;
+  min-height: 44px;
+  border-radius: 11px;
+  border: 1px solid var(--zn-line);
+  background: var(--zn-panel);
+  color: var(--zn-text);
+  font: inherit;
+  font-size: 14px;
+}
+
+.zrun-tools input:focus-visible {
+  outline: 2px solid var(--zn-accent);
+  outline-offset: 1px;
+}
+
+.zrun-mini {
+  display: inline-grid;
+  place-items: center;
+  padding: 9px 12px;
+  min-height: 40px;
+  border-radius: 10px;
+  border: 1px solid var(--zn-line);
+  background: transparent;
+  color: var(--zn-text);
+  font: inherit;
+  font-size: 12.5px;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.zrun-faint {
+  color: var(--zn-faint);
+  font-size: 12.5px;
+}
+
+.zrun-error {
+  margin: 8px 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, #ff6b6b 45%, transparent);
+  background: color-mix(in srgb, #ff6b6b 10%, transparent);
+  font-size: 13px;
+}
+
+.zrun-empty {
+  padding: 20px;
+  border-radius: 14px;
+  border: 1px dashed var(--zn-line);
+  text-align: center;
+}
+
+.zrun-empty p {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+
+.zrun-go {
+  display: inline-grid;
+  place-items: center;
+  margin-top: 8px;
+  padding: 10px 16px;
+  min-height: 42px;
+  border-radius: 11px;
+  background: var(--zn-accent);
+  color: #08131c;
+  font: inherit;
+  font-weight: 600;
+  font-size: 13.5px;
+  text-decoration: none;
+}
+
+.zrun-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.zrun-run {
+  border-radius: 13px;
+  border: 1px solid var(--zn-line);
+  background: var(--zn-panel);
+  overflow: hidden;
+}
+
+.zrun-run.is-open {
+  border-color: color-mix(in srgb, var(--zn-accent) 40%, var(--zn-line));
+}
+
+.zrun-head-line {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 100%;
+  padding: 12px 14px 8px;
+  border: 0;
+  background: none;
+  color: var(--zn-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.zrun-head-line b {
+  font-size: 14px;
+  line-height: 1.4;
+  font-weight: 600;
+}
+
+.zrun-meta {
+  font-size: 11.5px;
+  color: var(--zn-faint);
+}
+
+.zrun-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 0 14px 12px;
+}
+
+.zrun-chip {
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--zn-line);
+  color: var(--zn-faint);
+}
+
+.zrun-chip.is-bad {
+  border-color: color-mix(in srgb, #ff6b6b 45%, transparent);
+  color: #ff9c9c;
+}
+
+.zrun-body {
+  padding: 0 14px 14px;
+  border-top: 1px solid var(--zn-line);
+}
+
+.zrun-steps {
+  margin: 10px 0;
+  padding-left: 18px;
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+.zrun-steps li {
+  margin-bottom: 8px;
+}
+
+.zrun-steps code {
+  display: block;
+  margin: 2px 0;
+  color: var(--zn-faint);
+  font-size: 11.5px;
+  word-break: break-all;
+}
+
+.zrun-steps small {
+  color: #8fe0b0;
+  font-size: 11.5px;
+}
+
+.zrun-steps small.is-bad {
+  color: #ff9c9c;
+}
+
+.zrun-answer h2 {
+  margin: 12px 0 6px;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--zn-faint);
+}
+
+.zrun-answer p {
+  margin: 0;
+  white-space: pre-wrap;
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+
+/* the decision boundary — a person can overturn what the agent decided */
+.zrun-judge {
+  margin-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.09);
+  padding-top: 12px;
+}
+.zrun-judge textarea {
+  width: 100%;
+  min-height: 48px;
+  resize: vertical;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 8px;
+  color: inherit;
+  font: inherit;
+  padding: 8px 10px;
+}
+.zrun-judge-buttons {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.zrun-mini.is-wrong {
+  border-color: rgba(255, 120, 120, 0.5);
+  color: #ff9a9a;
+}

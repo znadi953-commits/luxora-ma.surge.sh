@@ -1,0 +1,578 @@
+/* The visual system the second design pass is built on — "the instrument panel".
+ *
+ * Everything the brief pointed at had the same bones: a dark stage, a map or a sphere as the
+ * subject, small HUD plateaus floating above it with one number each, hairline grids, and a single
+ * bright accent used sparingly. This file is that system once, so /watch, /leads, /seo, /security,
+ * /diagram and the landing CTA all sit in the same room instead of six different ones.
+ *
+ *   stage   — `.vz-stage` … the dark floor, the dotted terrain, the scan sweep
+ *   hull    — `.vz-hud`   … a translucent card with a hairline and a corner tick
+ *   read    — `.vz-stat`  … one number, its label, its delta
+ *   rail    — `.vz-chip`  … a small pill, the only rounded-3 thing in the system
+ *   node    — `.vz-node`  … a card in a graph, with a tone stripe and a status row
+ *
+ * Palettes: `--vz-blue` is the machine (the head, the map, live data), `--vz-lime` is the action
+ * (the accent this site already uses), `--vz-amber` is a warning, `--vz-violet` is voice.
+ */
+
+.vz {
+  --vz-ink: #05070c;
+  --vz-ink-2: #080b12;
+  --vz-panel: rgba(13, 18, 27, 0.72);
+  --vz-panel-2: rgba(18, 24, 35, 0.86);
+  --vz-line: rgba(150, 200, 255, 0.14);
+  --vz-line-2: rgba(150, 200, 255, 0.28);
+  --vz-tx: #e9f2ff;
+  --vz-tx-2: #9db0c6;
+  --vz-tx-3: #66788f;
+  --vz-blue: #38b6ff;
+  --vz-cyan: #7ce7ff;
+  --vz-lime: #d1fe17;
+  --vz-amber: #ffc857;
+  --vz-violet: #b48bff;
+  --vz-mint: #5ee08a;
+  --vz-red: #ff6b6b;
+  --vz-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, monospace;
+  position: relative;
+  isolation: isolate;
+  color: var(--vz-tx);
+}
+
+/* ---------- the stage ---------- */
+.vz-stage {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(1100px 620px at 50% -10%, rgba(56, 182, 255, 0.16), transparent 64%),
+    radial-gradient(900px 700px at 86% 110%, rgba(209, 254, 23, 0.06), transparent 62%),
+    linear-gradient(180deg, #05070c 0%, #070a10 46%, #04060a 100%);
+}
+.vz-stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, rgba(150, 200, 255, 0.07) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(150, 200, 255, 0.07) 1px, transparent 1px);
+  background-size: 72px 72px;
+  mask-image: radial-gradient(circle at 50% 40%, black, transparent 82%);
+}
+/* the sweep: one slow band of light crossing the whole stage */
+.vz-stage::after {
+  content: "";
+  position: absolute;
+  inset: -20% -10%;
+  background: linear-gradient(96deg, transparent 42%, rgba(124, 231, 255, 0.06) 50%, transparent 58%);
+  animation: vz-sweep 14s linear infinite;
+}
+
+@keyframes vz-sweep {
+  0% {
+    transform: translateX(-40%);
+  }
+  100% {
+    transform: translateX(40%);
+  }
+}
+
+/* ---------- the map ---------- */
+.vz-map {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0.9;
+}
+.vz-map .vz-map-dots {
+  fill: rgba(140, 200, 255, 0.28);
+}
+.vz-map .vz-map-land {
+  fill: rgba(56, 182, 255, 0.055);
+  stroke: rgba(120, 200, 255, 0.24);
+  stroke-width: 0.6;
+}
+.vz-map .vz-arc {
+  fill: none;
+  stroke: var(--vz-lime);
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  stroke-dasharray: 4 6;
+  opacity: 0.75;
+  animation: vz-dash 6s linear infinite;
+}
+.vz-map .vz-arc--blue {
+  stroke: var(--vz-cyan);
+  opacity: 0.5;
+}
+.vz-map .vz-pin {
+  fill: var(--vz-lime);
+}
+.vz-map .vz-pin-ring {
+  fill: none;
+  stroke: var(--vz-lime);
+  stroke-width: 1;
+  opacity: 0.6;
+  animation: vz-ping 3.2s ease-out infinite;
+  transform-origin: center;
+}
+.vz-map .vz-pin-label {
+  fill: #dff3ff;
+  font-size: 7.4px;
+  font-family: var(--vz-mono);
+  letter-spacing: 0.06em;
+}
+@keyframes vz-dash {
+  to {
+    stroke-dashoffset: -40;
+  }
+}
+@keyframes vz-ping {
+  0% {
+    r: 2;
+    opacity: 0.8;
+  }
+  100% {
+    r: 12;
+    opacity: 0;
+  }
+}
+
+/* ---------- the chrome sphere (the audit hero) ---------- */
+.vz-sphere {
+  position: relative;
+  width: var(--sphere, 220px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  /* a mirror ball, built the way a mirror ball is lit: a hard specular, a soft secondary from the
+     floor, a dark equator band that reads as the horizon it is standing in, a lime bounce at the
+     bottom where the accent light hits it, and a thin rim that separates it from the hall */
+  background:
+    radial-gradient(circle at 31% 21%, #ffffff 0%, rgba(255, 255, 255, 0.9) 5%, rgba(255, 255, 255, 0.18) 13%, transparent 26%),
+    radial-gradient(circle at 78% 82%, rgba(209, 254, 23, 0.5) 0%, rgba(209, 254, 23, 0.12) 20%, transparent 42%),
+    radial-gradient(ellipse 118% 34% at 50% 54%, rgba(4, 7, 12, 0.9) 0%, rgba(4, 7, 12, 0.42) 44%, transparent 72%),
+    radial-gradient(ellipse 100% 100% at 50% 50%, transparent 82%, rgba(200, 235, 255, 0.22) 94%, transparent 100%),
+    radial-gradient(circle at 62% 34%, rgba(190, 216, 240, 0.52) 0%, rgba(120, 150, 180, 0.3) 24%, transparent 52%),
+    radial-gradient(circle at 42% 70%, rgba(88, 112, 140, 0.55) 0%, transparent 58%),
+    radial-gradient(circle at 50% 50%, #35455c 0%, #16202e 56%, #070b12 86%, #04060a 100%);
+  box-shadow:
+    inset 0 -30px 60px rgba(0, 0, 0, 0.85),
+    inset 0 14px 40px rgba(210, 232, 255, 0.14),
+    inset 0 0 0 1px rgba(190, 225, 255, 0.16),
+    0 0 0 1px rgba(160, 210, 255, 0.2),
+    0 40px 90px rgba(0, 0, 0, 0.75);
+  animation: vz-float 7s ease-in-out infinite;
+}
+.vz-sphere::after {
+  content: "";
+  position: absolute;
+  inset: -18%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(209, 254, 23, 0.28), transparent 62%);
+  z-index: -1;
+  filter: blur(14px);
+  animation: vz-breathe 5s ease-in-out infinite;
+}
+.vz-sphere-floor {
+  position: absolute;
+  left: 50%;
+  bottom: -14%;
+  translate: -50% 0;
+  width: 160%;
+  height: 42%;
+  background:
+    linear-gradient(to bottom, rgba(209, 254, 23, 0.16), transparent 70%),
+    repeating-linear-gradient(to right, rgba(180, 220, 255, 0.16) 0 1px, transparent 1px 34px);
+  mask-image: radial-gradient(ellipse at 50% 0%, black, transparent 72%);
+  transform: perspective(300px) rotateX(62deg);
+  pointer-events: none;
+}
+@keyframes vz-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+@keyframes vz-breathe {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+/* ---------- the hull ---------- */
+.vz-hud {
+  position: relative;
+  border: 1px solid var(--vz-line);
+  border-radius: 14px;
+  background: linear-gradient(180deg, var(--vz-panel-2), var(--vz-panel));
+  backdrop-filter: blur(14px);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+/* the corner tick: the one detail that makes a card read as an instrument and not a div */
+.vz-hud::before,
+.vz-hud::after {
+  content: "";
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border: 1px solid var(--vz-line-2);
+  pointer-events: none;
+}
+.vz-hud::before {
+  top: -1px;
+  left: -1px;
+  border-right: 0;
+  border-bottom: 0;
+  border-top-left-radius: 14px;
+}
+.vz-hud::after {
+  right: -1px;
+  bottom: -1px;
+  border-left: 0;
+  border-top: 0;
+  border-bottom-right-radius: 14px;
+}
+.vz-hud-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 13px;
+  border-bottom: 1px solid var(--vz-line);
+  font-family: var(--vz-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--vz-tx-2);
+}
+.vz-hud-head b {
+  color: var(--vz-tx);
+  font-weight: 600;
+  letter-spacing: 0.1em;
+}
+.vz-hud-head .vz-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--vz-lime);
+  box-shadow: 0 0 8px var(--vz-lime);
+  animation: vz-pulse 1.8s ease-in-out infinite;
+}
+.vz-hud-head .vz-right {
+  margin-left: auto;
+  letter-spacing: 0.04em;
+  text-transform: none;
+  font-family: inherit;
+  font-size: 11px;
+  color: var(--vz-tx-3);
+}
+.vz-hud-body {
+  padding: 14px;
+}
+
+/* ---------- the read ---------- */
+.vz-stat {
+  display: grid;
+  gap: 3px;
+  padding: 12px 14px;
+  border: 1px solid var(--vz-line);
+  border-radius: 12px;
+  background: rgba(10, 15, 22, 0.72);
+}
+.vz-stat-label {
+  font-family: var(--vz-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--vz-tx-3);
+}
+.vz-stat-value {
+  font-size: clamp(22px, 3vw, 34px);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.vz-stat-value[data-tone="lime"] {
+  color: var(--vz-lime);
+}
+.vz-stat-value[data-tone="amber"] {
+  color: var(--vz-amber);
+}
+.vz-stat-value[data-tone="red"] {
+  color: var(--vz-red);
+}
+.vz-stat-delta {
+  font-family: var(--vz-mono);
+  font-size: 10.5px;
+  color: var(--vz-tx-3);
+}
+.vz-stat-delta[data-good="1"] {
+  color: var(--vz-lime);
+}
+.vz-stat-delta[data-good="0"] {
+  color: var(--vz-red);
+}
+
+/* ---------- the rail ---------- */
+.vz-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--vz-line);
+  background: rgba(12, 18, 26, 0.8);
+  font-size: 11.5px;
+  color: var(--vz-tx-2);
+  text-decoration: none;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.15s ease;
+}
+.vz-chip:hover {
+  color: var(--vz-tx);
+  border-color: var(--vz-line-2);
+  background: rgba(24, 34, 46, 0.9);
+}
+.vz-chip[data-on="1"] {
+  color: #10160a;
+  background: var(--vz-lime);
+  border-color: var(--vz-lime);
+  font-weight: 600;
+}
+.vz-chip .vz-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.7;
+}
+
+/* ---------- the node (a card in a graph) ---------- */
+.vz-node {
+  position: relative;
+  border: 1px solid var(--vz-line);
+  border-radius: 11px;
+  background: linear-gradient(180deg, rgba(20, 27, 38, 0.95), rgba(12, 17, 25, 0.95));
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+  padding: 10px 12px 10px 14px;
+  overflow: hidden;
+}
+.vz-node::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--node-tone, var(--vz-blue));
+  opacity: 0.85;
+}
+.vz-node-tag {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  font-family: var(--vz-mono);
+  font-size: 8.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--node-tone, var(--vz-blue));
+  border: 1px solid color-mix(in srgb, var(--node-tone, var(--vz-blue)) 40%, transparent);
+  border-radius: 999px;
+  padding: 1px 6px;
+}
+.vz-node-title {
+  font-size: 13px;
+  font-weight: 620;
+  letter-spacing: -0.01em;
+  color: var(--vz-tx);
+  margin: 0 42px 2px 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vz-node-role {
+  font-family: var(--vz-mono);
+  font-size: 10px;
+  color: var(--vz-tx-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vz-node-rows {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 10px;
+  margin-top: 8px;
+  font-size: 11px;
+  color: var(--vz-tx-2);
+}
+.vz-node-rows dt {
+  font-family: var(--vz-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--vz-tx-3);
+}
+.vz-node-rows dd {
+  margin: 0;
+  color: var(--vz-tx);
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* the link label between two columns of a graph */
+.vz-link-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #121a26;
+  border: 1px solid rgba(209, 254, 23, 0.35);
+  color: var(--vz-lime);
+  font-family: var(--vz-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+
+/* ---------- the glyph tiles ---------- */
+.glyph {
+  --tone: var(--vz-blue);
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  border: 1px solid color-mix(in srgb, var(--tone) 32%, transparent);
+  background:
+    radial-gradient(circle at 30% 20%, color-mix(in srgb, var(--tone) 26%, transparent), transparent 70%),
+    rgba(10, 15, 22, 0.9);
+  color: var(--tone);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--tone) 14%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  flex: 0 0 auto;
+}
+.glyph svg {
+  width: 20px;
+  height: 20px;
+}
+.glyph--gemini,
+.glyph--agent,
+.glyph--search,
+.glyph--map {
+  --tone: var(--vz-blue);
+}
+.glyph--openai,
+.glyph--whisper,
+.glyph--pollinations,
+.glyph--tools,
+.glyph--site,
+.glyph--security {
+  --tone: var(--vz-mint);
+}
+.glyph--groq,
+.glyph--cloudflare,
+.glyph--huggingface,
+.glyph--image,
+.glyph--data {
+  --tone: var(--vz-amber);
+}
+.glyph--elevenlabs,
+.glyph--openrouter,
+.glyph--video,
+.glyph--voice {
+  --tone: var(--vz-violet);
+}
+.glyph--edge {
+  --tone: var(--vz-cyan);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vz-stage::after,
+  .vz-map .vz-arc,
+  .vz-map .vz-pin-ring,
+  .vz-sphere,
+  .vz-sphere::after,
+  .vz-hud-head .vz-dot {
+    animation: none !important;
+  }
+}
+
+/* ---------- the CTA band (landing) ---------- */
+
+.cta { position: relative; overflow: hidden; border-top: 1px solid var(--line, rgba(255,255,255,.08)); padding: 64px 0 72px; }
+.cta-in { width: min(1180px, 100% - 36px); margin: 0 auto; display: grid; grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr); gap: 40px; align-items: start; }
+.cta-head h2 { font-size: clamp(28px, 3.8vw, 46px); line-height: 1.02; letter-spacing: -.045em; margin: 14px 0 0; }
+.cta-head h2 em { font-style: normal; color: #d1fe17; }
+.cta-head p { color: #9db0c6; font-size: 14.5px; line-height: 1.65; margin: 16px 0 0; max-width: 52ch; }
+.cta-kicker { display: inline-flex; align-items: center; gap: 8px; font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; color: #7ce7ff; border: 1px solid rgba(124,231,255,.28); background: rgba(56,182,255,.08); border-radius: 999px; padding: 5px 11px; }
+.cta-kicker .vz-dot { width: 6px; height: 6px; border-radius: 50%; background: #d1fe17; box-shadow: 0 0 8px #d1fe17; animation: vz-pulse 1.8s ease-in-out infinite; }
+@keyframes vz-pulse { 0%,100% { opacity: 1 } 50% { opacity: .3 } }
+.cta-plates { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 8px; margin-top: 24px; }
+.cta-plate { border: 1px solid rgba(150,200,255,.16); border-radius: 11px; padding: 10px 12px; background: rgba(10,15,22,.72); display: grid; gap: 2px; }
+.cta-plate-n { font-size: 26px; font-weight: 700; letter-spacing: -.04em; line-height: 1; font-variant-numeric: tabular-nums; }
+.cta-plate-l { font-family: ui-monospace, Menlo, monospace; font-size: 9px; letter-spacing: .14em; text-transform: uppercase; color: #66788f; }
+.cta-plate--live .cta-plate-n { color: #d1fe17; }
+.cta-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 22px; }
+.cta-btn { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; padding: 11px 17px; border-radius: 11px; border: 1px solid rgba(150,200,255,.22); color: #e9f2ff; text-decoration: none; background: rgba(16,22,32,.8); transition: all .16s ease; }
+.cta-btn:hover { transform: translateY(-1px); border-color: rgba(150,200,255,.4); background: rgba(26,36,50,.9); }
+.cta-btn--solid { background: #d1fe17; border-color: #d1fe17; color: #10160a; box-shadow: 0 12px 30px rgba(209,254,23,.22); }
+.cta-btn--solid:hover { background: #e2ff5c; }
+.cta-btn--quiet { color: #9db0c6; }
+.cta-wall { display: grid; gap: 10px; }
+.cta-row-label { display: flex; align-items: baseline; gap: 10px; font-family: ui-monospace, Menlo, monospace; font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: #66788f; margin-top: 6px; }
+.cta-row-label b { color: #7ce7ff; letter-spacing: .16em; }
+.cta-row-label span { color: #66788f; letter-spacing: .04em; text-transform: none; font-size: 11px; }
+.cta-grid { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 8px; }
+.cta-tile { display: grid; gap: 6px; padding: 11px; border-radius: 12px; border: 1px solid rgba(150,200,255,.13); background: linear-gradient(180deg, rgba(20,27,38,.72), rgba(10,15,22,.72)); text-decoration: none; color: inherit; transition: transform .16s ease, border-color .16s ease, background .16s ease; }
+.cta-tile:hover { transform: translateY(-2px); border-color: rgba(150,200,255,.34); background: linear-gradient(180deg, rgba(28,38,52,.9), rgba(14,20,29,.9)); }
+.cta-tile-name { font-size: 12.5px; font-weight: 620; letter-spacing: -.01em; color: #e9f2ff; }
+.cta-tile-what { font-family: ui-monospace, Menlo, monospace; font-size: 9.5px; line-height: 1.35; color: #66788f; }
+.cta-tile--link:hover .cta-tile-name { color: #d1fe17; }
+@media (max-width: 1000px) { .cta-in { grid-template-columns: 1fr; } .cta-grid { grid-template-columns: repeat(4, minmax(0,1fr)); } }
+@media (max-width: 680px) { .cta { padding: 44px 0 52px; } .cta-plates { grid-template-columns: repeat(2, minmax(0,1fr)); } .cta-grid { grid-template-columns: repeat(3, minmax(0,1fr)); } }
+
+/* ---------- the CTA's map, held under the copy ----------
+ * The plate is the subject of the band, but the band also has a headline to read: at full strength
+ * the city labels and the pins run straight through the paragraph. So the map is pushed to the
+ * right half (where the tiles are) with a mask, and its pins are dimmed under the words — the same
+ * picture, one layer quieter, which is what the reference does with its floating plates too.
+ */
+.cta .vz-stage {
+  mask-image: linear-gradient(100deg, transparent 4%, rgba(0, 0, 0, 0.22) 30%, rgba(0, 0, 0, 0.85) 58%, black 78%);
+  -webkit-mask-image: linear-gradient(100deg, transparent 4%, rgba(0, 0, 0, 0.22) 30%, rgba(0, 0, 0, 0.85) 58%, black 78%);
+}
+.cta .vz-stage .vz-pin-label {
+  font-size: 6.4px;
+  opacity: 0.5;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.cta .vz-stage .vz-map-land {
+  stroke: rgba(120, 200, 255, 0.18);
+}
+.cta .cta-in {
+  position: relative;
+  z-index: 1;
+}
+@media (max-width: 900px) {
+  .cta .vz-stage {
+    mask-image: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.5) 40%, rgba(0, 0, 0, 0.75) 100%);
+    -webkit-mask-image: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.5) 40%, rgba(0, 0, 0, 0.75) 100%);
+  }
+}

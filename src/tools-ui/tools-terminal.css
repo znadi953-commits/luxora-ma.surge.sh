@@ -1,0 +1,686 @@
+/* /tools — le terminal qui enveloppe les huit commandes, et le kit local.
+ *
+ * ── pourquoi ce fichier existe ───────────────────────────────────────────────────────────────────
+ *
+ * `tools.css` est partagé par trois pages (`/caracteres`, `/delivrabilite`, `/tools`) et il n'y
+ * restait, pour cette page-ci, que cinq règles `.lx-card .zp`. Les 57 classes `lx-*` que le composant
+ * pose n'avaient plus **aucune** définition : la page se rendait à nu — texte collé au bord gauche,
+ * boutons de la taille du viewport, icônes SVG sans dimension qui prenaient toute la largeur (un SVG
+ * sans `width`/`height` remplit son conteneur), et une arche blanche de 1240 px en plein milieu de
+ * l'écran. Rien n'était cassé dans le JavaScript : il manquait la feuille.
+ *
+ * Ce fichier-ci ne contient que `lx-*`. Les autres pages gardent `tools.css`, intactes.
+ *
+ * ── trois règles tenues partout ─────────────────────────────────────────────────────────────────
+ *
+ *   1. Tout SVG de ce fichier a une taille explicite. C'est la cause de l'arche : un icône sans
+ *      dimension dans un conteneur sans largeur devient la largeur de l'écran.
+ *   2. Propriétés logiques (`inset-inline-*`, `margin-inline`, `text-align: start`) : la page est en
+ *      français, anglais et arabe, et l'arabe est en RTL.
+ *   3. Couleurs prises dans les tokens de `shell.css` uniquement, jamais de valeur inventée.
+ */
+
+/* ── 1. le cadre de la page ────────────────────────────────────────────────────────────────────── */
+
+.lx-page {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 26px 20px 96px;
+  color: var(--zn-text);
+}
+
+@media (min-width: 1600px) {
+  .lx-page { max-width: 1320px; }
+}
+
+.lx-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 24px;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+
+.lx-head > div:first-child { min-width: 0; flex: 1 1 420px; }
+
+.lx-head-side {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.lx-honest {
+  max-width: 78ch;
+  margin: 10px 0 0;
+  padding: 9px 12px;
+  border-inline-start: 2px solid var(--zn-accent);
+  border-radius: 0 8px 8px 0;
+  background: color-mix(in srgb, var(--zn-accent) 7%, transparent);
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--zn-faint);
+}
+
+.lx-honest strong { color: var(--zn-text); }
+.lx-honest a { color: var(--zn-accent); }
+
+/* ── 2. les deux onglets (Terminal · Local kit) ────────────────────────────────────────────────── */
+
+.lx-seg {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 16px;
+  border: 1px solid var(--zn-line);
+  border-radius: 999px;
+  background: var(--zn-panel);
+}
+
+.lx-seg button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--zn-faint);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.lx-seg button svg { width: 15px; height: 15px; }
+
+.lx-seg button[aria-selected="true"] {
+  background: var(--zn-accent);
+  color: var(--zn-accent-ink, #0a0c05);
+}
+
+.lx-seg button:hover:not([aria-selected="true"]) { color: var(--zn-text); }
+
+/* ── 3. la grille : colonne de huit outils, puis le terminal ───────────────────────────────────── */
+
+.lx-body {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: 1fr;
+  align-items: start;
+}
+
+@media (min-width: 980px) {
+  .lx-body { grid-template-columns: minmax(250px, 300px) minmax(0, 1fr); }
+}
+
+.lx-side { min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+.lx-main { min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+
+/* Sur un téléphone, le terminal passe **avant** la liste : sinon il faut faire défiler huit cartes
+ * pour atteindre la seule chose interactive de la page. Sur grand écran, la liste reste à gauche. */
+@media (max-width: 979px) {
+  .lx-main { order: -1; }
+}
+
+.lx-group { display: flex; flex-direction: column; gap: 7px; }
+
+.lx-group-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--zn-faint);
+}
+
+.lx-group-title svg { width: 13px; height: 13px; }
+
+/* ── 4. une carte d'outil ──────────────────────────────────────────────────────────────────────── */
+
+.lx-card {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--zn-line);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--zn-panel) 78%, transparent);
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.lx-card:hover,
+.lx-card:focus-visible {
+  border-color: var(--zn-accent);
+  background: color-mix(in srgb, var(--zn-accent) 8%, var(--zn-panel));
+}
+
+.lx-card-top {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.lx-card-glyph {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  border: 1px solid var(--zn-line);
+  color: var(--zn-accent);
+}
+
+.lx-card-glyph svg { width: 13px; height: 13px; }
+
+.lx-card-top code {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11.5px;
+  color: var(--zn-accent);
+}
+
+.lx-card-src {
+  flex: 0 0 auto;
+  font-size: 9px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--zn-faint);
+}
+
+.lx-card strong { font-size: 12.5px; font-weight: 650; }
+
+.lx-card small {
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--zn-faint);
+}
+
+/* le chemin en trois tuiles, dans la carte */
+.lx-card .zp {
+  margin: 8px 0 0;
+  width: 100%;
+}
+
+.lx-card .zp-tile {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+}
+
+.lx-card .zp-tile svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 1.9;
+}
+
+.lx-card .zp-label {
+  max-width: 14ch;
+  font-size: 9.5px;
+  line-height: 1.35;
+  color: var(--tx2, var(--zn-faint));
+}
+
+.lx-card .zp-wire {
+  inset-block-start: 12px;
+  inset-inline-start: calc(50% + 17px);
+  width: calc(100% - 34px);
+}
+
+/* le lien vers le kit, sous la colonne */
+.lx-side-link {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 11px;
+  border: 1px dashed var(--zn-line);
+  border-radius: 10px;
+  font-size: 11.5px;
+  color: var(--zn-faint);
+  text-decoration: none;
+}
+
+.lx-side-link svg { width: 13px; height: 13px; flex: 0 0 auto; }
+
+.lx-side-link:hover { color: var(--zn-text); border-color: var(--zn-accent); }
+
+/* ── 5. le terminal ────────────────────────────────────────────────────────────────────────────── */
+
+.lx-term {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--zn-line);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--zn-panel) 92%, #000);
+}
+
+.lx-term-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 11px;
+  border-bottom: 1px solid var(--zn-line);
+  background: color-mix(in srgb, var(--zn-panel-2, var(--zn-panel)) 80%, transparent);
+}
+
+.lx-dots { display: inline-flex; gap: 5px; flex: 0 0 auto; }
+
+.lx-dots i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--zn-line);
+}
+
+.lx-dots i:first-child { background: #ff6b6b; }
+.lx-dots i:nth-child(2) { background: #f0c000; }
+.lx-dots i:nth-child(3) { background: #4ad07a; }
+
+.lx-term-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: center;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  color: var(--zn-faint);
+}
+
+.lx-term-btn {
+  flex: 0 0 auto;
+  padding: 4px 9px;
+  border: 1px solid var(--zn-line);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--zn-faint);
+  font: inherit;
+  font-size: 10.5px;
+  cursor: pointer;
+}
+
+.lx-term-btn:hover { color: var(--zn-text); border-color: var(--zn-accent); }
+
+/* la sortie : monospace, défilante, jamais plus haute que l'écran */
+.lx-out {
+  min-height: 260px;
+  max-height: min(58vh, 520px);
+  overflow-y: auto;
+  padding: 12px 13px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--zn-text);
+  overflow-wrap: anywhere;
+}
+
+.lx-line { white-space: pre-wrap; }
+
+.lx-echo { color: var(--zn-faint); }
+.lx-echo .lx-prompt-mark { color: var(--zn-accent); }
+
+.lx-title { font-weight: 700; color: var(--zn-text); }
+.lx-sub { font-size: 11px; color: var(--zn-faint); }
+.lx-dim { color: var(--zn-faint); font-style: italic; }
+.lx-ok { color: #4ad07a; }
+.lx-warn { color: #f0c000; }
+.lx-err { color: #ff6b6b; }
+.lx-foot { margin-top: 4px; font-size: 11px; color: var(--zn-faint); }
+
+.lx-sep {
+  height: 1px;
+  margin: 8px 0;
+  background: repeating-linear-gradient(90deg, var(--zn-line) 0 6px, transparent 6px 12px);
+}
+
+.lx-kv { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.lx-key {
+  flex: 0 0 auto;
+  min-width: 12ch;
+  color: var(--zn-accent);
+}
+
+.lx-val { flex: 1 1 200px; min-width: 0; }
+
+.lx-kv a,
+.lx-link { color: var(--zn-accent); text-decoration: underline; text-underline-offset: 2px; }
+
+.lx-thumb {
+  display: block;
+  width: auto;
+  max-width: 128px;
+  max-height: 96px;
+  margin: 6px 0;
+  border: 1px solid var(--zn-line);
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+/* la ligne de commande */
+.lx-prompt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-top: 1px solid var(--zn-line);
+  background: color-mix(in srgb, var(--zn-panel-2, var(--zn-panel)) 70%, transparent);
+}
+
+.lx-prompt-mark {
+  flex: 0 0 auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11.5px;
+  color: var(--zn-accent);
+  unicode-bidi: isolate;
+}
+
+.lx-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 6px 2px;
+  border: 0;
+  background: transparent;
+  color: var(--zn-text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12.5px;
+  outline: none;
+}
+
+.lx-input::placeholder { color: var(--zn-faint); }
+.lx-input:focus-visible { outline: 1px dashed var(--zn-accent); outline-offset: 3px; }
+
+/* les exemples, sous le terminal */
+.lx-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.lx-chip {
+  padding: 5px 10px;
+  border: 1px solid var(--zn-line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--zn-faint);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10.5px;
+  cursor: pointer;
+}
+
+.lx-chip:hover:not(:disabled) {
+  color: var(--zn-text);
+  border-color: var(--zn-accent);
+}
+
+.lx-chip:disabled { opacity: 0.5; cursor: progress; }
+
+/* ── 6. le kit local ──────────────────────────────────────────────────────────────────────────── */
+
+.lx-kit-wrap { display: flex; flex-direction: column; gap: 16px; }
+
+.lx-kit-head { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; justify-content: space-between; }
+
+.lx-h2 { margin: 0 0 4px; font-size: 19px; letter-spacing: -0.01em; }
+
+.lx-kit-grid {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
+}
+
+.lx-kit {
+  border: 1px solid var(--zn-line);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--zn-panel) 78%, transparent);
+  overflow: hidden;
+}
+
+.lx-kit[open] { border-color: var(--zn-accent); }
+
+/* L'en-tête d'une carte de kit : l'icône à gauche, le nom et sa phrase à droite, et la note
+ * (« self-hosted », « needs a GPU ») sur sa propre ligne en dessous. En flex, cette note de 224 px
+ * écrasait la colonne du texte à zéro largeur (mesuré) puis se coupait en « SELF-HOST / ED / SERVER ». */
+.lx-kit summary {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  align-items: start;
+  gap: 4px 9px;
+  padding: 11px 13px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.lx-kit summary::-webkit-details-marker { display: none; }
+
+.lx-kit-mark {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  align-self: center;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  border: 1px solid var(--zn-line);
+  color: var(--zn-accent);
+}
+
+.lx-kit-mark svg { width: 14px; height: 14px; }
+
+.lx-kit summary > span:nth-child(2) {
+  grid-column: 2;
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.lx-kit summary strong { font-size: 12.5px; }
+.lx-kit summary small { font-size: 11px; line-height: 1.4; color: var(--zn-faint); }
+
+.lx-kit-runs {
+  grid-column: 2;
+  grid-row: 2;
+  font-size: 9.5px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--zn-faint);
+  overflow-wrap: anywhere;
+}
+
+.lx-kit-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0 13px 13px;
+  border-top: 1px solid var(--zn-line);
+}
+
+.lx-kit-row { display: flex; flex-direction: column; gap: 3px; padding-top: 10px; }
+
+.lx-kit-row > span {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--zn-faint);
+}
+
+.lx-kit-row p { margin: 0; font-size: 12px; line-height: 1.5; }
+
+.lx-kit-row pre {
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--zn-line);
+  border-radius: 8px;
+  background: color-mix(in srgb, #000 45%, var(--zn-panel));
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10.5px;
+  line-height: 1.55;
+  color: var(--code-lime, var(--zn-text));
+  overflow-x: auto;
+  white-space: pre;
+}
+
+.lx-kit-actions { display: flex; flex-wrap: wrap; gap: 7px; }
+
+/* où le kit tourne vraiment */
+.lx-where {
+  padding: 14px 16px;
+  border: 1px solid var(--zn-line);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--zn-panel) 60%, transparent);
+}
+
+.lx-where h3 { margin: 0 0 6px; font-size: 14px; }
+
+.lx-where > p { margin: 0 0 12px; font-size: 12.5px; line-height: 1.6; color: var(--zn-faint); }
+
+.lx-where-grid {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+}
+
+.lx-where-grid > div {
+  padding: 11px 12px;
+  border: 1px solid var(--zn-line);
+  border-radius: 10px;
+}
+
+.lx-where-grid b { display: block; font-size: 12.5px; }
+.lx-where-grid span { display: block; margin: 2px 0 6px; font-size: 10.5px; color: var(--zn-accent); }
+.lx-where-grid p { margin: 0; font-size: 11.5px; line-height: 1.55; color: var(--zn-faint); }
+.lx-where-grid code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px; color: var(--code-sky, var(--zn-text)); }
+
+.lx-where-file { margin-top: 10px; }
+
+.lx-where-file summary {
+  font-size: 11.5px;
+  color: var(--zn-faint);
+  cursor: pointer;
+}
+
+.lx-where-file pre {
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  border: 1px solid var(--zn-line);
+  border-radius: 8px;
+  background: color-mix(in srgb, #000 45%, var(--zn-panel));
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10.5px;
+  line-height: 1.55;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+.lx-note {
+  margin: 0;
+  padding: 10px 13px;
+  border-inline-start: 2px solid var(--warn, #f0c000);
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: var(--zn-faint);
+}
+
+/* ── 7. le lanceur de script ──────────────────────────────────────────────────────────────────── */
+
+.lx-sandbox {
+  border: 1px solid var(--zn-line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.lx-sandbox-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--zn-line);
+  background: color-mix(in srgb, var(--zn-panel-2, var(--zn-panel)) 80%, transparent);
+  font-size: 12px;
+}
+
+.lx-sandbox-grid {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+}
+
+.lx-sandbox-grid textarea,
+.lx-sandbox-grid pre {
+  min-height: 180px;
+  padding: 10px 11px;
+  border: 1px solid var(--zn-line);
+  border-radius: 8px;
+  background: color-mix(in srgb, #000 45%, var(--zn-panel));
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+
+.lx-sandbox-grid textarea { color: var(--zn-text); resize: vertical; }
+.lx-sandbox-grid pre { margin: 0; overflow: auto; white-space: pre-wrap; }
+.lx-sandbox-grid pre:empty::before { content: "(no output yet)"; color: var(--zn-faint); }
+
+/* utilitaires */
+
+.lx-grow { flex: 1 1 auto; }
+
+.lx-faint { font-size: 11px; color: var(--zn-faint); }
+
+.lx-code,
+.lx-console {
+  display: block;
+  padding: 10px 12px;
+  border: 1px solid var(--zn-line);
+  border-radius: 10px;
+  background: color-mix(in srgb, #000 45%, var(--zn-panel));
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11.5px;
+  line-height: 1.55;
+  overflow-x: auto;
+  white-space: pre-wrap;
+}
+
+/* la tuile du robot, si une ligne de sortie en porte une */
+.lx-frame {
+  display: block;
+  max-width: 100%;
+  border: 1px solid var(--zn-line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+/* ── 8. mouvement et petit écran ──────────────────────────────────────────────────────────────── */
+
+@media (max-width: 560px) {
+  .lx-page { padding: 18px 14px 80px; }
+  .lx-out { min-height: 200px; max-height: 62vh; font-size: 11.5px; }
+  .lx-term-title { font-size: 10px; }
+  .lx-key { min-width: 9ch; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lx-card,
+  .lx-chip,
+  .lx-term-btn,
+  .lx-seg button {
+    transition: none;
+  }
+  .lx-card .zp-wire { animation: none; }
+}

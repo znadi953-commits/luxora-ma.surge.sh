@@ -1,0 +1,247 @@
+/* /terminal — the one screen. Deep background, one accent, monospace where it matters, and no
+   chrome that competes with the answer. It has to look like a tool a professional would keep
+   open, not like a demo of a terminal. */
+
+.zterm {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 26px 16px 60px;
+  cursor: text;
+}
+
+.zterm-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.zterm-kicker {
+  margin: 0 0 4px;
+  font-size: 11.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--zn-tx3, #9a958a);
+  font-family: var(--zc-mono, ui-monospace, monospace);
+}
+
+.zterm-head h1,
+.zterm-head .zterm-h {
+  margin: 0;
+  font-size: 24px;
+  line-height: 1.2;
+  font-weight: 700;
+}
+
+.zterm-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--zc-mono, ui-monospace, monospace);
+  font-size: 11.5px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--zn-line, #2a2c31);
+  color: var(--zn-tx2, #b6b1a6);
+}
+
+.zterm-badge i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--zn-accent, #c9f24d);
+}
+
+.zterm-badge[data-busy="true"] i {
+  animation: zpulse 1s infinite;
+}
+
+@keyframes zpulse {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+.zterm-screen {
+  height: min(58vh, 520px);
+  min-height: 300px;
+  overflow: auto;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--zn-line, #2a2c31);
+  background: #0b0d10;
+  font-family: var(--zc-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 12.8px;
+  line-height: 1.6;
+}
+
+.zterm-entry {
+  margin-bottom: 10px;
+}
+
+.zterm-line {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.zterm-line[data-t="ok"] {
+  color: var(--zn-accent, #c9f24d);
+}
+
+.zterm-line[data-t="err"] {
+  color: #ff9d9d;
+}
+
+.zterm-line[data-t="dim"] {
+  color: #7e7a71;
+}
+
+.zterm-line[data-t="code"] {
+  color: #d8d3c7;
+}
+
+.zterm-line[data-t="prompt"] {
+  color: #eae7df;
+}
+
+.zterm-prompt {
+  color: var(--zn-accent, #c9f24d);
+  font-weight: 600;
+}
+
+.zterm-entry[data-role="you"] {
+  border-left: 2px solid color-mix(in srgb, var(--zn-accent, #c9f24d) 60%, transparent);
+  padding-left: 9px;
+}
+
+.zterm-ms {
+  margin-top: 3px;
+  font-size: 10.5px;
+  color: #5f5b53;
+}
+
+.zterm-dots {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.zterm-dots i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #7e7a71;
+  animation: zpulse 1.1s infinite;
+}
+
+.zterm-dots i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.zterm-dots i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+.zterm-input-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 12px;
+  padding: 9px 12px;
+  border-radius: 11px;
+  border: 1px solid color-mix(in srgb, var(--zn-accent, #c9f24d) 35%, var(--zn-line, #2a2c31));
+  background: var(--zn-s1, #14161a);
+}
+
+.zterm-input-row input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #eae7df;
+  font-family: var(--zc-mono, ui-monospace, monospace);
+  font-size: 13.5px;
+}
+
+.zterm-input-row button {
+  border: 1px solid var(--zn-line, #2a2c31);
+  background: var(--zn-accent, #c9f24d);
+  color: #0b0d10;
+  font-weight: 700;
+  font-size: 12.5px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.zterm-input-row button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.zterm-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 12px;
+}
+
+.zterm-chips button {
+  font-family: var(--zc-mono, ui-monospace, monospace);
+  font-size: 12px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--zn-line, #2a2c31);
+  background: transparent;
+  color: var(--zn-tx2, #b6b1a6);
+  cursor: pointer;
+}
+
+.zterm-chips button:hover {
+  border-color: var(--zn-accent, #c9f24d);
+  color: var(--zn-accent, #c9f24d);
+}
+
+.zterm-foot {
+  margin-top: 18px;
+  border-top: 1px solid var(--zn-line, #2a2c31);
+  padding-top: 12px;
+  font-size: 12.5px;
+  color: var(--zn-tx3, #9a958a);
+}
+
+.zterm-foot p {
+  margin: 0 0 6px;
+}
+
+.zterm-foot a {
+  color: var(--zn-tx1, #eae7df);
+}
+
+/* the landing embed: same screen, less furniture — it sits inside a marketing page and must not
+   look like a second website */
+.zterm-embed {
+  padding: 0;
+  margin: 22px 0 0;
+}
+
+.zterm-embed .zterm-head {
+  margin-bottom: 10px;
+}
+
+.zterm-embed .zterm-head h1,
+.zterm-embed .zterm-head .zterm-h {
+  font-size: 19px;
+}
+
+.zterm-embed .zterm-screen {
+  height: 250px;
+  min-height: 200px;
+}
+
+.zterm-embed .zterm-foot {
+  border-top: 0;
+  margin-top: 12px;
+  padding-top: 0;
+}

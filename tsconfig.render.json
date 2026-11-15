@@ -1,0 +1,8 @@
+{
+  "compilerOptions": {
+    "target": "es2022", "module": "esnext", "moduleResolution": "bundler", "jsx": "react-jsx",
+    "skipLibCheck": true, "outDir": "node_modules/.cache/render", "rootDir": "src",
+    "baseUrl": ".", "paths": { "@/*": ["./src/*"] }
+  },
+  "include": ["src/agent/codes.ts", "src/agent-ui/code-menu.tsx", "src/rag-ui/rag-client.tsx", "src/campaign-ui/campaign-client.tsx"]
+}

@@ -1,0 +1,34 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "incremental": false
+  },
+  "files": [
+    "../src/agentic-system/catalog.ts",
+    "../src/agentic-system/copy.ts",
+    "../src/agentic-system/checks.ts",
+    "../src/agentic-system-ui/system-client.tsx",
+    "../src/ceo/catalog.ts",
+    "../src/ceo/registry.ts",
+    "../src/ceo/router.ts",
+    "../src/ceo/probe.ts",
+    "../src/ceo/copy.ts",
+    "../src/ceo-ui/ceo-client.tsx",
+    "../src/app/ceo/page.tsx",
+    "../src/app/api/graph/route.ts",
+    "../src/graph/team.ts",
+    "../src/app/system/page.tsx",
+    "../src/app/api/system/check/route.ts",
+    "../src/file-agent/discovery.ts",
+    "../src/mcp/registry.ts",
+    "../src/agent/tools.ts",
+    "../src/app/api/agent/route.ts",
+    "../src/app/mcp/page.tsx",
+    "../src/i18n/meta.ts",
+    "../src/i18n/lang.tsx",
+    "../src/app-shell/app-nav.tsx",
+    "../src/nav/sitemap.ts",
+    "../src/proxy.ts",
+    "../src/app/sitemap.ts"
+  ]
+}

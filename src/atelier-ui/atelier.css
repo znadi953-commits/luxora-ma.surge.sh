@@ -1,0 +1,578 @@
+/* /atelier — préfixe `zat-`. Les jetons viennent de shell.css : aucun hex nouveau sauf les trois
+   états (vert = fait, ambre = sauté, rouge = échec) qui n'existent pas dans les jetons du studio. */
+
+.zat-page {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 40px 20px 96px;
+}
+
+.zat-head h1 {
+  margin: 0;
+  font-size: clamp(28px, 4.4vw, 48px);
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+  max-width: 26ch;
+}
+
+.zat-head h1 span {
+  display: block;
+  color: var(--zn-accent);
+}
+
+.zat-lead {
+  margin: 16px 0 0;
+  max-width: 54ch;
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--tx2);
+  text-wrap: pretty;
+}
+
+.zat-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px;
+  margin: 24px 0 0;
+}
+
+.zat-fact {
+  background: var(--zn-panel);
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+
+.zat-fact b {
+  display: block;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--zn-accent);
+}
+
+.zat-fact span {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--tx2);
+}
+
+/* ── les sept étapes, lisibles avant toute course ─────────────────────── */
+.zat-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 10px;
+  margin: 28px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: zat;
+}
+
+.zat-step {
+  display: flex;
+  gap: 12px;
+  background: var(--zn-panel);
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+
+.zat-step-n {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--zn-accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.zat-step h2 {
+  margin: 0;
+  font-size: 14px;
+  letter-spacing: -0.01em;
+  color: var(--zn-text);
+}
+
+.zat-step p {
+  margin: 5px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--tx2);
+  max-width: 46ch;
+}
+
+.zat-step-tools {
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent-25);
+}
+
+/* ── la grille : formulaire / flux / résultats ─────────────────────────── */
+.zat-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
+  gap: 14px;
+  margin: 28px 0 0;
+  align-items: start;
+}
+
+/* Le tableau est le troisième enfant de cette grille : sans cette règle, il prend la première
+ * colonne (340 px) au lieu de passer sous le formulaire et le flux. Il doit occuper toute la
+ * largeur, comme le rapport qui le suit. minmax(0, …) évite aussi qu'une longue source élargisse
+ * une piste au-delà de la carte. */
+.zat-grid > .ztd-root {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+.zat-form,
+.zat-flow,
+.zat-result {
+  background: var(--zn-panel);
+  border-radius: 16px;
+  padding: 18px;
+}
+
+.zat-field {
+  display: block;
+  margin: 0 0 14px;
+}
+
+.zat-field > span,
+.zat-field > legend {
+  display: block;
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--tx2);
+}
+
+.zat-field input {
+  width: 100%;
+  min-height: 42px;
+  background: var(--zn-panel-2);
+  border: 1px solid transparent;
+  border-radius: 10px;
+  padding: 10px 12px;
+  color: var(--zn-text);
+  font-family: inherit;
+  font-size: 14px;
+}
+
+.zat-field input:focus {
+  outline: 2px solid var(--zn-accent);
+  outline-offset: 1px;
+}
+
+.zat-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  border: 0;
+  padding: 0;
+  margin: 0 0 14px;
+}
+
+.zat-kinds legend {
+  padding: 0;
+  margin-bottom: 8px;
+}
+
+.zat-kind {
+  min-height: 34px;
+  padding: 6px 11px;
+  border: 1px solid var(--accent-25);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--tx2);
+  font-family: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.zat-kind[data-on] {
+  background: var(--accent-10);
+  border-color: var(--zn-accent);
+  color: var(--zn-text);
+}
+
+.zat-minutes input {
+  max-width: 110px;
+}
+
+.zat-actions {
+  display: flex;
+  gap: 8px;
+  margin: 4px 0 0;
+}
+
+.zat-plan,
+.zat-run {
+  min-height: 42px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.zat-plan {
+  background: var(--zn-accent);
+  color: var(--accent-ink);
+}
+
+.zat-run {
+  background: transparent;
+  color: var(--zn-text);
+  border: 1px solid var(--accent-25);
+}
+
+.zat-plan:disabled,
+.zat-run:disabled {
+  opacity: 0.55;
+  cursor: progress;
+}
+
+.zat-note,
+.zat-estimate {
+  margin: 12px 0 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--tx2);
+  max-width: 56ch;
+}
+
+.zat-estimate {
+  color: var(--zn-accent);
+}
+
+.zat-error {
+  margin: 10px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #ff8a7a;
+}
+
+/* ── les sept étapes ──────────────────────────────────────────────────── */
+.zat-stage {
+  border-inline-start: 1px solid var(--line-2);
+  padding: 0 0 14px 14px;
+  margin-inline-start: 4px;
+}
+
+.zat-stage:last-child {
+  padding-bottom: 0;
+}
+
+.zat-stage h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  font-size: 14px;
+  letter-spacing: -0.01em;
+}
+
+.zat-stage h3 small {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--tx2);
+}
+
+.zat-dot {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--zn-panel-2);
+  font-size: 11px;
+  color: var(--tx2);
+}
+
+.zat-stage[data-state="fait"] .zat-dot {
+  background: var(--zn-accent);
+  color: var(--accent-ink);
+}
+
+.zat-stage[data-state="rate"] .zat-dot {
+  background: #ff8a7a;
+  color: #2a0b06;
+}
+
+.zat-stage[data-state="saute"] .zat-dot {
+  background: #ffd479;
+  color: #2a1d02;
+}
+
+.zat-stage-note {
+  margin: 4px 0 0 26px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--tx2);
+  max-width: 60ch;
+}
+
+.zat-empty {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--tx2);
+}
+
+/* ── résultats ───────────────────────────────────────────────────────── */
+.zat-result {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 18px;
+}
+
+.zat-block h2 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 0 10px;
+  font-size: 13px;
+  text-transform: none;
+  letter-spacing: 0.01em;
+  color: var(--tx2);
+}
+
+.zat-picked b {
+  display: block;
+  font-size: 15px;
+  color: var(--zn-text);
+}
+
+.zat-picked .zat-angle {
+  display: block;
+  margin-top: 6px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--tx2);
+  max-width: 56ch;
+}
+
+.zat-score {
+  color: var(--zn-accent);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.zat-sources,
+.zat-missions,
+.zat-audits {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.zat-sources li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: baseline;
+  font-size: 13.5px;
+}
+
+.zat-sources a {
+  color: var(--zn-text);
+  text-decoration: none;
+  border-bottom: 1px solid var(--accent-25);
+}
+
+.zat-why {
+  flex: 1 1 100%;
+  font-size: 12px;
+  color: var(--tx2);
+}
+
+.zat-mission {
+  display: flex;
+  gap: 8px;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.zat-mission-state {
+  flex: 0 0 16px;
+  color: var(--zn-accent);
+  font-weight: 700;
+}
+
+.zat-mission[data-state="ratee"] .zat-mission-state {
+  color: #ff8a7a;
+}
+
+.zat-mission[data-state="passe"] .zat-mission-state {
+  color: #ffd479;
+}
+
+.zat-mission p {
+  margin: 0;
+}
+
+.zat-mission-id b {
+  color: var(--zn-text);
+}
+
+.zat-mission-kind {
+  color: var(--tx2);
+  font-size: 12px;
+}
+
+.zat-mission-meta,
+.zat-mission-sum {
+  color: var(--tx2);
+  font-size: 12.5px;
+}
+
+.zat-out {
+  display: inline-block;
+  margin-top: 4px;
+  font-size: 12.5px;
+  color: var(--zn-accent);
+  word-break: break-all;
+}
+
+.zat-html summary {
+  margin-top: 4px;
+  font-size: 12.5px;
+  color: var(--tx2);
+  cursor: pointer;
+}
+
+.zat-html pre {
+  max-height: 160px;
+  overflow: auto;
+  font-size: 11.5px;
+  background: var(--zn-panel-2);
+  border-radius: 8px;
+  padding: 10px;
+}
+
+.zat-audits li {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--tx2);
+}
+
+.zat-audits li[data-ok] b {
+  color: var(--zn-accent);
+}
+
+.zat-report {
+  grid-column: 1 / -1;
+}
+
+.zat-report-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.zat-report-actions button {
+  min-height: 30px;
+  padding: 4px 10px;
+  border: 1px solid var(--accent-25);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--tx2);
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.zat-report-actions button:hover {
+  color: var(--zn-text);
+  background: var(--accent-10);
+}
+
+.zat-report pre {
+  margin: 0;
+  max-height: 520px;
+  overflow: auto;
+  background: var(--zn-panel-2);
+  border-radius: 12px;
+  padding: 14px;
+  font-size: 12.5px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--tx2);
+}
+
+.zat-honest {
+  margin: 28px 0 0;
+  background: var(--zn-panel);
+  border-radius: 16px;
+  padding: 18px;
+}
+
+.zat-honest h2 {
+  margin: 0 0 10px;
+  font-size: 14px;
+  color: var(--zn-accent);
+}
+
+.zat-honest ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 12px;
+}
+
+.zat-honest li {
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--tx2);
+  max-width: 56ch;
+}
+
+.zat-honest li b {
+  color: var(--zn-text);
+}
+
+/* ── étroit ──────────────────────────────────────────────────────────── */
+@media (max-width: 900px) {
+  .zat-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .zat-page {
+    padding-bottom: 100px;
+  }
+}
+
+@media (max-width: 560px) {
+  .zat-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .zat-head h1 {
+    max-width: none;
+  }
+
+  .zat-actions {
+    flex-wrap: wrap;
+  }
+
+  .zat-plan,
+  .zat-run {
+    flex: 1 1 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zat-kind,
+  .zat-plan,
+  .zat-run {
+    transition: none;
+  }
+}

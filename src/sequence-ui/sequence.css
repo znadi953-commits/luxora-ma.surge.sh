@@ -1,0 +1,555 @@
+/* /sequence — the e-mail map, in the studio's own type.
+ *
+ * One prefix (zsq-), no image files, no external font: the whole diagram is boxes and CSS, so it
+ * renders identically in the sandboxed preview, in a screenshot and on a 360-pixel phone.
+ *
+ * The animation is the flow itself: a dashes strip on the inline-start edge of every stage that the
+ * chosen goal actually runs, moving downward. Stages off the path lose their strip and drop to 42%
+ * — that is the whole interaction, and it needs no JavaScript to be legible.
+ */
+
+.zsq-page {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 26px 18px 96px;
+}
+
+.zsq-eyebrow {
+  margin: 0 0 10px;
+  font-size: 11.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--zn-accent);
+}
+
+.zsq-head h1 {
+  margin: 0;
+  font-size: clamp(26px, 4vw, 42px);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  max-width: 26ch;
+  text-wrap: balance;
+}
+
+.zsq-lead {
+  margin: 14px 0 0;
+  max-width: 74ch;
+  color: var(--zn-faint);
+  font-size: 15px;
+  line-height: 1.62;
+}
+
+/* ── the goal switch ───────────────────────────────────────────────────── */
+
+.zsq-goals {
+  margin: 26px 0 0;
+}
+
+.zsq-label {
+  margin: 0 0 8px;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--zn-faint);
+}
+
+.zsq-goal-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 10px;
+}
+
+.zsq-goal {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid var(--zn-line);
+  border-radius: var(--radius);
+  background: var(--zn-panel);
+  text-align: start;
+  cursor: pointer;
+  transition:
+    border-color 0.18s ease,
+    background 0.18s ease,
+    transform 0.18s ease;
+}
+
+.zsq-goal:hover {
+  transform: translateY(-1px);
+  border-color: var(--accent-25);
+}
+
+.zsq-goal b {
+  font-size: 14.5px;
+  color: var(--zn-text);
+}
+
+.zsq-goal span {
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--zn-faint);
+}
+
+.zsq-goal[data-on="true"] {
+  border-color: var(--zn-accent);
+  background: var(--accent-10);
+}
+
+.zsq-goal[data-on="true"] b {
+  color: var(--zn-accent);
+}
+
+.zsq-tally {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 16px;
+  margin: 12px 0 0;
+  font-size: 13px;
+  color: var(--zn-faint);
+}
+
+.zsq-tally b {
+  color: var(--zn-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.zsq-tally-dim {
+  opacity: 0.7;
+}
+
+.zsq-tally-hint {
+  margin-inline-start: auto;
+  font-style: italic;
+  opacity: 0.75;
+}
+
+/* ── the board ─────────────────────────────────────────────────────────── */
+
+.zsq-board {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(248px, 1fr));
+  gap: 12px;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.zsq-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 14px 12px 18px;
+  border: 1px solid var(--zn-line);
+  border-radius: var(--radius);
+  background: var(--zn-panel);
+  transition:
+    opacity 0.24s ease,
+    filter 0.24s ease,
+    border-color 0.24s ease;
+}
+
+/* the flow: moving dashes, only on the stages the goal actually runs */
+.zsq-stage::before {
+  content: "";
+  position: absolute;
+  inset-block: 12px;
+  inset-inline-start: 6px;
+  width: 3px;
+  border-radius: 2px;
+  background-image: repeating-linear-gradient(
+    180deg,
+    var(--zn-accent) 0 6px,
+    transparent 6px 13px
+  );
+  background-size: 3px 13px;
+  animation: zsq-flow 1.15s linear infinite;
+  opacity: 0;
+}
+
+.zsq-stage[data-off="false"]::before {
+  opacity: 0.75;
+}
+
+.zsq-stage:nth-child(2n)::before {
+  animation-delay: -0.3s;
+}
+
+.zsq-stage:nth-child(3n)::before {
+  animation-delay: -0.6s;
+}
+
+.zsq-stage[data-off="true"] {
+  opacity: 0.42;
+  filter: saturate(0.35);
+}
+
+.zsq-stage[data-off="true"]::before {
+  opacity: 0;
+}
+
+.zsq-stage[data-money="1"] {
+  border-color: var(--accent-25);
+  box-shadow: inset 0 0 0 1px var(--accent-10);
+}
+
+@keyframes zsq-flow {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 0 13px;
+  }
+}
+
+.zsq-stage-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.zsq-num {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 7px;
+  background: var(--s3);
+  color: var(--zn-faint);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.zsq-stage[data-off="false"] .zsq-num {
+  background: var(--accent-25);
+  color: var(--accent-ink);
+  font-weight: 700;
+}
+
+.zsq-stage h2 {
+  margin: 0;
+  font-size: 15px;
+  letter-spacing: -0.01em;
+}
+
+.zsq-trigger,
+.zsq-note {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--zn-faint);
+  overflow-wrap: anywhere;
+}
+
+.zsq-trigger {
+  color: var(--tx2);
+}
+
+.zsq-k {
+  margin: 0;
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--zn-faint);
+}
+
+.zsq-trigger .zsq-k {
+  display: inline;
+  margin-inline-end: 6px;
+}
+
+/* ── the e-mail buttons ────────────────────────────────────────────────── */
+
+.zsq-mails {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.zsq-mail {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 9px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: var(--s2);
+  text-align: start;
+  cursor: pointer;
+  transition:
+    background 0.16s ease,
+    border-color 0.16s ease;
+}
+
+.zsq-mail:hover {
+  background: var(--s3);
+}
+
+.zsq-mail[data-on="true"] {
+  border-color: var(--zn-accent);
+  background: var(--accent-10);
+}
+
+.zsq-mail-name {
+  font-size: 12.5px;
+  color: var(--zn-text);
+  overflow-wrap: anywhere;
+}
+
+.zsq-mail-min {
+  margin-inline-start: auto;
+  font-size: 11px;
+  color: var(--zn-faint);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.zsq-build {
+  margin: auto 0 0;
+  padding-top: 6px;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--zn-faint);
+}
+
+.zsq-build[data-build="studio"] b {
+  color: var(--zn-accent);
+  font-weight: 600;
+}
+
+.zsq-build[data-build="esp"] b {
+  color: var(--warn);
+  font-weight: 600;
+}
+
+/* ── the brief panel ───────────────────────────────────────────────────── */
+
+.zsq-detail {
+  margin: 22px 0 0;
+  padding: 18px 18px 16px;
+  border: 1px solid var(--zn-line);
+  border-inline-start: 3px solid var(--zn-accent);
+  border-radius: var(--radius);
+  background: var(--zn-panel);
+}
+
+.zsq-detail h2 {
+  margin: 0;
+  font-size: clamp(19px, 2.4vw, 25px);
+  letter-spacing: -0.02em;
+}
+
+.zsq-detail-stage {
+  margin: 4px 0 14px;
+  font-size: 12.5px;
+  color: var(--zn-faint);
+}
+
+.zsq-detail-says {
+  margin: 6px 0 14px;
+  font-size: 14.5px;
+  line-height: 1.62;
+  color: var(--tx2);
+  max-width: 76ch;
+}
+
+.zsq-detail-brief {
+  margin: 6px 0 0;
+  padding: 10px 12px;
+  border: 1px dashed var(--zn-line);
+  border-radius: 10px;
+  background: var(--s2);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--zn-text);
+  overflow-wrap: anywhere;
+}
+
+.zsq-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  margin: 14px 0 0;
+}
+
+.zsq-detail-build {
+  flex: 1 1 260px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--zn-faint);
+}
+
+/* ── buttons ───────────────────────────────────────────────────────────── */
+
+.zsq-cta,
+.zsq-ghost {
+  display: inline-block;
+  padding: 10px 16px;
+  border-radius: 11px;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    filter 0.16s ease,
+    border-color 0.16s ease;
+}
+
+.zsq-cta {
+  border: 1px solid transparent;
+  background: var(--zn-accent);
+  color: var(--accent-ink);
+}
+
+.zsq-ghost {
+  border: 1px solid var(--zn-line);
+  background: transparent;
+  color: var(--zn-text);
+}
+
+.zsq-cta:hover,
+.zsq-ghost:hover {
+  filter: brightness(1.07);
+}
+
+.zsq-ghost:hover {
+  border-color: var(--accent-25);
+}
+
+/* ── the refusals ──────────────────────────────────────────────────────── */
+
+.zsq-refused {
+  margin: 24px 0 0;
+}
+
+.zsq-refused-body {
+  margin: 14px 0 0;
+  padding: 16px;
+  border: 1px solid var(--zn-line);
+  border-inline-start: 3px solid var(--bad);
+  border-radius: var(--radius);
+  background: var(--zn-panel);
+}
+
+.zsq-refused-body h2 {
+  margin: 0;
+  font-size: 18px;
+  letter-spacing: -0.01em;
+}
+
+.zsq-refused-lead {
+  margin: 8px 0 0;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--zn-faint);
+  max-width: 76ch;
+}
+
+.zsq-refused-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 12px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.zsq-refused-list li {
+  padding: 12px;
+  border: 1px solid var(--zn-line);
+  border-radius: 11px;
+  background: var(--s2);
+}
+
+.zsq-refused-name {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--bad);
+  overflow-wrap: anywhere;
+}
+
+.zsq-refused-from {
+  margin: 4px 0 8px;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--zn-faint);
+  opacity: 0.8;
+}
+
+.zsq-refused-why {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--tx2);
+}
+
+/* ── the foot ──────────────────────────────────────────────────────────── */
+
+.zsq-foot {
+  margin: 26px 0 0;
+  padding: 18px;
+  border: 1px solid var(--zn-line);
+  border-radius: var(--radius);
+  background: var(--zn-panel);
+}
+
+.zsq-honest {
+  margin: 0 0 14px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--zn-faint);
+  max-width: 80ch;
+}
+
+.zsq-ctas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.zsq-count {
+  margin: 14px 0 0;
+  font-size: 11.5px;
+  letter-spacing: 0.04em;
+  color: var(--zn-faint);
+  opacity: 0.8;
+}
+
+/* ── the phone ─────────────────────────────────────────────────────────── */
+
+@media (max-width: 560px) {
+  .zsq-page {
+    padding: 18px 14px 80px;
+  }
+  .zsq-tally-hint {
+    margin-inline-start: 0;
+    width: 100%;
+  }
+  .zsq-stage {
+    padding: 12px 12px 11px 16px;
+  }
+  .zsq-cta,
+  .zsq-ghost {
+    width: 100%;
+    text-align: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zsq-stage::before {
+    animation: none;
+  }
+  .zsq-stage,
+  .zsq-goal,
+  .zsq-mail {
+    transition: none;
+  }
+}

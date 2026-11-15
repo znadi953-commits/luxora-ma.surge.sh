@@ -1,0 +1,185 @@
+/* the page frame — every page that uses `.zs-page` needs this rule in its own stylesheet,
+   because each page only loads its own CSS. Without it the page is full-bleed and the right-hand
+   column is cut off on a 1360px screen (a screenshot caught exactly that). */
+.zs-page {
+  max-width: 1020px;
+  margin: 0 auto;
+  padding: 26px 18px 90px;
+}
+
+/* /tools — the account's own tools: name, arguments, run count, and a real run underneath. */
+
+.ztl-empty {
+  margin: 18px 0 0;
+  padding: 14px 16px;
+  border: 1px dashed var(--zn-line);
+  border-radius: 12px;
+  font-size: 13px;
+  color: var(--zn-faint);
+  line-height: 1.6;
+}
+
+.ztl-list {
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+
+.ztl-list li {
+  padding: 12px 14px;
+  border: 1px solid var(--zn-line);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--zn-panel) 70%, transparent);
+}
+
+.ztl-top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: baseline;
+  font-family: var(--zc-mono, ui-monospace, monospace);
+  font-size: 10.5px;
+  color: var(--zn-faint);
+}
+
+.ztl-top code {
+  font-size: 12.5px;
+  color: var(--zn-accent);
+}
+
+.ztl-top span[data-ok="true"] {
+  color: #4ad07a;
+}
+
+.ztl-top span[data-ok="false"] {
+  color: #ff6b6b;
+}
+
+.ztl-list p {
+  margin: 6px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.ztl-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.ztl-actions button {
+  padding: 6px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--zn-line);
+  background: var(--zn-panel);
+  color: var(--zn-text);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.ztl-actions button:first-child {
+  background: var(--zn-accent);
+  border-color: transparent;
+  color: #08090a;
+  font-weight: 600;
+}
+
+.ztl-actions .ztl-drop {
+  color: var(--zn-faint);
+}
+
+.ztl-actions button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.ztl-out {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--zn-accent) 30%, var(--zn-line));
+  background: color-mix(in srgb, var(--zn-accent) 6%, transparent);
+}
+
+.ztl-out pre {
+  margin: 8px 0 0;
+  max-height: 320px;
+  overflow: auto;
+  font-family: var(--zc-mono, ui-monospace, monospace);
+  font-size: 11.5px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* The one-click demo shelf: the fastest honest answer to "show me what this does". */
+.ztl-demo {
+  margin: 18px 0 26px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--zn-accent) 26%, var(--zn-line));
+  background: color-mix(in srgb, var(--zn-accent) 4%, transparent);
+}
+
+.ztl-demo h2 {
+  margin: 0 0 6px;
+  font-size: 16px;
+}
+
+.ztl-demo > p {
+  margin: 0 0 14px;
+  font-size: 13px;
+  color: var(--zn-tx3, #9a958a);
+}
+
+.ztl-demo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 10px;
+}
+
+.ztl-demo-card {
+  border: 1px solid var(--zn-line);
+  border-radius: 11px;
+  padding: 12px 13px;
+  background: var(--zn-s1, #14161a);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ztl-demo-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  justify-content: space-between;
+}
+
+.ztl-demo-head code {
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.ztl-demo-head span {
+  font-size: 11px;
+  color: var(--zn-tx3, #9a958a);
+}
+
+.ztl-demo-card p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.ztl-demo-sample {
+  color: var(--zn-tx3, #9a958a);
+  font-family: var(--zc-mono, ui-monospace, monospace);
+  font-size: 11px !important;
+}
+
+.ztl-demo-card button {
+  margin-top: auto;
+}

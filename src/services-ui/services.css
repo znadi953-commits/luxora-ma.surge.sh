@@ -1,0 +1,584 @@
+/* /services — the price list, in the studio's own type. One prefix (zsv-), nothing external loaded,
+   so the page renders the same in a screenshot, an iframe and on a phone.
+ *
+ * The layout rule: the price is the second thing the eye lands on, after the name. A card that hides
+ * its price behind a button is a card nobody trusts.
+ */
+
+.zsv-page {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 26px 18px 96px;
+}
+
+.zsv-eyebrow {
+  margin: 0 0 10px;
+  font-size: 11.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--zn-accent);
+}
+
+.zsv-head h1 {
+  margin: 0;
+  font-size: clamp(28px, 4.2vw, 44px);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  max-width: 22ch;
+}
+
+.zsv-head > p {
+  margin: 14px 0 0;
+  max-width: 74ch;
+  color: var(--zn-faint);
+  font-size: 15px;
+  line-height: 1.62;
+}
+
+.zsv-hero {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 20px 0 0;
+}
+
+.zsv-cta,
+.zsv-ghost {
+  display: inline-block;
+  padding: 12px 20px;
+  border-radius: 12px;
+  font-size: 14.5px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.zsv-cta {
+  background: var(--zn-accent);
+  color: #08090a;
+  border: 1px solid transparent;
+}
+
+.zsv-ghost {
+  border: 1px solid var(--zn-line);
+  color: var(--zn-text);
+}
+
+.zsv-ghost:hover,
+.zsv-cta:hover {
+  filter: brightness(1.06);
+}
+
+.zsv-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 10px;
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.zsv-facts li {
+  padding: 10px 12px;
+  border: 1px solid var(--zn-line);
+  border-radius: 11px;
+  background: var(--zn-panel);
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--zn-faint);
+}
+
+.zsv-facts b {
+  display: block;
+  margin-bottom: 3px;
+  color: var(--zn-text);
+  font-size: 13.5px;
+}
+
+/* ── the offers ───────────────────────────────────────────────────────── */
+
+.zsv-offers {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 12px;
+  margin: 30px 0 0;
+  scroll-margin-top: 80px;
+}
+
+.zsv-offer {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 16px;
+  border: 1px solid var(--zn-line);
+  border-radius: 16px;
+  background: var(--zn-panel);
+  scroll-margin-top: 84px;
+}
+
+.zsv-offer-lead {
+  border-color: color-mix(in srgb, var(--zn-accent) 42%, var(--zn-line));
+  background:
+    radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--zn-accent) 8%, transparent), transparent 60%),
+    var(--zn-panel);
+}
+
+.zsv-offer > header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.zsv-glyph {
+  display: grid;
+  place-items: center;
+  flex: none;
+  align-self: flex-start;
+  width: 32px;
+  height: 32px;
+  margin-block-start: -4px;
+  border: 1px solid var(--zn-line);
+  border-radius: 10px;
+  background: var(--s2);
+  color: var(--zn-accent);
+}
+
+.zsv-glyph svg {
+  width: 17px;
+  height: 17px;
+}
+
+.zsv-offer-lead .zsv-glyph {
+  border-color: var(--accent-25);
+}
+
+.zsv-offer h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 16.5px;
+  letter-spacing: -0.01em;
+}
+
+.zsv-price {
+  flex: none;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--zn-accent);
+  white-space: nowrap;
+}
+
+.zsv-line {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--zn-text);
+}
+
+.zsv-who {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--zn-faint);
+}
+
+.zsv-who span,
+.zsv-not span {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 1px 7px;
+  border: 1px solid var(--zn-line);
+  border-radius: 999px;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--zn-faint);
+}
+
+.zsv-includes {
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.zsv-includes li {
+  position: relative;
+  padding-left: 16px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--zn-text);
+}
+
+.zsv-includes li::before {
+  content: "·";
+  position: absolute;
+  left: 4px;
+  color: var(--zn-accent);
+  font-weight: 700;
+}
+
+.zsv-includes .zsv-more {
+  color: var(--zn-faint);
+}
+
+.zsv-includes .zsv-more::before {
+  content: "";
+}
+
+.zsv-not {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--zn-faint);
+}
+
+.zsv-offer > footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--zn-line);
+}
+
+.zsv-days {
+  font-size: 11.5px;
+  color: var(--zn-faint);
+}
+
+.zsv-proof {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.zsv-proof a {
+  font-size: 11.5px;
+  color: var(--zn-accent);
+  text-decoration: none;
+  border-bottom: 1px dotted color-mix(in srgb, var(--zn-accent) 55%, transparent);
+}
+
+.zsv-pick {
+  padding: 7px 13px;
+  border-radius: 10px;
+  border: 1px solid var(--zn-line);
+  background: transparent;
+  color: var(--zn-text);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.zsv-pick:hover {
+  border-color: var(--zn-accent);
+  color: var(--zn-accent);
+}
+
+/* ── how it works ─────────────────────────────────────────────────────── */
+
+.zsv-how {
+  margin: 34px 0 0;
+}
+
+.zsv-how h2,
+.zsv-form-block h2,
+.zsv-honest h2 {
+  margin: 0 0 12px;
+  font-size: 19px;
+  letter-spacing: -0.01em;
+}
+
+.zsv-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+
+.zsv-steps > div {
+  padding: 14px 16px;
+  border: 1px solid var(--zn-line);
+  border-radius: 13px;
+  background: var(--zn-panel);
+}
+
+.zsv-steps span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--zn-accent);
+  color: #08090a;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.zsv-steps h3 {
+  margin: 8px 0 4px;
+  font-size: 14.5px;
+}
+
+.zsv-steps p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--zn-faint);
+}
+
+/* ── the form ─────────────────────────────────────────────────────────── */
+
+.zsv-form-block {
+  margin: 34px 0 0;
+  padding: 18px;
+  border: 1px solid color-mix(in srgb, var(--zn-accent) 34%, var(--zn-line));
+  border-radius: 16px;
+  background:
+    radial-gradient(120% 100% at 100% 0%, color-mix(in srgb, var(--zn-accent) 7%, transparent), transparent 60%),
+    var(--zn-panel);
+  scroll-margin-top: 80px;
+}
+
+.zsv-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px 12px;
+}
+
+.zsv-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.zsv-field-wide {
+  grid-column: 1 / -1;
+}
+
+.zsv-field > span {
+  font-size: 11px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--zn-faint);
+}
+
+.zsv-field > span i {
+  font-style: normal;
+  opacity: 0.6;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.zsv-field input,
+.zsv-field select,
+.zsv-field textarea {
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--zn-line);
+  background: var(--zn-panel-2, var(--zn-panel));
+  color: var(--zn-text);
+  font: inherit;
+  font-size: 14px;
+}
+
+.zsv-field textarea {
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.zsv-field input:focus-visible,
+.zsv-field select:focus-visible,
+.zsv-field textarea:focus-visible {
+  outline: 2px solid var(--zn-accent);
+  outline-offset: 1px;
+}
+
+.zsv-send {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.zsv-send button,
+.zsv-done-actions button,
+.zsv-fail button {
+  padding: 11px 18px;
+  border-radius: 11px;
+  border: 1px solid transparent;
+  background: var(--zn-accent);
+  color: #08090a;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.zsv-send button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.zsv-send span {
+  font-size: 11.5px;
+  color: var(--zn-faint);
+}
+
+.zsv-done {
+  padding: 4px 2px;
+}
+
+.zsv-done h3 {
+  margin: 0 0 6px;
+  font-size: 16px;
+  color: var(--zn-accent);
+}
+
+.zsv-done p {
+  margin: 0 0 8px;
+  font-size: 13.5px;
+  color: var(--zn-text);
+}
+
+.zsv-done ul {
+  margin: 0 0 12px;
+  padding-left: 18px;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--zn-faint);
+}
+
+.zsv-done-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+
+.zsv-done-actions button {
+  background: transparent;
+  border-color: var(--zn-line);
+  color: var(--zn-text);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.zsv-done-actions a {
+  font-size: 13px;
+  color: var(--zn-accent);
+}
+
+.zsv-fail {
+  grid-column: 1 / -1;
+  margin-top: 4px;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, #ff6b5e 45%, var(--zn-line));
+  border-radius: 11px;
+  background: color-mix(in srgb, #ff6b5e 8%, transparent);
+}
+
+.zsv-fail p {
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: var(--zn-text);
+}
+
+.zsv-fail pre {
+  margin: 0 0 8px;
+  padding: 10px;
+  border: 1px solid var(--zn-line);
+  border-radius: 9px;
+  background: var(--zn-panel);
+  font-size: 12px;
+  white-space: pre-wrap;
+  color: var(--zn-faint);
+}
+
+.zsv-fail button {
+  padding: 8px 13px;
+  font-size: 12.5px;
+  background: transparent;
+  border-color: var(--zn-line);
+  color: var(--zn-text);
+  font-weight: 500;
+}
+
+/* ── honesty ──────────────────────────────────────────────────────────── */
+
+.zsv-honest {
+  margin: 34px 0 0;
+  padding: 16px 18px;
+  border: 1px solid var(--zn-line);
+  border-radius: 14px;
+  background: var(--zn-panel);
+}
+
+.zsv-honest ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.zsv-honest li {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--zn-faint);
+}
+
+.zsv-honest b {
+  color: var(--zn-text);
+}
+
+.zsv-honest code {
+  margin: 0 3px;
+  padding: 1px 5px;
+  border: 1px solid var(--zn-line);
+  border-radius: 5px;
+  font-size: 11.5px;
+  color: var(--zn-text);
+}
+
+.zsv-last {
+  margin: 12px 0 0;
+  font-size: 12.5px;
+  color: var(--zn-faint);
+}
+
+.zsv-last a {
+  color: var(--zn-accent);
+}
+
+@media (max-width: 620px) {
+  .zsv-head h1 {
+    max-width: none;
+  }
+
+  .zsv-offer > header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+}
+
+@media print {
+  .zsv-hero,
+  .zsv-pick,
+  .zsv-form-block {
+    display: none !important;
+  }
+
+  .zsv-offer {
+    break-inside: avoid;
+  }
+}

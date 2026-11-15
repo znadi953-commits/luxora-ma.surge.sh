@@ -1,0 +1,172 @@
+/* /bureau — préfixe zbu-. Six agents, un receveur de fiches, un journal partagé.
+ * La hiérarchie est dans la mise en page : le directeur occupe la première carte, en pleine largeur,
+ * parce que c'est le seul qui délègue. Les quatre autres sont des colonnes égales.
+ */
+.zbu-root { margin: 6px 0 34px; }
+
+.zbu-help { display: flex; align-items: flex-start; gap: 9px; margin: 0 0 16px; padding: 9px 12px; border-radius: 11px; border: 1px solid var(--zn-line); background: var(--zn-panel); font-size: 12px; color: var(--zn-faint); }
+.zbu-help b { color: var(--zn-text); }
+/* min-width: 0 sur le texte : sinon un mot long ou un <em> refuse de se réduire et la barre pousse
+ * la page de 37 px à droite sur un téléphone. Un flex item ne descend pas sous son min-content. */
+.zbu-help-text { flex: 1 1 auto; min-width: 0; }
+.zbu-help-dot { margin-top: 5px; width: 7px; height: 7px; border-radius: 50%; background: var(--zn-accent); box-shadow: 0 0 8px var(--zn-accent); flex: 0 0 auto; }
+
+/* minmax(0, 1fr) et non 1fr : sans le 0, une colonne refuse de descendre sous la largeur de son
+ * contenu — et la quatrième carte sort de l'écran. C'est exactement ce qui s'est produit : Nadia
+ * était coupée à droite, donc la sécurité du studio n'était plus lisible. */
+.zbu-roles { display: grid; gap: 14px; grid-template-columns: 1fr; }
+@media (min-width: 700px) { .zbu-roles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1060px) { .zbu-roles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* Huit cartes : deux rangées pleines de quatre, aucun trou. (Avec sept, la dernière rangée laissait
+ * un vide à droite ; avec huit ce réglage n'a plus lieu d'être.) */
+.zbu-role { min-width: 0; }
+
+.zbu-role { grid-column: span 1; border: 1px solid var(--zn-line); border-radius: 16px; padding: 14px; background: linear-gradient(180deg, var(--zn-panel), transparent 72%); }
+.zbu-role.is-receiver { grid-column: 1 / -1; background: linear-gradient(120deg, rgba(34, 211, 238, .09), rgba(167, 139, 250, .07) 60%, transparent); border-color: rgba(34, 211, 238, .35); }
+@media (min-width: 700px) { .zbu-role.is-receiver { grid-column: 1 / -1; } }
+
+.zbu-role-head { display: flex; align-items: center; gap: 11px; margin-bottom: 10px; }
+.zbu-role-head img { width: 54px; height: 54px; border-radius: 50%; object-fit: cover; border: 2px solid rgba(34, 211, 238, .35); flex: 0 0 auto; }
+.zbu-role.is-receiver .zbu-role-head img { width: 66px; height: 66px; }
+.zbu-role-title { margin: 0; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--zn-accent); }
+.zbu-role-name { margin: 1px 0 0; font-size: 16px; letter-spacing: -.01em; }
+.zbu-badge { margin-left: auto; font-size: 10px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--zn-line); color: var(--zn-faint); }
+
+.zbu-mission { margin: 0 0 7px; font-size: 12.5px; line-height: 1.55; }
+.zbu-never { margin: 0 0 11px; font-size: 11.5px; line-height: 1.5; color: var(--zn-faint); border-left: 2px solid rgba(251, 113, 133, .55); padding-left: 8px; }
+
+/* la petite boîte de commande, à côté de chaque agent */
+.zbu-box { display: flex; gap: 6px; }
+.zbu-box input { flex: 1; min-width: 0; font: inherit; font-size: 12.5px; padding: 8px 10px; border-radius: 9px; border: 1px solid var(--zn-line); background: rgba(0, 0, 0, .25); color: var(--zn-text); }
+.zbu-box input::placeholder { color: var(--zn-faint); font-size: 12px; }
+.zbu-box input:focus { outline: none; border-color: var(--zn-accent); }
+/* le receveur reçoit une fiche entière : plusieurs lignes, pas un ordre d'un seul jet */
+.zbu-box { align-items: flex-start; }
+.zbu-box textarea { flex: 1; min-width: 0; font: inherit; font-size: 12.5px; line-height: 1.5; padding: 9px 11px; border-radius: 9px; border: 1px solid var(--zn-line); background: rgba(0, 0, 0, .25); color: var(--zn-text); resize: vertical; }
+.zbu-box textarea::placeholder { color: var(--zn-faint); font-size: 12px; }
+.zbu-box textarea:focus { outline: none; border-color: var(--zn-accent); }
+/* l'agent qui parle à un modèle le dit sur sa carte, avant qu'on lui écrive */
+.zbu-role.is-model { border-color: rgba(167, 139, 250, .45); }
+.zbu-model { margin: 6px 0 0; font-size: 10.5px; line-height: 1.45; color: #c4b5fd; }
+.zbu-entry-model { margin: 4px 0 0; font-size: 10px; letter-spacing: .04em; text-transform: uppercase; color: #c4b5fd; }
+.zbu-box button { font: inherit; font-size: 12.5px; font-weight: 600; padding: 8px 13px; border-radius: 9px; border: 1px solid var(--zn-accent); background: var(--zn-accent); color: #06101a; cursor: pointer; white-space: nowrap; }
+.zbu-box button:disabled { opacity: .5; cursor: progress; }
+
+.zbu-cmds { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+.zbu-cmd { font: inherit; font-size: 11.5px; padding: 5px 9px; border-radius: 999px; border: 1px solid var(--zn-line); background: transparent; color: var(--zn-text); cursor: pointer; }
+.zbu-cmd:hover:not(:disabled) { border-color: var(--zn-accent); color: var(--zn-accent); }
+.zbu-cmd:disabled { opacity: .45; cursor: progress; }
+
+.zbu-log-wrap { margin-top: 18px; border: 1px solid var(--zn-line); border-radius: 16px; overflow: hidden; }
+.zbu-log-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 14px; border-bottom: 1px solid var(--zn-line); background: var(--zn-panel); }
+.zbu-log-head h2 { margin: 0; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--zn-faint); }
+.zbu-log-actions { display: flex; gap: 6px; }
+.zbu-ghost { font: inherit; font-size: 11.5px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--zn-line); background: transparent; color: var(--zn-faint); cursor: pointer; }
+.zbu-ghost:hover:not(:disabled) { color: var(--zn-accent); border-color: var(--zn-accent); }
+.zbu-ghost:disabled { opacity: .4; }
+
+.zbu-log { max-height: 460px; overflow-y: auto; padding: 12px 14px; display: grid; gap: 10px; }
+.zbu-log-empty { margin: 0; font-size: 12.5px; color: var(--zn-faint); }
+.zbu-entry { padding: 10px 12px; border-radius: 11px; border: 1px solid var(--zn-line); background: rgba(255, 255, 255, .015); }
+.zbu-entry.is-bad { border-color: rgba(251, 113, 133, .45); background: rgba(251, 113, 133, .05); }
+.zbu-entry-head { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
+.zbu-entry-head b { font-size: 13px; }
+.zbu-entry-cmd { font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--zn-faint); }
+.zbu-dot { margin-left: auto; width: 8px; height: 8px; border-radius: 50%; }
+.zbu-dot.ok { background: var(--ok); box-shadow: 0 0 7px var(--ok); }
+.zbu-dot.bad { background: var(--bad); box-shadow: 0 0 7px var(--bad); }
+.zbu-entry-line { margin: 0 0 5px; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+.zbu-entry-ran { margin: 0; font-size: 10.5px; color: var(--zn-faint); overflow-wrap: anywhere; }
+.zbu-entry-ran code { font-size: 10.5px; color: var(--zn-accent); }
+
+@media (max-width: 560px) {
+  .zbu-role-head img { width: 46px; height: 46px; }
+  .zbu-box { flex-wrap: wrap; }
+  .zbu-box input { flex: 1 1 100%; }
+  .zbu-box button { flex: 1 1 100%; }
+}
+
+.zbu-page { max-width: 1180px; margin: 0 auto; padding: 26px 18px 80px; }
+.zbu-head { margin-bottom: 20px; }
+.zbu-eyebrow { margin: 0 0 10px; font-size: 11.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--zn-accent); }
+.zbu-head h1 { margin: 0; font-size: clamp(25px, 3.6vw, 40px); line-height: 1.08; letter-spacing: -.03em; max-width: 28ch; text-wrap: balance; }
+.zbu-lead { margin: 14px 0 0; max-width: 70ch; font-size: 15px; line-height: 1.6; color: var(--zn-faint); }
+.zbu-foot { margin: 40px 0 0; padding-top: 24px; border-top: 1px solid var(--zn-line); max-width: 72ch; }
+.zbu-foot h2 { margin: 0 0 10px; font-size: 20px; letter-spacing: -.02em; }
+.zbu-foot p { margin: 0 0 12px; font-size: 14px; line-height: 1.65; color: var(--zn-faint); }
+.zbu-foot a { color: var(--zn-accent); }
+
+/* Hadra 7orra : une boîte unique, en haut, où la phrase est libre. Le modèle choisit qui répond —
+ * le bandeau sous la boîte dit lequel et en combien de millisecondes, pour que ce ne soit pas magique. */
+.zbu-free { margin: 0 0 16px; padding: 14px 15px; border-radius: 16px; border: 1px solid rgba(34, 211, 238, .4); background: linear-gradient(120deg, rgba(34, 211, 238, .10), rgba(167, 139, 250, .07) 60%, transparent); }
+.zbu-free-label { display: block; font-size: 13px; font-weight: 650; letter-spacing: -.01em; }
+.zbu-free-hint { margin: 4px 0 10px; font-size: 12px; line-height: 1.5; color: var(--zn-faint); }
+.zbu-free-row { display: flex; gap: 7px; }
+.zbu-free-row input { flex: 1; min-width: 0; font: inherit; font-size: 13.5px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--zn-line); background: rgba(0, 0, 0, .3); color: var(--zn-text); }
+.zbu-free-row input:focus { outline: none; border-color: var(--zn-accent); }
+.zbu-free-row button { font: inherit; font-size: 13px; font-weight: 650; padding: 10px 16px; border-radius: 10px; border: 1px solid var(--zn-accent); background: var(--zn-accent); color: #06101a; cursor: pointer; white-space: nowrap; }
+.zbu-free-row button:disabled { opacity: .5; cursor: progress; }
+.zbu-free-reading { margin: 9px 0 0; font-size: 11px; color: var(--zn-faint); }
+.zbu-free-reading.is-llm { color: var(--ok); }
+.zbu-entry-via { margin: 3px 0 0; font-size: 10px; color: var(--zn-faint); opacity: .85; }
+
+@media (max-width: 560px) {
+  .zbu-free-row { flex-wrap: wrap; }
+  .zbu-free-row input { flex: 1 1 100%; }
+  .zbu-free-row button { flex: 1 1 100%; }
+}
+
+/* Le plan SaaS — lu avant les guichets : c'est la demande (« kola wahd ytkalf bi mohima »), et elle
+ * se lit sans JavaScript, avec ses [to fill] visibles plutôt que masqués. */
+.zbu-saas { margin: 0 0 18px; border: 1px solid var(--zn-line); border-radius: 16px; padding: 15px; background: rgba(0, 0, 0, .22); }
+.zbu-saas h2 { margin: 0 0 6px; font-size: 15px; letter-spacing: -.01em; }
+.zbu-saas-lead { margin: 0 0 12px; font-size: 12px; line-height: 1.6; color: var(--zn-faint); }
+.zbu-saas-lead code { font-size: 11px; color: #fca5a5; background: rgba(252, 165, 165, .12); padding: 1px 5px; border-radius: 5px; }
+.zbu-saas-table { display: flex; flex-direction: column; gap: 1px; }
+.zbu-saas-row { display: grid; grid-template-columns: minmax(0, 2.4fr) minmax(0, 1fr) 60px 64px; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 9px; background: rgba(255, 255, 255, .025); font-size: 12px; }
+.zbu-saas-row:nth-child(even) { background: rgba(255, 255, 255, .045); }
+.zbu-saas-head { font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--zn-faint); background: none; }
+.zbu-saas-row small { color: var(--zn-faint); font-size: 11px; line-height: 1.45; }
+.zbu-saas-row span[role="cell"]:nth-child(3), .zbu-saas-row span[role="cell"]:nth-child(4) { text-align: right; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 560px) {
+  .zbu-saas-row { grid-template-columns: minmax(0, 1fr) 44px 48px; }
+  .zbu-saas-row span[role="cell"]:nth-child(2) { display: none; }
+  .zbu-saas-head span:nth-child(2) { display: none; }
+}
+
+/* Le banc d'essai — neuf contrôles qu'un visiteur déclenche lui-même. Le résultat s'affiche avec le
+ * détail lu (prix, statut, compte), jamais un simple « OK » : un contrôle sans sa preuve ne prouve rien. */
+.zbu-banc { margin: 0 0 16px; padding: 14px 15px; border-radius: 16px; border: 1px solid var(--zn-line); background: rgba(0, 0, 0, .22); }
+.zbu-banc-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.zbu-banc h2 { margin: 0 0 3px; font-size: 14px; letter-spacing: -.01em; }
+.zbu-banc-sub { margin: 0; font-size: 11.5px; line-height: 1.5; color: var(--zn-faint); max-width: 62ch; }
+.zbu-banc-btn { font: inherit; font-size: 12.5px; font-weight: 650; padding: 9px 15px; border-radius: 9px; border: 1px solid var(--zn-accent); background: transparent; color: var(--zn-accent); cursor: pointer; white-space: nowrap; }
+.zbu-banc-btn:hover { background: rgba(34, 211, 238, .12); }
+.zbu-banc-btn:disabled { opacity: .5; cursor: progress; }
+.zbu-banc-score { margin: 11px 0 8px; font-size: 12.5px; font-weight: 650; }
+.zbu-banc-score.is-ok { color: var(--ok); }
+.zbu-banc-score.is-bad { color: #f87171; }
+.zbu-banc-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+.zbu-banc-list li { display: flex; align-items: baseline; gap: 8px; font-size: 12px; padding: 5px 0; border-top: 1px solid rgba(255, 255, 255, .05); }
+.zbu-banc-dot { flex: 0 0 auto; width: 7px; height: 7px; border-radius: 50%; transform: translateY(-1px); }
+.zbu-banc-list li.ok .zbu-banc-dot { background: var(--ok); box-shadow: 0 0 7px rgba(74, 222, 128, .6); }
+.zbu-banc-list li.bad .zbu-banc-dot { background: #f87171; box-shadow: 0 0 7px rgba(248, 113, 113, .6); }
+.zbu-banc-nom { flex: 0 1 auto; }
+.zbu-banc-list code { flex: 1 1 auto; min-width: 0; font-size: 11px; color: var(--zn-faint); overflow-wrap: anywhere; }
+.zbu-banc-ms { flex: 0 0 auto; font-size: 10.5px; color: var(--zn-faint); opacity: .75; font-variant-numeric: tabular-nums; }
+.zbu-banc-note { margin: 9px 0 0; font-size: 10.5px; color: var(--zn-faint); font-style: italic; }
+
+@media (max-width: 560px) {
+  .zbu-banc-head { flex-direction: column; }
+  .zbu-banc-btn { width: 100%; }
+  .zbu-banc-list li { flex-wrap: wrap; }
+  .zbu-banc-list code { flex: 1 1 100%; padding-left: 15px; }
+}
+
+/* Les deux signaux, écrits sur la page et pas seulement dans le brief : GO en vert, STOP en rouge —
+ * c'est la seule paire de couleurs de la page qui veut dire quelque chose d'absolu. */
+.zbu-saas-signals { margin: 12px 0 0; font-size: 11.5px; line-height: 1.6; color: var(--zn-faint); }
+.zbu-saas-signals .is-go { color: var(--ok); }
+.zbu-saas-signals .is-stop { color: #f87171; margin-left: 8px; }
+[dir="rtl"] .zbu-saas-signals .is-stop { margin-left: 0; margin-right: 8px; }

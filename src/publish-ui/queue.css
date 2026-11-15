@@ -1,0 +1,442 @@
+/* /queue — the posting queue. Same ground and lime as the rest of the studio. */
+
+.pq-page {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 30px 18px 80px;
+}
+.pq-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-bottom: 22px;
+}
+.pq-head h1 {
+  margin: 0 0 8px;
+  font-size: clamp(26px, 3.4vw, 38px);
+  letter-spacing: -0.035em;
+  font-weight: 760;
+}
+.pq-head p {
+  margin: 0;
+  max-width: 62ch;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--tx2);
+}
+.pq-counts {
+  display: flex;
+  gap: 8px;
+}
+.pq-counts > div {
+  min-width: 84px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--s1);
+  display: grid;
+  gap: 1px;
+}
+.pq-counts b {
+  font-size: 20px;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.pq-counts span {
+  font-size: 11px;
+  color: var(--tx3);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.pq-counts > div[data-due="1"] {
+  border-color: var(--accent-25);
+  background: var(--accent-10);
+}
+
+.pq-error,
+.pq-notice {
+  margin: 0 0 14px;
+  padding: 10px 13px;
+  border-radius: 11px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.pq-error {
+  border: 1px solid rgba(255, 107, 107, 0.35);
+  background: rgba(255, 107, 107, 0.1);
+  color: #ffb3b3;
+}
+.pq-notice {
+  border: 1px solid var(--accent-25);
+  background: var(--accent-10);
+  color: var(--accent);
+}
+
+.pq-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.pq-card {
+  padding: 18px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--s1);
+  display: grid;
+  gap: 10px;
+  align-content: start;
+}
+.pq-wide {
+  grid-column: 1 / -1;
+}
+.pq-card h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 14px;
+  letter-spacing: -0.01em;
+  font-weight: 680;
+}
+.pq-card h2 svg {
+  width: 16px;
+  height: 16px;
+  color: var(--accent);
+}
+.pq-faint {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--tx3);
+}
+
+.pq-kinds {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.pq-kinds button {
+  padding: 7px 11px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--tx2);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.pq-kinds button[data-on="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-10);
+}
+
+.pq-steps {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 5px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--tx2);
+}
+
+.pq-field {
+  display: grid;
+  gap: 5px;
+}
+.pq-field > span {
+  font-size: 11.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--tx3);
+}
+.pq-field input,
+.pq-field select,
+.pq-field textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line-2);
+  background: var(--s2);
+  color: var(--tx);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.pq-field textarea {
+  resize: vertical;
+  min-height: 96px;
+}
+.pq-field input:focus-visible,
+.pq-field select:focus-visible,
+.pq-field textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.pq-btn {
+  justify-self: start;
+  padding: 10px 15px;
+  min-height: 38px;
+  border-radius: 10px;
+  border: 0;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.pq-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.pq-btn-ghost {
+  background: transparent;
+  border: 1px solid var(--line-2);
+  color: var(--tx);
+  font-weight: 550;
+}
+.pq-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.pq-channels,
+.pq-list,
+.pq-done ul {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.pq-channels li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--s2);
+  font-size: 12.5px;
+}
+.pq-channels li > b {
+  font-size: 13px;
+}
+.pq-channels button {
+  margin-left: auto;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--tx3);
+  cursor: pointer;
+}
+.pq-channels button:hover {
+  color: #ff8f8f;
+  border-color: rgba(255, 107, 107, 0.4);
+}
+
+.pq-chip {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--line-2);
+  color: var(--tx3);
+  white-space: nowrap;
+}
+
+.pq-when {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.pq-when .pq-field {
+  flex: 1 1 220px;
+}
+.pq-preset {
+  padding: 9px 11px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--tx2);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.pq-preset[data-on="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.pq-cron {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 8px;
+}
+.pq-cron > div {
+  padding: 12px;
+  border-radius: 11px;
+  background: var(--s2);
+  border: 1px solid var(--line);
+  display: grid;
+  gap: 5px;
+  align-content: start;
+}
+.pq-cron b {
+  font-size: 13px;
+}
+.pq-cron p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--tx2);
+}
+.pq-cron span {
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+.pq-cron span[data-tone="ok"] {
+  color: var(--ok);
+}
+.pq-cron span[data-tone="warn"] {
+  color: var(--warn);
+}
+
+.pq-file {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 11px;
+  border: 1px dashed var(--line-2);
+  background: rgba(255, 255, 255, 0.02);
+}
+.pq-file b {
+  font-size: 13px;
+}
+.pq-file pre {
+  margin: 0;
+  padding: 11px;
+  border-radius: 9px;
+  background: #0b0d0e;
+  border: 1px solid var(--line);
+  overflow: auto;
+  max-height: 220px;
+  font-family: var(--mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: var(--tx2);
+  white-space: pre;
+}
+
+.pq-token {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.pq-token code {
+  flex: 1 1 240px;
+  padding: 9px 11px;
+  border-radius: 9px;
+  background: #0b0d0e;
+  border: 1px solid var(--line);
+  font-family: var(--mono, ui-monospace, Menlo, monospace);
+  font-size: 12px;
+  color: var(--tx2);
+  /* the whole token is shown and wraps: half a token is useless to copy by hand */
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.pq-list li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: var(--s2);
+  border: 1px solid transparent;
+  font-size: 12.5px;
+}
+.pq-list li[data-due="1"] {
+  border-color: var(--accent-25);
+  background: var(--accent-10);
+}
+.pq-body {
+  flex: 1 1 220px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--tx2);
+}
+.pq-when-cell {
+  font-variant-numeric: tabular-nums;
+  color: var(--tx3);
+  font-size: 12px;
+}
+.pq-list button {
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line-2);
+  background: transparent;
+  color: var(--tx2);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.pq-list button:hover {
+  color: #ff8f8f;
+  border-color: rgba(255, 107, 107, 0.4);
+}
+
+.pq-done {
+  margin-top: 6px;
+}
+.pq-done summary {
+  cursor: pointer;
+  font-size: 12.5px;
+  color: var(--tx3);
+  padding: 6px 0;
+}
+.pq-done li {
+  padding: 7px 10px;
+  border-radius: 9px;
+  background: var(--s2);
+  font-size: 12.5px;
+  color: var(--tx2);
+}
+.pq-done b[data-tone="sent"] {
+  color: var(--ok);
+}
+.pq-done b[data-tone="failed"] {
+  color: var(--bad);
+}
+.pq-err {
+  color: #ffabab;
+}
+
+@media (max-width: 820px) {
+  .pq-grid {
+    grid-template-columns: 1fr;
+  }
+  .pq-page {
+    padding: 22px 12px 70px;
+  }
+  .pq-counts {
+    width: 100%;
+  }
+  .pq-counts > div {
+    flex: 1 1 0;
+  }
+}

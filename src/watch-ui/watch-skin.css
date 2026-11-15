@@ -1,0 +1,511 @@
+/* /watch — the instrument skin.
+ *
+ * The page keeps every number it had and every feed it read; what changes is that the numbers now
+ * sit on an instrument instead of on a form. Written as overrides of the existing `zw-` classes on
+ * purpose: the logic, the fetch calls and the honest error text stay exactly where they were, and
+ * this file only decides what the room looks like.
+ */
+
+.zw-page {
+  position: relative;
+  isolation: isolate;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 22px 20px 80px;
+  color: var(--vz-tx, #e9f2ff);
+}
+.zw-page::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(1000px 560px at 50% -12%, rgba(56, 182, 255, 0.16), transparent 62%),
+    radial-gradient(800px 600px at 90% 104%, rgba(209, 254, 23, 0.05), transparent 60%),
+    linear-gradient(180deg, #05070c, #070a10 46%, #04060a);
+}
+.zw-page::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, rgba(150, 200, 255, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(150, 200, 255, 0.06) 1px, transparent 1px);
+  background-size: 68px 68px;
+  mask-image: radial-gradient(circle at 50% 34%, black, transparent 84%);
+}
+
+/* ---------- the head ---------- */
+.zw-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 18px;
+  align-items: end;
+  padding: 14px 0 18px;
+  border-bottom: 1px solid rgba(150, 200, 255, 0.14);
+}
+.zw-head h1 {
+  font-size: clamp(28px, 4vw, 44px);
+  letter-spacing: -0.045em;
+  line-height: 1;
+  margin: 0;
+  font-weight: 700;
+}
+.zw-head h1::before {
+  content: "● ";
+  color: #d1fe17;
+  font-size: 0.5em;
+  vertical-align: 0.24em;
+  margin-right: 6px;
+  text-shadow: 0 0 12px rgba(209, 254, 23, 0.8);
+}
+.zw-head p {
+  color: var(--vz-tx-2, #9db0c6);
+  font-size: 14px;
+  line-height: 1.62;
+  max-width: 74ch;
+  margin: 10px 0 0;
+}
+.zw-where {
+  font-family: var(--vz-mono, ui-monospace, Menlo, monospace);
+  font-size: 11.5px;
+  color: var(--vz-tx-3, #66788f);
+  text-align: right;
+  letter-spacing: 0.04em;
+}
+.zw-where strong {
+  display: block;
+  font-size: 26px;
+  letter-spacing: -0.02em;
+  color: var(--vz-tx, #e9f2ff);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- the form, as a console ---------- */
+.zw-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 110px auto;
+  gap: 8px;
+  margin: 18px 0 10px;
+  padding: 8px;
+  border: 1px solid rgba(150, 200, 255, 0.16);
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(18, 24, 35, 0.86), rgba(10, 15, 22, 0.86));
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+.zw-form input,
+.zw-form select {
+  height: 42px;
+  border-radius: 9px;
+  border: 1px solid rgba(150, 200, 255, 0.14);
+  background: rgba(6, 10, 16, 0.8);
+  color: var(--vz-tx, #e9f2ff);
+  font: inherit;
+  font-size: 14px;
+  padding: 0 12px;
+  outline: none;
+}
+.zw-form input:focus,
+.zw-form select:focus {
+  border-color: rgba(124, 231, 255, 0.5);
+  box-shadow: 0 0 0 3px rgba(56, 182, 255, 0.12);
+}
+.zw-form button {
+  height: 42px;
+  padding: 0 20px;
+  border-radius: 9px;
+  border: 1px solid #d1fe17;
+  background: #d1fe17;
+  color: #10160a;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
+  box-shadow: 0 10px 26px rgba(209, 254, 23, 0.22);
+}
+.zw-form button:hover {
+  background: #e2ff5c;
+}
+.zw-form button[disabled] {
+  opacity: 0.55;
+  cursor: progress;
+}
+.zw-chips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.zw-chips button {
+  font: inherit;
+  font-size: 12px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(150, 200, 255, 0.16);
+  background: rgba(12, 18, 26, 0.8);
+  color: var(--vz-tx-2, #9db0c6);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.zw-chips button:hover {
+  color: #e9f2ff;
+  border-color: rgba(150, 200, 255, 0.36);
+  background: rgba(24, 34, 46, 0.9);
+}
+
+/* ---------- the live strip ---------- */
+.zw-steel {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  margin: 14px 0 14px;
+}
+.zw-gauge {
+  position: relative;
+  border: 1px solid rgba(150, 200, 255, 0.15);
+  border-radius: 12px;
+  padding: 11px 13px;
+  background: linear-gradient(180deg, rgba(20, 27, 38, 0.8), rgba(10, 15, 22, 0.8));
+  display: grid;
+  gap: 2px;
+  overflow: hidden;
+}
+.zw-gauge::after {
+  content: "";
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 9px;
+  height: 9px;
+  border-right: 1px solid rgba(150, 200, 255, 0.28);
+  border-bottom: 1px solid rgba(150, 200, 255, 0.28);
+  border-bottom-right-radius: 12px;
+}
+.zw-gauge small {
+  font-family: var(--vz-mono, ui-monospace, Menlo, monospace);
+  font-size: 9.5px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--vz-tx-3, #66788f);
+}
+.zw-gauge b {
+  font-size: clamp(20px, 2.4vw, 28px);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+.zw-gauge span {
+  font-size: 11px;
+  color: var(--vz-tx-2, #9db0c6);
+}
+
+/* ---------- the scope + the cards ---------- */
+.zw-deck {
+  display: grid;
+  grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.14fr);
+  gap: 10px;
+  margin-bottom: 12px;
+  align-items: start;
+}
+.zw-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.zw-card {
+  border: 1px solid rgba(150, 200, 255, 0.14);
+  border-radius: 13px;
+  background: linear-gradient(180deg, rgba(18, 24, 35, 0.78), rgba(9, 13, 19, 0.85));
+  padding: 0 0 6px;
+  overflow: hidden;
+}
+.zw-card h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 13px;
+  border-bottom: 1px solid rgba(150, 200, 255, 0.12);
+  font-family: var(--vz-mono, ui-monospace, Menlo, monospace);
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--vz-tx-2, #9db0c6);
+  font-weight: 400;
+}
+.zw-card h2 em {
+  margin-left: auto;
+  font-style: normal;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: #d1fe17;
+  border: 1px solid rgba(209, 254, 23, 0.34);
+  border-radius: 999px;
+  padding: 1px 8px;
+}
+.zw-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 10px;
+  padding: 8px 13px;
+  border-bottom: 1px solid rgba(150, 200, 255, 0.07);
+  font-size: 12.5px;
+}
+.zw-row:last-child {
+  border-bottom: 0;
+}
+.zw-row span {
+  color: var(--vz-tx, #e9f2ff);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.zw-row > b {
+  color: #7ce7ff;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.zw-row small {
+  grid-column: 1 / -1;
+  color: var(--vz-tx-3, #66788f);
+  font-family: var(--vz-mono, ui-monospace, Menlo, monospace);
+  font-size: 10.5px;
+}
+.zw-bar {
+  grid-column: 1 / -1;
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(150, 200, 255, 0.1);
+  overflow: hidden;
+}
+.zw-bar i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #38b6ff, #7ce7ff);
+}
+.zw-pass {
+  margin: 8px 13px;
+  padding: 8px 10px;
+  border: 1px solid rgba(209, 254, 23, 0.28);
+  border-radius: 9px;
+  background: rgba(209, 254, 23, 0.07);
+  font-size: 11.5px;
+  color: #e9f2ff;
+}
+.zw-empty {
+  padding: 12px 13px;
+  margin: 0;
+  color: var(--vz-tx-3, #66788f);
+  font-size: 12px;
+}
+.zw-error {
+  border: 1px solid rgba(255, 107, 107, 0.4);
+  background: rgba(255, 107, 107, 0.08);
+  color: #ffb3b3;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+}
+.zw-loading {
+  color: var(--vz-tx-2, #9db0c6);
+  font-family: var(--vz-mono, ui-monospace, Menlo, monospace);
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.zw-foot {
+  margin-top: 20px;
+  color: var(--vz-tx-3, #66788f);
+  font-size: 11px;
+  line-height: 1.7;
+}
+.zw-foot a {
+  color: #7ce7ff;
+}
+
+/* ---------- the scope itself ---------- */
+.zw-scope {
+  position: relative;
+  border: 1px solid rgba(150, 200, 255, 0.16);
+  border-radius: 16px;
+  background:
+    radial-gradient(circle at 50% 45%, rgba(56, 182, 255, 0.1), transparent 62%),
+    linear-gradient(180deg, rgba(14, 20, 29, 0.9), rgba(7, 11, 16, 0.95));
+  padding: 10px 10px 6px;
+  box-shadow: 0 30px 70px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  overflow: hidden;
+}
+.zw-scope::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, rgba(150, 200, 255, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(150, 200, 255, 0.06) 1px, transparent 1px);
+  background-size: 26px 26px;
+  mask-image: radial-gradient(circle at 50% 45%, black, transparent 78%);
+  pointer-events: none;
+}
+.zw-scope-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.zw-ring {
+  fill: none;
+  stroke: rgba(124, 231, 255, 0.2);
+  stroke-width: 0.8;
+}
+.zw-ring--edge {
+  stroke: rgba(124, 231, 255, 0.42);
+  stroke-width: 1.1;
+}
+.zw-spoke {
+  stroke: rgba(124, 231, 255, 0.12);
+  stroke-width: 0.8;
+}
+.zw-ring-label,
+.zw-compass {
+  fill: rgba(157, 176, 198, 0.75);
+  font-family: var(--vz-mono, ui-monospace, Menlo, monospace);
+  font-size: 7px;
+  letter-spacing: 0.08em;
+}
+.zw-compass {
+  fill: rgba(233, 242, 255, 0.8);
+  font-size: 8.5px;
+  letter-spacing: 0.12em;
+}
+.zw-sweep {
+  animation: zw-spin 6s linear infinite;
+}
+@keyframes zw-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.zw-plane path {
+  fill: #d1fe17;
+  filter: drop-shadow(0 0 4px rgba(209, 254, 23, 0.7));
+}
+.zw-plane-label,
+.zw-sat-label {
+  fill: rgba(209, 254, 23, 0.85);
+  font-family: var(--vz-mono, ui-monospace, Menlo, monospace);
+  font-size: 7px;
+  letter-spacing: 0.06em;
+}
+.zw-sat rect {
+  fill: #7ce7ff;
+  filter: drop-shadow(0 0 4px rgba(124, 231, 255, 0.8));
+}
+.zw-sat-label {
+  fill: rgba(124, 231, 255, 0.8);
+}
+.zw-quake {
+  fill: none;
+  stroke: #ffc857;
+  stroke-width: 1.1;
+}
+.zw-storm circle {
+  fill: none;
+  stroke: #ff8a8a;
+  stroke-width: 1.2;
+}
+.zw-storm-outer {
+  opacity: 0.4;
+}
+.zw-here {
+  fill: #fff;
+}
+.zw-here-ring {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 1;
+  opacity: 0.5;
+  animation: zw-ping 2.6s ease-out infinite;
+  transform-origin: 160px 160px;
+}
+@keyframes zw-ping {
+  0% {
+    transform: scale(0.4);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+.zw-scope-legend {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 6px 4px 4px;
+  font-family: var(--vz-mono, ui-monospace, Menlo, monospace);
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--vz-tx-3, #66788f);
+}
+.zw-scope-legend b {
+  color: var(--vz-tx, #e9f2ff);
+}
+.zw-key {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 4px;
+  border-radius: 50%;
+  vertical-align: middle;
+}
+.zw-key--plane {
+  background: #d1fe17;
+}
+.zw-key--sat {
+  background: #7ce7ff;
+  border-radius: 1px;
+  rotate: 45deg;
+}
+.zw-key--quake {
+  border: 1px solid #ffc857;
+  background: none;
+}
+.zw-scope-time {
+  margin-left: auto;
+  color: var(--vz-tx-3, #66788f);
+  text-transform: none;
+  letter-spacing: 0.04em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zw-sweep,
+  .zw-here-ring {
+    animation: none !important;
+  }
+}
+@media (max-width: 980px) {
+  .zw-deck {
+    grid-template-columns: 1fr;
+  }
+  .zw-steel {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .zw-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 620px) {
+  .zw-form {
+    grid-template-columns: 1fr;
+  }
+  .zw-head {
+    grid-template-columns: 1fr;
+  }
+  .zw-where {
+    text-align: left;
+  }
+}

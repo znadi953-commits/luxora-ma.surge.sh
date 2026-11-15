@@ -1,0 +1,61 @@
+/* /cyber — la peau de la carte du propriétaire : noir profond, cyan, vert.
+   Préfixe .cy- uniquement. Outil du propriétaire, pas le chat : le thème
+   sombre de la photo est assumé ici. */
+.cy, .cy-lock { background:#04070a; color:#d9f2e4; min-height:70vh; padding:28px 18px 48px; font-family:ui-monospace, SFMono-Regular, Menlo, monospace; }
+.cy { max-width:1180px; margin:0 auto; }
+.cy-kicker { color:#41e6a4; letter-spacing:2px; font-size:12px; text-align:center; }
+.cy-head h1 { text-align:center; font-size:34px; color:#7df0c0; margin:8px 0; text-shadow:0 0 18px rgba(65,230,164,.35); }
+.cy-sub { text-align:center; color:#a9cbb8; max-width:760px; margin:0 auto 8px; line-height:1.55; font-size:14px; }
+.cy-limit { text-align:center; color:#ffd479; font-size:13px; max-width:760px; margin:0 auto; line-height:1.5; }
+.cy-panel { margin:26px auto 0; max-width:900px; background:#071018; border:1px solid #164e3a; border-radius:14px; padding:18px; display:grid; grid-template-columns:1fr 1fr; gap:14px; box-shadow:0 0 24px rgba(20,120,80,.15) inset; }
+.cy-field { display:flex; flex-direction:column; gap:6px; font-size:12.5px; color:#8fd8b4; }
+.cy-field--full { grid-column:1 / -1; }
+.cy-input { background:#04070a; border:1px solid #1d6a4a; border-radius:8px; color:#d9f2e4; padding:10px 12px; font:inherit; font-size:14px; }
+.cy-input:focus { outline:2px solid #41e6a4; outline-offset:1px; }
+.cy-textarea { resize:vertical; }
+.cy-owned { grid-column:1 / -1; display:flex; gap:10px; align-items:flex-start; font-size:13.5px; color:#ffe9ad; cursor:pointer; }
+.cy-actions { grid-column:1 / -1; display:flex; gap:12px; flex-wrap:wrap; }
+.cy-run, .cy-download { border-radius:10px; padding:12px 20px; font:inherit; font-weight:bold; cursor:pointer; }
+.cy-run { background:#0e5c3a; color:#c8ffe6; border:1px solid #41e6a4; }
+.cy-run:disabled { opacity:.55; cursor:wait; }
+.cy-download { background:#0a2e3f; color:#aee7ff; border:1px solid #35b6e6; }
+.cy-error { grid-column:1 / -1; color:#ff9c9c; font-size:14px; }
+.cy-scorebar { max-width:900px; margin:22px auto 0; display:flex; gap:18px; align-items:center; background:#071018; border:1px solid #1d6a4a; border-radius:14px; padding:16px 20px; }
+.cy-score strong { font-size:44px; color:#7df0c0; }
+.cy-score span { display:block; color:#8fd8b4; font-size:12.5px; }
+.cy-score-meta p { margin:2px 0; color:#a9cbb8; font-size:13px; }
+.cy-grid { margin-top:22px; display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:16px; }
+.cy-card { background:#071018; border:1px solid #175c40; border-radius:14px; padding:16px; }
+.cy-card--critique { border-color:#e64545; box-shadow:0 0 14px rgba(230,69,69,.25); }
+.cy-card--attention { border-color:#e6b93d; }
+.cy-card--ok { border-color:#2fae74; }
+.cy-card-head { display:flex; gap:12px; align-items:flex-start; }
+.cy-card-n { flex:none; width:28px; height:28px; border:1px solid #41e6a4; color:#7df0c0; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:bold; }
+.cy-card h2 { font-size:16.5px; color:#eafff3; margin:0; }
+.cy-card-ar { color:#41e6a4; font-size:12.5px; margin:2px 0 0; }
+.cy-badge { margin-left:auto; font-size:11.5px; border:1px solid #2fae74; color:#a9f2cd; border-radius:999px; padding:3px 9px; white-space:nowrap; }
+.cy-roles { color:#7fb89c; font-size:12px; margin:10px 0 6px; }
+.cy-task { font-size:13.5px; line-height:1.55; color:#d9f2e4; margin:0 0 8px; }
+.cy-tools { font-size:12px; color:#8fd8ff; line-height:1.5; }
+.cy-facts, .cy-passed { font-size:12.5px; line-height:1.6; color:#a9cbb8; padding-left:16px; }
+.cy-findings { list-style:none; padding:0; font-size:13px; line-height:1.5; }
+.cy-findings li { margin-bottom:8px; }
+.cy-findings small { color:#8fa89c; }
+.cy-sev { font-size:10.5px; text-transform:uppercase; border-radius:4px; padding:1px 6px; color:#04070a; font-weight:bold; }
+.cy-sev--critical { background:#ff5c5c; } .cy-sev--high { background:#ffab4a; } .cy-sev--medium { background:#ffe14a; }
+.cy-sev--low { background:#9be15d; } .cy-sev--info { background:#8fd8ff; }
+.cy-wait { color:#5f7f6f; font-size:13px; }
+.cy-cannot { border-top:1px dashed #175c40; margin-top:10px; padding-top:8px; font-size:12px; color:#cbb26a; line-height:1.5; }
+.cy-roadmap { margin-top:24px; background:#071018; border:1px solid #175c40; border-radius:14px; padding:18px 20px; }
+.cy-roadmap h2 { color:#7df0c0; font-size:19px; }
+.cy-road-step h3 { color:#ffd479; margin:14px 0 6px; }
+.cy-road-step li, .cy-road-step p { font-size:13.5px; line-height:1.6; color:#d9f2e4; }
+.cy-foot { margin-top:20px; text-align:center; color:#5f7f6f; font-size:12px; line-height:1.6; }
+.cy-lock { display:flex; align-items:center; justify-content:center; }
+.cy-lock-card { max-width:560px; text-align:center; background:#071018; border:1px solid #175c40; border-radius:16px; padding:30px 26px; }
+.cy-lock-icon { font-size:38px; }
+.cy-lock-card h1 { color:#7df0c0; font-size:21px; }
+.cy-lock-card p { color:#a9cbb8; line-height:1.6; font-size:14px; }
+.cy-lock-me { color:#ffd479 !important; }
+.cy-lock-btn { display:inline-block; margin-top:10px; background:#0e5c3a; color:#c8ffe6; border:1px solid #41e6a4; border-radius:10px; padding:11px 18px; text-decoration:none; font-weight:bold; }
+@media (max-width:640px){ .cy-panel{grid-template-columns:1fr;} .cy-head h1{font-size:26px;} }

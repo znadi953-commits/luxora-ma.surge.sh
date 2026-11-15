@@ -1,0 +1,13 @@
+node_modules
+.next
+.free-media
+.env
+.env.*
+tsconfig.tsbuildinfo
+.git
+.router
+# the project installs with npm (package-lock.json, in sync); pnpm-lock.yaml went stale when
+# `motion` was added in T158, and Vercel's auto-detect picked pnpm + frozen-lockfile and died with
+# ERR_PNPM_OUTDATED_LOCKFILE. Rather than maintain two lockfiles, pnpm's is kept out of the upload.
+pnpm-lock.yaml
+pnpm-workspace.yaml

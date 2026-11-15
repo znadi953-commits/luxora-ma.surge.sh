@@ -1,0 +1,741 @@
+/* /guichet — le bureau du studio : une question, une réponse tirée des neuf offres.
+ *
+ * One prefix (zgt-), the studio's own tokens (--zn-*), nothing loaded from outside. The layout rule
+ * is the same one /services follows: the figure is the second thing the eye lands on, after the name,
+ * so a price is never behind a click.
+ */
+
+.zgt-page {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 26px 18px 96px;
+}
+
+/* ── tête ─────────────────────────────────────────────────────────────── */
+.zgt-head {
+  max-width: 56ch;
+}
+
+.zgt-kicker {
+  margin: 10px 0 0;
+  max-width: 58ch;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--tx2);
+}
+
+.zgt-eyebrow {
+  margin: 0 0 12px;
+  font-size: 11.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--zn-accent);
+}
+
+.zgt-head h1 {
+  margin: 0;
+  font-size: clamp(30px, 5vw, 54px);
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+  max-width: 24ch;
+}
+
+.zgt-accent {
+  display: block;
+  color: var(--zn-accent);
+}
+
+.zgt-lead {
+  margin: 16px 0 0;
+  max-width: 54ch;
+  font-size: 16px;
+  text-wrap: pretty;
+  line-height: 1.6;
+  color: var(--zn-faint);
+}
+
+/* ── la bande de chiffres ─────────────────────────────────────────────── */
+.zgt-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 10px;
+  margin: 26px 0 0;
+}
+
+.zgt-fact {
+  background: var(--zn-panel);
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+
+.zgt-fact b {
+  display: block;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: var(--zn-accent);
+}
+
+.zgt-fact b.zgt-fact-sm {
+  font-size: 18px;
+}
+
+.zgt-fact span {
+  display: block;
+  margin-top: 4px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--zn-faint);
+}
+
+/* ── le bureau : panneau + index ──────────────────────────────────────── */
+.zgt-desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 14px;
+  margin: 30px 0 0;
+  align-items: stretch;
+}
+
+.zgt-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--zn-panel);
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.zgt-panel-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  padding: 14px 18px;
+  background: var(--zn-panel-2);
+}
+
+.zgt-panel-head h2 {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.zgt-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--zn-accent);
+  flex: none;
+}
+
+.zgt-state {
+  margin: 0;
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 12.5px;
+  color: var(--zn-faint);
+}
+
+.zgt-reset {
+  display: inline-flex;
+  align-items: center;
+  min-height: 38px;
+  margin-inline-start: auto;
+  background: var(--s3);
+  border: 0;
+  border-radius: 999px;
+  color: var(--tx2);
+  padding: 7px 14px;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.15s, background 0.15s;
+}
+
+.zgt-reset:hover {
+  color: var(--zn-text);
+  background: var(--s4);
+}
+
+/* ── le fil ───────────────────────────────────────────────────────────── */
+.zgt-log {
+  /* the log takes the space the index column has: a panel that stops halfway down a row of cards
+     looks broken, and the empty half is the first thing a reader sees */
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  min-height: 300px;
+  max-height: min(62vh, 620px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--s4) transparent;
+}
+
+.zgt-msg {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  animation: zgt-rise 0.28s cubic-bezier(0.22, 0.7, 0.28, 1) both;
+}
+
+@keyframes zgt-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.zgt-msg-client {
+  align-self: flex-end;
+  max-width: 84%;
+  background: var(--accent-10);
+  border-radius: 14px 14px 4px 14px;
+  padding: 10px 15px;
+  font-size: 15px;
+}
+
+.zgt-msg-desk {
+  align-self: stretch;
+  border-inline-start: 3px solid var(--zn-accent);
+  padding: 2px 2px 2px 15px;
+}
+
+.zgt-msg-title {
+  margin: 0 0 8px;
+  font-size: 15.5px;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+
+.zgt-msg-desk p {
+  margin: 0 0 9px;
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--tx2);
+}
+
+.zgt-msg-desk p:last-of-type {
+  margin-bottom: 0;
+}
+
+.zgt-msg-desk ul {
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.zgt-msg-desk li {
+  position: relative;
+  padding-inline-start: 16px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--tx2);
+}
+
+.zgt-msg-desk li::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 2px;
+  top: 0.6em;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--accent-25);
+}
+
+.zgt-msg-desk b {
+  color: var(--zn-text);
+}
+
+.zgt-msg-foot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
+.zgt-src {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--zn-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+  text-decoration-color: var(--accent-25);
+}
+
+.zgt-src:hover {
+  text-decoration-color: var(--zn-accent);
+}
+
+.zgt-copy {
+  display: inline-flex;
+  align-items: center;
+  min-height: 38px;
+  margin-inline-start: auto;
+  background: var(--s3);
+  border: 0;
+  border-radius: 999px;
+  color: var(--tx2);
+  padding: 6px 13px;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.15s, background 0.15s;
+}
+
+.zgt-copy:hover {
+  color: var(--zn-text);
+  background: var(--s4);
+}
+
+.zgt-copy[data-done="1"] {
+  color: var(--zn-accent);
+}
+
+/* ── puces et saisie ──────────────────────────────────────────────────── */
+.zgt-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  padding: 0 18px 14px;
+}
+
+.zgt-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 38px;
+  background: var(--zn-panel-2);
+  border: 0;
+  border-radius: 999px;
+  color: var(--tx2);
+  padding: 8px 14px;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: start;
+  transition: color 0.15s, background 0.15s;
+}
+
+.zgt-chip:hover {
+  color: var(--zn-text);
+  background: var(--accent-10);
+}
+
+.zgt-ask {
+  display: flex;
+  gap: 9px;
+  padding: 14px 18px 0;
+}
+
+.zgt-ask input {
+  flex: 1 1 auto;
+  min-width: 0;
+  background: var(--zn-panel-2);
+  border: 1px solid var(--zn-line);
+  border-radius: 11px;
+  padding: 12px 14px;
+  color: var(--zn-text);
+  font-family: inherit;
+  font-size: 15px;
+}
+
+.zgt-ask input::placeholder {
+  color: var(--zn-faint);
+}
+
+.zgt-ask input:focus-visible {
+  outline: 2px solid var(--zn-accent);
+  outline-offset: 2px;
+}
+
+.zgt-send {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  flex: none;
+  background: var(--zn-accent);
+  color: var(--accent-ink);
+  border: 0;
+  border-radius: 999px;
+  padding: 0 22px;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: filter 0.14s, transform 0.14s;
+}
+
+.zgt-send:hover {
+  filter: brightness(1.08);
+}
+
+.zgt-send:active {
+  transform: translateY(1px);
+}
+
+.zgt-hint {
+  margin: 10px 18px 15px;
+  font-size: 12px;
+  color: var(--zn-faint);
+}
+
+/* ── l'index ──────────────────────────────────────────────────────────── */
+.zgt-side {
+  background: var(--zn-panel);
+  border-radius: 16px;
+  padding: 16px 18px 18px;
+}
+
+.zgt-side h2 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--tx2);
+}
+
+.zgt-side-lede {
+  margin: 9px 0 12px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--zn-faint);
+}
+
+.zgt-group {
+  margin: 10px 0 2px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--zn-faint);
+}
+
+.zgt-topic {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 38px;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  color: var(--tx2);
+  padding: 8px 7px;
+  font-family: inherit;
+  font-size: 12.5px;
+  text-align: start;
+  cursor: pointer;
+  transition: color 0.13s, background 0.13s;
+}
+
+/* the starting price belongs to the row: an index that hides what an offer costs is a menu, and a
+   menu is what this desk exists to replace */
+.zgt-topic-price {
+  font-size: 12.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  color: var(--zn-accent);
+  white-space: nowrap;
+}
+
+.zgt-topic:hover,
+.zgt-topic:focus-visible {
+  color: var(--zn-text);
+  background: var(--zn-panel-2);
+}
+
+.zgt-topic i {
+  margin-inline-start: auto;
+  font-style: normal;
+  color: var(--zn-faint);
+  transition: transform 0.15s, color 0.15s;
+}
+
+.zgt-topic:hover i {
+  transform: translateX(3px);
+  color: var(--zn-accent);
+}
+
+.zgt-side-foot {
+  margin: 13px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--zn-faint);
+}
+
+/* ── ce qu'on ne vend pas ─────────────────────────────────────────────── */
+.zgt-honest {
+  margin: 34px 0 0;
+}
+
+.zgt-honest h2 {
+  margin: 0 0 12px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--zn-faint);
+}
+
+.zgt-honest ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px 26px;
+}
+
+.zgt-model b,
+.zgt-free p,
+.zgt-honest li,
+.zgt-hint {
+  max-width: 56ch;
+}
+
+.zgt-honest li {
+  position: relative;
+  padding-inline-start: 18px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--tx2);
+}
+
+.zgt-honest li::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  top: 0.62em;
+  width: 8px;
+  height: 2px;
+  background: var(--zn-accent);
+}
+
+.zgt-honest b {
+  color: var(--zn-text);
+}
+
+.zgt-honest-last {
+  margin: 16px 0 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--tx2);
+}
+
+.zgt-honest-last a {
+  color: var(--zn-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+  text-decoration-color: var(--accent-25);
+}
+
+/* ── l'appel ──────────────────────────────────────────────────────────── */
+.zgt-cta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 26px 0 0;
+}
+
+.zgt-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  background: var(--zn-accent);
+  color: var(--accent-ink);
+  border-radius: 999px;
+  padding: 0 22px;
+  font-size: 13.5px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: filter 0.14s;
+}
+
+.zgt-btn:hover {
+  filter: brightness(1.08);
+}
+
+.zgt-btn-ghost {
+  background: var(--zn-panel-2);
+  color: var(--zn-text);
+}
+
+.zgt-btn-ghost:hover {
+  background: var(--s3);
+  filter: none;
+}
+
+/* ── étroit ───────────────────────────────────────────────────────────── */
+/* the doors that actually open, listed with their addresses */
+.zgt-free {
+  margin: 16px 0 0;
+}
+
+.zgt-free p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--tx2);
+}
+
+.zgt-free ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.zgt-free a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 7px 14px;
+  border: 1px solid var(--accent-25);
+  border-radius: 999px;
+  color: var(--zn-text);
+  font-size: 13px;
+  text-decoration: none;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.zgt-free a:hover {
+  background: var(--accent-10);
+  border-color: var(--zn-accent);
+}
+
+.zgt-free .zgt-free-doubt {
+  margin-top: 10px;
+  font-size: 13.5px;
+  color: var(--tx2);
+}
+
+/* the one block that says the quiet part: no model behind the desk */
+.zgt-model {
+  margin: 18px 0 0;
+  padding: 16px 18px;
+  background: var(--zn-panel);
+  border-radius: 12px;
+}
+
+.zgt-model b {
+  display: block;
+  font-size: 14px;
+  letter-spacing: -0.01em;
+  color: var(--zn-accent);
+}
+
+.zgt-model p {
+  margin: 6px 0 0;
+  max-width: 56ch;
+  font-size: 14px;
+  text-wrap: pretty;
+  line-height: 1.6;
+  color: var(--tx2);
+}
+
+@media (max-width: 900px) {
+  /* the app's own chat launcher floats over the bottom-right corner; a send button underneath it
+     is a button one client in ten cannot press */
+  .zgt-page {
+    padding-bottom: 84px;
+  }
+
+  .zgt-desk {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .zgt-log {
+    max-height: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .zgt-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .zgt-fact {
+    padding: 12px 13px;
+  }
+
+  .zgt-fact b {
+    font-size: 20px;
+  }
+
+  .zgt-fact b.zgt-fact-sm {
+    font-size: 15.5px;
+  }
+
+  .zgt-chips {
+    gap: 6px;
+    padding: 0 14px 12px;
+  }
+
+  .zgt-chip {
+    min-height: 34px;
+    padding: 6px 11px;
+    font-size: 12px;
+  }
+
+  .zgt-state {
+    order: 3;
+    flex: 1 1 100%;
+  }
+
+  .zgt-ask {
+    flex-wrap: wrap;
+  }
+
+  .zgt-send {
+    width: 100%;
+  }
+
+  .zgt-msg-client {
+    max-width: 92%;
+  }
+
+  .zgt-head h1 {
+    max-width: none;
+  }
+}
+
+/* Arabic reads right to left: an arrow that still points right is the one detail that tells a reader
+   the page was translated after the fact. The glyphs stay, the direction flips. */
+[dir="rtl"] .zgt-topic i,
+[dir="rtl"] .zgt-src span,
+[dir="rtl"] .zgt-send i {
+  transform: scaleX(-1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zgt-msg {
+    animation: none;
+  }
+}

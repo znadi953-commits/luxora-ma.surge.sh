@@ -1,0 +1,267 @@
+/* The head — Zin's face.
+ *
+ * The picture is three webp frames; everything that makes it alive is here and costs nothing: a
+ * breath, a sway, a blink, a jaw that follows the audio (`--mouth`, set every frame from the real
+ * level), a scan line, a glint that travels across the glass, and nine specks of light drifting up.
+ *
+ * The rule that keeps it from looking cheap: nothing moves fast except the jaw, and nothing loops
+ * in step with anything else. Breath 6.4 s, sway 9.3 s, glint 7.7 s, scan 5.1 s, specks 6–11 s. The
+ * eye reads that as a living thing instead of as an animation.
+ */
+
+.apex-head {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+  contain: layout paint;
+}
+
+/* the aura: the orb, dimmed and enlarged, so the canvas still paints and still feeds the halo */
+.apex-head-aura {
+  position: absolute;
+  inset: -6%;
+  opacity: 0.55;
+  filter: blur(2px) saturate(1.15);
+  z-index: 0;
+  pointer-events: none;
+  /* the canvas is a rectangle: without this fade its own dark background shows as a visible box
+     behind the head, which is the one thing a face must not have */
+  mask-image: radial-gradient(circle at 50% 50%, black 40%, rgba(0, 0, 0, 0.6) 62%, transparent 82%);
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, black 40%, rgba(0, 0, 0, 0.6) 62%, transparent 82%);
+}
+.apex-head-aura .apex-orb {
+  width: 100%;
+  height: 100%;
+}
+
+.apex-head-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  z-index: 1;
+  animation: apex-head-breath 6.4s ease-in-out infinite;
+  transform-origin: 50% 88%;
+  will-change: transform;
+}
+.apex-head[data-state="speaking"] .apex-head-stage {
+  animation-duration: 3.4s;
+}
+.apex-head[data-state="thinking"] .apex-head-stage {
+  animation-duration: 5s;
+}
+
+.apex-head-img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: 50% 42%;
+  user-select: none;
+  -webkit-user-drag: none;
+  /* the photo's own black field is blended away AND faded at the edges, so the head sits in the
+     page instead of in a rectangle: the two together are what kill the visible frame */
+  mix-blend-mode: screen;
+  mask-image: radial-gradient(ellipse 66% 62% at 50% 44%, black 62%, rgba(0, 0, 0, 0.55) 78%, transparent 96%);
+  -webkit-mask-image: radial-gradient(ellipse 66% 62% at 50% 44%, black 62%, rgba(0, 0, 0, 0.55) 78%, transparent 96%);
+  filter: saturate(1.06) contrast(1.04) drop-shadow(0 26px 60px rgba(20, 160, 255, 0.28));
+  transition: opacity 0.12s linear;
+}
+.apex-head-img--base {
+  opacity: 1;
+  animation: apex-head-sway 9.3s ease-in-out infinite;
+}
+.apex-head-img--talk {
+  opacity: 0;
+  will-change: opacity;
+  animation: apex-head-sway 9.3s ease-in-out infinite;
+}
+.apex-head-img--blink {
+  opacity: 0;
+  animation: apex-head-sway 9.3s ease-in-out infinite;
+}
+.apex-head-img--blink.on {
+  opacity: 1;
+}
+
+/* the listening state pulls the light in: the eyes read brighter, the frame tightens */
+.apex-head[data-state="listening"] .apex-head-img {
+  filter: saturate(1.25) contrast(1.1) brightness(1.08) drop-shadow(0 22px 70px rgba(0, 220, 255, 0.45));
+}
+.apex-head[data-state="listening"] .apex-head-aura {
+  opacity: 0.85;
+}
+.apex-head[data-state="thinking"] .apex-head-img {
+  filter: saturate(1.1) contrast(1.06) hue-rotate(-8deg) drop-shadow(0 24px 60px rgba(90, 120, 255, 0.4));
+}
+.apex-head[data-state="speaking"] .apex-head-img {
+  filter: saturate(1.15) contrast(1.06) brightness(1.03) drop-shadow(0 26px 66px rgba(40, 190, 255, 0.4));
+}
+
+/* the glint: a band of light that crosses the glass every 7.7 s */
+.apex-head-glint {
+  position: absolute;
+  inset: 6% 8%;
+  border-radius: 46% 46% 42% 42% / 40% 40% 56% 56%;
+  overflow: hidden;
+  pointer-events: none;
+  mask-image: linear-gradient(105deg, transparent 30%, black 46%, black 54%, transparent 70%);
+  mix-blend-mode: screen;
+  opacity: 0.5;
+}
+.apex-head-glint::after {
+  content: "";
+  position: absolute;
+  inset: -40% -60%;
+  background: linear-gradient(100deg, transparent 44%, rgba(190, 245, 255, 0.55) 50%, transparent 56%);
+  animation: apex-head-glint 7.7s linear infinite;
+}
+
+/* the scan: one thin line of light travelling down the face, slowly */
+.apex-head-scan {
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  height: 1.5px;
+  background: linear-gradient(90deg, transparent, rgba(120, 235, 255, 0.85), transparent);
+  filter: blur(0.4px) drop-shadow(0 0 8px rgba(90, 220, 255, 0.9));
+  opacity: 0.5;
+  animation: apex-head-scan 5.1s ease-in-out infinite;
+  pointer-events: none;
+}
+
+/* a faint ring on the ground: the head stands somewhere */
+.apex-head-ring {
+  position: absolute;
+  bottom: 2%;
+  left: 50%;
+  translate: -50% 0;
+  width: 62%;
+  height: 26px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(40, 190, 255, 0.35), transparent 68%);
+  filter: blur(6px);
+  animation: apex-head-ground 6.4s ease-in-out infinite;
+  pointer-events: none;
+}
+
+/* the specks: light that leaves the circuit and floats up */
+.apex-head-specks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+.apex-head-specks i {
+  --x: calc(22% + var(--i) * 7%);
+  position: absolute;
+  left: var(--x);
+  bottom: 8%;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: rgba(170, 240, 255, 0.9);
+  box-shadow: 0 0 10px 2px rgba(80, 210, 255, 0.55);
+  opacity: 0;
+  animation: apex-head-speck calc(6s + var(--i) * 0.7s) linear infinite;
+  animation-delay: calc(var(--i) * -1.3s);
+}
+
+@keyframes apex-head-breath {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-0.8%) scale(1.012);
+  }
+}
+@keyframes apex-head-sway {
+  0%,
+  100% {
+    transform: translateX(-0.8%) rotate(-0.7deg);
+  }
+  50% {
+    transform: translateX(0.9%) rotate(0.8deg);
+  }
+}
+@keyframes apex-head-glint {
+  0% {
+    transform: translateX(-120%);
+  }
+  55%,
+  100% {
+    transform: translateX(120%);
+  }
+}
+@keyframes apex-head-scan {
+  0% {
+    top: 12%;
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.65;
+  }
+  88% {
+    opacity: 0.55;
+  }
+  100% {
+    top: 78%;
+    opacity: 0;
+  }
+}
+@keyframes apex-head-ground {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scaleX(1);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scaleX(1.06);
+  }
+}
+@keyframes apex-head-speck {
+  0% {
+    opacity: 0;
+    transform: translateY(0) scale(0.7);
+  }
+  15% {
+    opacity: 0.9;
+  }
+  70% {
+    opacity: 0.6;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-120px) scale(0.4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .apex-head-stage,
+  .apex-head-img,
+  .apex-head-glint::after,
+  .apex-head-scan,
+  .apex-head-ring,
+  .apex-head-specks i {
+    animation: none !important;
+  }
+  .apex-head-img--blink.on {
+    opacity: 0;
+  }
+}
+
+/* the phone: the head takes the whole stage, the specks thin out */
+@media (max-width: 860px) {
+  .apex-head-img {
+    object-position: 50% 40%;
+  }
+  .apex-head-specks i:nth-child(n + 7) {
+    display: none;
+  }
+}

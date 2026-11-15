@@ -1,0 +1,398 @@
+/* /perimetre — the scope page. One prefix (zsc-), no images, no external font.
+ *
+ * The colour is the whole design: lime = done here, amber = half, grey-red = refused. A reader who
+ * only looks at the dots must still get the answer, because the first thing anyone does with a scope
+ * is scan it for the "no"s.
+ */
+
+.zsc-page {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 26px 18px 96px;
+}
+
+.zsc-eyebrow {
+  margin: 0 0 10px;
+  font-size: 11.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--zn-accent);
+}
+
+.zsc-head h1 {
+  margin: 0;
+  font-size: clamp(26px, 4vw, 42px);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  max-width: 26ch;
+  text-wrap: balance;
+}
+
+.zsc-lead {
+  margin: 14px 0 0;
+  max-width: 74ch;
+  font-size: 15px;
+  line-height: 1.62;
+  color: var(--zn-faint);
+}
+
+/* ── the filters ───────────────────────────────────────────────────────── */
+
+.zsc-filters {
+  margin: 26px 0 0;
+}
+
+.zsc-label {
+  margin: 0 0 8px;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--zn-faint);
+}
+
+.zsc-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.zsc-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--zn-line);
+  border-radius: 999px;
+  background: var(--zn-panel);
+  font-size: 13px;
+  color: var(--zn-text);
+  cursor: pointer;
+  transition:
+    border-color 0.16s ease,
+    background 0.16s ease;
+}
+
+.zsc-chip span {
+  font-variant-numeric: tabular-nums;
+  font-size: 11.5px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--s3);
+  color: var(--zn-faint);
+}
+
+.zsc-chip:hover {
+  border-color: var(--accent-25);
+}
+
+.zsc-chip[data-on="true"] {
+  border-color: var(--zn-accent);
+  background: var(--accent-10);
+}
+
+.zsc-chip[data-on="true"] span {
+  background: var(--zn-accent);
+  color: var(--accent-ink);
+}
+
+.zsc-chip[data-status="half"][data-on="true"] {
+  border-color: var(--warn);
+  background: rgba(255, 200, 87, 0.1);
+}
+
+.zsc-chip[data-status="half"][data-on="true"] span {
+  background: var(--warn);
+  color: #1a1200;
+}
+
+.zsc-chip[data-status="out"][data-on="true"] {
+  border-color: var(--bad);
+  background: rgba(255, 107, 107, 0.1);
+}
+
+.zsc-chip[data-status="out"][data-on="true"] span {
+  background: var(--bad);
+  color: #1a0505;
+}
+
+.zsc-summary {
+  margin: 12px 0 0;
+  font-size: 12.5px;
+  color: var(--zn-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── the eight branches ────────────────────────────────────────────────── */
+
+.zsc-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 12px;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.zsc-branch {
+  padding: 14px 14px 6px;
+  border: 1px solid var(--zn-line);
+  border-radius: var(--radius);
+  background: var(--zn-panel);
+}
+
+.zsc-branch-head h2 {
+  margin: 0;
+  font-size: 15.5px;
+  letter-spacing: -0.01em;
+}
+
+.zsc-branch-head p {
+  margin: 5px 0 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--zn-faint);
+  overflow-wrap: anywhere;
+}
+
+.zsc-count {
+  display: inline-block;
+  margin: 8px 0 10px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--s2);
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  color: var(--zn-faint);
+}
+
+.zsc-lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.zsc-line {
+  padding: 10px 0;
+  border-top: 1px solid var(--zn-line);
+}
+
+.zsc-line-top {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+}
+
+.zsc-dot {
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  transform: translateY(-1px);
+}
+
+.zsc-line[data-status="in"] .zsc-dot {
+  background: var(--zn-accent);
+  box-shadow: 0 0 0 3px rgba(209, 254, 23, 0.14);
+}
+
+.zsc-line[data-status="half"] .zsc-dot {
+  background: var(--warn);
+  box-shadow: 0 0 0 3px rgba(255, 200, 87, 0.14);
+}
+
+.zsc-line[data-status="out"] .zsc-dot {
+  background: var(--bad);
+  box-shadow: 0 0 0 3px rgba(255, 107, 107, 0.13);
+}
+
+.zsc-line-name {
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: var(--zn-text);
+  overflow-wrap: anywhere;
+}
+
+.zsc-state {
+  margin-inline-start: auto;
+  flex: 0 0 auto;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--zn-faint);
+  white-space: nowrap;
+}
+
+.zsc-line[data-status="in"] .zsc-state {
+  color: var(--zn-accent);
+}
+
+.zsc-line[data-status="half"] .zsc-state {
+  color: var(--warn);
+}
+
+.zsc-line[data-status="out"] .zsc-state {
+  color: var(--bad);
+}
+
+.zsc-why {
+  margin: 5px 0 0 15px;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--zn-faint);
+  overflow-wrap: anywhere;
+}
+
+.zsc-offer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  margin: 7px 0 0 15px;
+  font-size: 11.5px;
+}
+
+.zsc-offer-k {
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-size: 10px;
+  color: var(--zn-faint);
+}
+
+.zsc-offer a {
+  color: var(--zn-text);
+  border-bottom: 1px solid var(--accent-25);
+}
+
+.zsc-offer a:hover {
+  color: var(--zn-accent);
+}
+
+.zsc-price {
+  color: var(--zn-accent);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── the six questions ─────────────────────────────────────────────────── */
+
+.zsc-questions {
+  margin: 24px 0 0;
+  padding: 18px;
+  border: 1px solid var(--zn-line);
+  border-inline-start: 3px solid var(--zn-accent);
+  border-radius: var(--radius);
+  background: var(--zn-panel);
+}
+
+.zsc-questions h2 {
+  margin: 0;
+  font-size: clamp(18px, 2.4vw, 23px);
+  letter-spacing: -0.02em;
+  max-width: 40ch;
+}
+
+.zsc-questions-lead {
+  margin: 8px 0 0;
+  max-width: 74ch;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--zn-faint);
+}
+
+.zsc-question-list {
+  margin: 14px 0 16px;
+  padding-inline-start: 20px;
+  max-width: 80ch;
+}
+
+.zsc-question-list li {
+  margin: 0 0 8px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--tx2);
+}
+
+/* ── buttons and foot ──────────────────────────────────────────────────── */
+
+.zsc-cta,
+.zsc-ghost {
+  display: inline-block;
+  padding: 10px 16px;
+  border-radius: 11px;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    filter 0.16s ease,
+    border-color 0.16s ease;
+}
+
+.zsc-cta {
+  border: 1px solid transparent;
+  background: var(--zn-accent);
+  color: var(--accent-ink);
+}
+
+.zsc-ghost {
+  border: 1px solid var(--zn-line);
+  background: transparent;
+  color: var(--zn-text);
+}
+
+.zsc-cta:hover,
+.zsc-ghost:hover {
+  filter: brightness(1.07);
+}
+
+.zsc-ghost:hover {
+  border-color: var(--accent-25);
+}
+
+.zsc-foot {
+  margin: 24px 0 0;
+  padding: 18px;
+  border: 1px solid var(--zn-line);
+  border-radius: var(--radius);
+  background: var(--zn-panel);
+}
+
+.zsc-honest {
+  margin: 0 0 14px;
+  max-width: 80ch;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--zn-faint);
+}
+
+.zsc-ctas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* ── the phone ─────────────────────────────────────────────────────────── */
+
+@media (max-width: 560px) {
+  .zsc-page {
+    padding: 18px 14px 80px;
+  }
+  .zsc-grid {
+    grid-template-columns: 1fr;
+  }
+  .zsc-state {
+    display: none;
+  }
+  .zsc-cta,
+  .zsc-ghost {
+    width: 100%;
+    text-align: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zsc-chip,
+  .zsc-cta,
+  .zsc-ghost {
+    transition: none;
+  }
+}

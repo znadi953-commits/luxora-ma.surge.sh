@@ -1,0 +1,95 @@
+/* /echelle — le préfixe zec-, aucune image, aucune police externe.
+ * La couleur porte le sens : vert = atteint, ambre = partiel, rouge = hors de portée, gris = spéculation.
+ * Un lecteur qui ne lit que les pastilles doit déjà savoir où le studio s'arrête.
+ */
+.zec-page { max-width: 1040px; margin: 0 auto; padding: 26px 18px 96px; }
+.zec-eyebrow { margin: 0 0 10px; font-size: 11.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--zn-accent); }
+.zec-head h1 { margin: 0; font-size: clamp(26px, 4vw, 42px); line-height: 1.08; letter-spacing: -.03em; max-width: 28ch; text-wrap: balance; }
+.zec-lead { margin: 14px 0 0; max-width: 68ch; font-size: 15.5px; line-height: 1.6; color: var(--zn-faint); }
+
+.zec-ladder { list-style: none; margin: 34px 0 0; padding: 0; display: grid; gap: 12px; }
+.zec-rung { border: 1px solid var(--zn-line); border-radius: var(--radius); background: var(--zn-panel); padding: 16px 16px 14px; }
+.zec-rung-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; }
+.zec-rung-name { font-size: 17px; font-weight: 650; letter-spacing: -.01em; margin: 0; }
+.zec-state { margin-left: auto; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; padding: 3px 9px; border-radius: 999px; border: 1px solid currentColor; }
+.zec-state.atteint { color: var(--ok); }
+.zec-state.partiel { color: var(--warn); }
+.zec-state.hors-de-portee { color: var(--bad); }
+.zec-state.speculation { color: var(--zn-faint); }
+.zec-state-note { flex-basis: 100%; font-size: 12px; color: var(--zn-faint); }
+
+.zec-facts { display: grid; gap: 10px; margin: 12px 0 0; }
+@media (min-width: 760px) { .zec-facts { grid-template-columns: 1fr 1fr 1fr; } }
+.zec-fact-label { display: block; font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--zn-faint); margin-bottom: 4px; }
+.zec-fact-text { margin: 0; font-size: 13.6px; line-height: 1.55; }
+
+.zec-numbers { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
+.zec-number { display: flex; align-items: baseline; gap: 6px; padding: 5px 10px; border-radius: 999px; background: var(--zn-panel-2, var(--zn-panel)); border: 1px solid var(--zn-line); }
+.zec-number b { font-size: 14px; font-variant-numeric: tabular-nums; }
+.zec-number span { font-size: 11.5px; color: var(--zn-faint); }
+
+.zec-proof { margin: 10px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.zec-proof li { font-size: 12.5px; color: var(--zn-faint); }
+.zec-proof a { color: var(--zn-accent); text-decoration: none; }
+.zec-proof a:hover { text-decoration: underline; }
+
+.zec-verdict { margin: 40px 0 0; border-top: 1px solid var(--zn-line); padding-top: 26px; }
+.zec-verdict h2 { margin: 0 0 10px; font-size: 22px; letter-spacing: -.02em; }
+.zec-verdict p { margin: 0 0 22px; max-width: 70ch; font-size: 15px; line-height: 1.6; }
+.zec-twocol { display: grid; gap: 22px; }
+@media (min-width: 760px) { .zec-twocol { grid-template-columns: 1fr 1fr; } }
+.zec-col h3 { margin: 0 0 8px; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; }
+.zec-col.yes h3 { color: var(--ok); }
+.zec-col.no h3 { color: var(--bad); }
+.zec-col ul { margin: 0; padding-left: 18px; display: grid; gap: 8px; }
+.zec-col li { font-size: 14px; line-height: 1.55; }
+
+.zec-cta { display: flex; flex-wrap: wrap; gap: 10px; margin: 26px 0 0; }
+.zec-cta a { font-size: 13.5px; padding: 8px 14px; border: 1px solid var(--zn-line); border-radius: 999px; text-decoration: none; color: var(--zn-text); }
+.zec-cta a:hover { border-color: var(--zn-accent); color: var(--zn-accent); }
+.zec-foot { margin: 30px 0 0; font-size: 12.5px; line-height: 1.6; color: var(--zn-faint); max-width: 70ch; }
+
+/* ── « comment vérifier cette page » ────────────────────────────────────────────────────────────
+ * Trois sorties vers les pages qui montrent le travail (l'atlas, le guide, le diagnostic) : la
+ * section existe pour qu'on puisse contrôler les chiffres au lieu de les croire. */
+.zec-ladder-title {
+  margin: 34px 0 14px;
+  font-size: 15px;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--tx2, #a9adc1);
+}
+
+.zec-verify {
+  margin: 34px 0 0;
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: color-mix(in srgb, #fff 2%, transparent);
+}
+
+.zec-verify h2 {
+  margin: 0 0 8px;
+  font-size: 20px;
+  letter-spacing: -0.02em;
+}
+
+.zec-verify-lead {
+  margin: 0 0 16px;
+  max-width: 70ch;
+  font-size: 14.5px;
+  line-height: 1.65;
+  color: var(--tx2, #a9adc1);
+}
+
+.zec-verify-links { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.zec-verify-links a {
+  padding: 8px 13px;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  font-size: 13.5px;
+  color: var(--tx, #eef0f7);
+}
+
+.zec-verify-links a:hover { border-color: var(--accent, #d1fe17); color: var(--accent, #d1fe17); }

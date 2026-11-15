@@ -1,0 +1,534 @@
+import { neon, type NeonQueryFunction } from "@neondatabase/serverless";
+
+/* The app's database: Neon Postgres (free plan, added from the Vercel Marketplace, which sets
+   DATABASE_URL). Accounts, token balances, the token ledger, payments and the admin settings
+   live here. Queries go over HTTPS (no connection pool to manage on serverless).
+   DB_SCHEMA keeps local tests apart from production ("dev" locally, "public" on Vercel). */
+
+let client: NeonQueryFunction<false, false> | null = null;
+
+export function dbConfigured(): boolean {
+  return Boolean(process.env.DATABASE_URL?.trim());
+}
+
+function db(): NeonQueryFunction<false, false> {
+  if (client) return client;
+  const url = process.env.DATABASE_URL?.trim();
+  if (!url) throw new Error("The database is not connected (DATABASE_URL is missing).");
+  client = neon(url);
+  return client;
+}
+
+const SCHEMA = (process.env.DB_SCHEMA?.trim() || "public").replace(/[^a-z0-9_]/gi, "") || "public";
+
+/** A table name qualified with the schema. */
+export function t(
+  name:
+    | "users"
+    | "ledger"
+    | "payments"
+    | "settings"
+    | "attempts"
+    | "plans"
+    | "assets"
+    | "agent_runs"
+    | "mind_notes"
+    | "mind_rules"
+    | "learned_skills"
+    | "ctx_docs"
+    | "ctx_chunks"
+    | "custom_tools"
+    | "data_projects"
+    | "data_records"
+    | "sbx_sessions"
+    | "reviews"
+    | "lessons"
+    | "learn_maps"
+    | "pub_channels"
+    | "pub_posts"
+    | "pub_deliveries"
+    | "graph_threads"
+    | "graph_prompts"
+    | "quotes"
+    | "atelier_courses"
+    | "chat_memories"
+    | "chat_quality_log"
+    | "chat_exam_runs"
+    | "events",
+): string {
+  return `"${SCHEMA}".${name}`;
+}
+
+const MIGRATIONS = [
+  `create schema if not exists "${SCHEMA}"`,
+  `create table if not exists ${t("users")} (
+     id text primary key,
+     email text not null unique,
+     name text not null default '',
+     password_hash text not null,
+     tokens bigint not null default 0,
+     plan text not null default 'free',
+     plan_status text,
+     plan_renews_at timestamptz,
+     billing_provider text,
+     billing_customer text,
+     subscription_id text,
+     portal_url text,
+     role text not null default 'user',
+     banned boolean not null default false,
+     session_version integer not null default 1,
+     signup_ip text,
+     signup_device text,
+     device_id text,
+     created_at timestamptz not null default now(),
+     last_seen_at timestamptz
+   )`,
+  `create index if not exists users_signup_ip on ${t("users")} (signup_ip, created_at)`,
+  `create table if not exists ${t("ledger")} (
+     id bigserial primary key,
+     user_id text not null references ${t("users")}(id) on delete cascade,
+     delta bigint not null,
+     balance_after bigint not null,
+     kind text not null,
+     feature text,
+     note text,
+     ref text,
+     created_at timestamptz not null default now()
+   )`,
+  `create index if not exists ledger_user on ${t("ledger")} (user_id, created_at desc)`,
+  `create table if not exists ${t("payments")} (
+     id text primary key,
+     user_id text references ${t("users")}(id) on delete set null,
+     provider text not null,
+     kind text not null,
+     product text,
+     amount_cents integer,
+     currency text,
+     tokens bigint not null default 0,
+     status text not null,
+     created_at timestamptz not null default now()
+   )`,
+  `create index if not exists payments_user on ${t("payments")} (user_id, created_at desc)`,
+  `create table if not exists ${t("settings")} (
+     key text primary key,
+     value jsonb not null,
+     updated_at timestamptz not null default now()
+   )`,
+  `create table if not exists ${t("attempts")} (
+     key text primary key,
+     count integer not null default 0,
+     reset_at timestamptz not null
+   )`,
+  /* task_plan: a job that spans more turns than one context can hold. Steps live as JSON so the
+     agent can move one forward without rewriting the rest. */
+  `create table if not exists ${t("plans")} (
+     id text primary key,
+     user_id text not null,
+     goal text not null,
+     status text not null default 'open',
+     steps jsonb not null default '[]'::jsonb,
+     note text not null default '',
+     created_at timestamptz not null default now(),
+     updated_at timestamptz not null default now()
+   )`,
+  `create index if not exists plans_user on ${t("plans")} (user_id, updated_at desc)`,
+  /* gallery: one index of everything a device made (images, video, decks, films, vaults), so the
+     library can be read as a list instead of guessed from blob pathnames. */
+  `create table if not exists ${t("assets")} (
+     id text primary key,
+     device_id text not null,
+     kind text not null,
+     title text not null default '',
+     url text not null default '',
+     meta jsonb not null default '{}'::jsonb,
+     created_at timestamptz not null default now()
+   )`,
+  `create index if not exists assets_device on ${t("assets")} (device_id, created_at desc)`,
+  `create index if not exists assets_bytes on ${t("assets")} (device_id, kind, created_at desc)`,
+  /* checkpoints: one row per agent run — the prompt, the tools it used in order,
+     the answer it ended on — so the work can be read back months later */
+  `create table if not exists ${t("agent_runs")} (
+     id text primary key,
+     user_id text not null,
+     device_id text not null default '',
+     prompt text not null,
+     answer text not null default '',
+     steps jsonb not null default '[]'::jsonb,
+     ms int not null default 0,
+     model text not null default '',
+     created_at timestamptz not null default now()
+   )`,
+  `create index if not exists agent_runs_user on ${t("agent_runs")} (user_id, created_at desc)`,
+  /* courses reprenables de l'atelier : l'état d'une course écrit après chaque mission, pour qu'une
+     fonction tuée au milieu (maxDuration) ne fasse pas payer sans livrer. Une ligne par course. */
+  `create table if not exists ${t("atelier_courses")} (
+     id text primary key,
+     owner text not null,
+     run jsonb not null,
+     charged int not null default 0,
+     done boolean not null default false,
+     updated_at timestamptz not null default now()
+   )`,
+  `create index if not exists atelier_courses_owner on ${t("atelier_courses")} (owner, updated_at desc)`,
+  /* the decision boundary: when a person looks at what the agent decided and says "that was wrong",
+     the run keeps the verdict and the reason. It is the human override the architecture asks for,
+     and it is also how the agent learns — the reason becomes a note it reads before the next run. */
+  `alter table ${t("agent_runs")} add column if not exists verdict text not null default ''`,
+  `alter table ${t("agent_runs")} add column if not exists verdict_note text not null default ''`,
+  /* which learned skills were in front of the agent during this run: the owner's verdict then moves
+     those skills' record instead of vanishing into a log */
+  `alter table ${t("agent_runs")} add column if not exists skills text[] not null default '{}'`,
+  /* T133: what the critic decided about the answer that was sent (score, verdict, whether the site
+     had to add a line of truth). One small jsonb, so /eval and /obs read the decision, not a guess */
+  `alter table ${t("agent_runs")} add column if not exists grade jsonb`,
+  /* what the user taught the agent in the chat: their formation, their rules, their
+     facts. Kept per account, read back by /api/mind and injected into every run. */
+  `create table if not exists ${t("mind_notes")} (
+     id text primary key,
+     user_id text not null,
+     device_id text not null default '',
+     title text not null,
+     body text not null,
+     source text not null default 'chat',
+     tags text[] not null default '{}',
+     hash text not null default '',
+     created_at timestamptz not null default now()
+   )`,
+  `create index if not exists mind_notes_user on ${t("mind_notes")} (user_id, created_at desc)`,
+  `create index if not exists mind_notes_hash on ${t("mind_notes")} (user_id, hash)`,
+  /* The half of memory that has to be in front of the agent on every run: the corrections —
+     "always Darija", "never a logo on my pictures", "free only". A proposal from the model is not
+     law until the owner confirms it, and a retired rule is kept so it is not re-proposed as new.
+     rule_key makes the same rule in different words one row, not two. */
+  `create table if not exists ${t("mind_rules")} (
+     id text primary key,
+     user_id text not null,
+     text text not null,
+     kind text not null default 'fact',
+     status text not null default 'proposed',
+     source text not null default 'chat',
+     rule_key text not null default '',
+     approved_at timestamptz,
+     created_at timestamptz not null default now()
+   )`,
+  `create unique index if not exists mind_rules_key on ${t("mind_rules")} (user_id, rule_key)`,
+  `create index if not exists mind_rules_status on ${t("mind_rules")} (user_id, status, approved_at desc)`,
+  `alter table ${t("mind_rules")} add column if not exists rule_key text not null default ''`,
+  /* The learning loop: a procedure the agent worked out in a real run, written down so the next
+     run of the same shape starts from it. Distinct from mind_notes (the owner's material) and from
+     mind_rules (the owner's corrections): this one is the agent's own experience, and it carries
+     its record — how many times it was used, how many of those worked — so a bad skill shows. */
+  `create table if not exists ${t("learned_skills")} (
+     id text primary key,
+     user_id text not null,
+     title text not null,
+     use_when text not null default '',
+     steps text not null default '',
+     traps text not null default '',
+     tags text[] not null default '{}',
+     uses int not null default 0,
+     wins int not null default 0,
+     version int not null default 1,
+     source text not null default 'run',
+     status text not null default 'active',
+     skill_key text not null default '',
+     created_at timestamptz not null default now(),
+     updated_at timestamptz not null default now()
+   )`,
+  `create unique index if not exists learned_skills_key on ${t("learned_skills")} (user_id, skill_key)`,
+  `create index if not exists learned_skills_user on ${t("learned_skills")} (user_id, status, updated_at desc)`,
+  /* A long document the account asked the agent to read whole: a book, a codebase dump,
+     a set of pages. The document is kept once, cut into chunks, and every question is
+     answered from the chunks that match — so a 300k-character source is readable in a
+     window of 8k, with the coverage reported instead of hidden. */
+  `create table if not exists ${t("ctx_docs")} (
+     id text primary key,
+     user_id text not null,
+     title text not null,
+     source text not null default 'paste',
+     chars integer not null default 0,
+     tokens integer not null default 0,
+     chunks integer not null default 0,
+     hash text not null default '',
+     created_at timestamptz not null default now()
+   )`,
+  `create index if not exists ctx_docs_user on ${t("ctx_docs")} (user_id, created_at desc)`,
+  `create table if not exists ${t("ctx_chunks")} (
+     id text primary key,
+     doc_id text not null,
+     user_id text not null,
+     seq integer not null default 0,
+     heading text not null default '',
+     body text not null,
+     tokens integer not null default 0,
+     created_at timestamptz not null default now()
+   )`,
+  `create index if not exists ctx_chunks_doc on ${t("ctx_chunks")} (doc_id, seq)`,
+  `create index if not exists ctx_chunks_user on ${t("ctx_chunks")} (user_id)`,
+  /* Tools the agent wrote for itself during a job, tested before they were kept. They are
+     ordinary rows: the account can read them, run them again, and delete them. */
+  `create table if not exists ${t("custom_tools")} (
+     id text primary key,
+     user_id text not null,
+     name text not null,
+     description text not null default '',
+     params text not null default '{}',
+     code text not null,
+     sample text not null default '',
+     uses integer not null default 0,
+     created_at timestamptz not null default now()
+   )`,
+  `create index if not exists custom_tools_user on ${t("custom_tools")} (user_id, created_at desc)`,
+  /* Zin Data — the backend a page built in the chat needs: a project has a slug and a key, and
+     its records are ordinary JSON. Read/write rules are the project's own (open read, key write,
+     or key for both), so a published page can call it from any origin without a session. */
+  `create table if not exists ${t("data_projects")} (
+     id text primary key,
+     user_id text not null,
+     name text not null,
+     slug text not null unique,
+     secret text not null,
+     mode text not null default 'open',
+     note text not null default '',
+     created_at timestamptz not null default now()
+   )`,
+  `create index if not exists data_projects_user on ${t("data_projects")} (user_id, created_at desc)`,
+  `create table if not exists ${t("data_records")} (
+     id text primary key,
+     project_id text not null,
+     collection text not null default 'main',
+     data jsonb not null default '{}'::jsonb,
+     created_at timestamptz not null default now(),
+     updated_at timestamptz not null default now()
+   )`,
+  `create index if not exists data_records_project on ${t("data_records")} (project_id, collection, created_at desc)`,
+  /* A notebook that survives: the variables the code returned last time, and the files it wrote.
+     The five-second wall clock stays — what changes is that the work is not lost between runs. */
+  `create table if not exists ${t("sbx_sessions")} (
+     id text primary key,
+     user_id text not null,
+     name text not null,
+     state jsonb not null default '{}'::jsonb,
+     files jsonb not null default '{}'::jsonb,
+     runs integer not null default 0,
+     updated_at timestamptz not null default now(),
+     unique (user_id, name)
+   )`,
+  /* Human in the loop: anything irreversible the agent wants to do lands here first, with what it
+     would do and the exact payload, and waits for the account's yes. */
+  `create table if not exists ${t("reviews")} (
+     id text primary key,
+     user_id text not null,
+     kind text not null,
+     title text not null default '',
+     detail jsonb not null default '{}'::jsonb,
+     status text not null default 'pending',
+     result text not null default '',
+     created_at timestamptz not null default now(),
+     decided_at timestamptz
+   )`,
+  `create index if not exists reviews_user on ${t("reviews")} (user_id, status, created_at desc)`,
+  /* lessons: a written lesson for one step of a learning path, kept so it can be reopened, read
+     again and downloaded instead of being paid for twice */
+  `create table if not exists ${t("lessons")} (
+     id text primary key,
+     user_id text not null,
+     goal text not null,
+     topic text not null,
+     level text not null default 'beginner',
+     source_title text not null default '',
+     source_url text not null default '',
+     body jsonb not null,
+     created_at timestamptz not null default now()
+   )`,
+  `create index if not exists lessons_user on ${t("lessons")} (user_id, created_at desc)`,
+  /* learn_maps: the diagram for a step of a path, kept so reopening it costs nothing */
+  `create table if not exists ${t("learn_maps")} (
+     id text primary key,
+     user_id text not null,
+     goal text not null,
+     topic text not null,
+     body jsonb not null,
+     created_at timestamptz not null default now()
+   )`,
+  `create index if not exists learn_maps_user on ${t("learn_maps")} (user_id, created_at desc)`,
+  /* the posting queue: a channel (webhook sealed), a post with the date it is due, and one row per
+     delivery attempt with what the far end answered. The cron has no session, so the queue is the
+     only place it can look — and the token in the URL is which account's rows it may touch. */
+  `create table if not exists ${t("pub_channels")} (
+     id text primary key,
+     user_id text not null,
+     kind text not null,
+     label text not null default '',
+     sealed text not null,
+     host text not null default '',
+     active boolean not null default true,
+     created_at timestamptz not null default now()
+   )`,
+  `create index if not exists pub_channels_user on ${t("pub_channels")} (user_id, created_at desc)`,
+  `create table if not exists ${t("pub_posts")} (
+     id text primary key,
+     user_id text not null,
+     channel_id text not null,
+     body text not null,
+     image_url text not null default '',
+     due_at timestamptz not null,
+     status text not null default 'queued',
+     attempts integer not null default 0,
+     last_error text not null default '',
+     sent_at timestamptz,
+     created_at timestamptz not null default now()
+   )`,
+  `create index if not exists pub_posts_due on ${t("pub_posts")} (user_id, status, due_at)`,
+  `create table if not exists ${t("pub_deliveries")} (
+     id text primary key,
+     post_id text not null,
+     status text not null,
+     http_status integer not null default 0,
+     error text not null default '',
+     ms integer not null default 0,
+     created_at timestamptz not null default now()
+   )`,
+  `create index if not exists pub_deliveries_post on ${t("pub_deliveries")} (post_id, created_at desc)`,
+  /* A graph run is a row, not a promise held in memory: the runtime writes a checkpoint after every
+     node, which is what makes a run resumable after a timeout, a deploy or a closed tab, and what
+     lets the page at /agents show a run that is parked waiting for a person. */
+  `create table if not exists ${t("graph_threads")} (
+     id text primary key,
+     owner text not null default '',
+     goal text not null default '',
+     status text not null default 'running',
+     state jsonb not null default '{}'::jsonb,
+     trace jsonb not null default '[]'::jsonb,
+     next text not null default '',
+     step integer not null default 0,
+     started_at bigint not null default 0,
+     ms integer not null default 0,
+     tokens integer not null default 0,
+     pending jsonb,
+     error text not null default '',
+     updated_at timestamptz not null default now()
+   )`,
+  `create index if not exists graph_threads_owner on ${t("graph_threads")} (owner, updated_at desc)`,
+  /* The prompt registry (T148). Every rewrite the coach makes is a ROW, not a variable in memory:
+     a version keeps its own prompt text, how many times it ran, how many times it passed, and
+     whether it is the incumbent, a challenger, or was rolled back. That is what makes "keep every
+     prompt version and its pass rate, roll back what performs worse" a fact instead of a claim. */
+  `create table if not exists ${t("graph_prompts")} (
+     id text primary key,
+     owner text not null default '',
+     worker text not null,
+     version integer not null default 0,
+     prompt text not null default '',
+     runs integer not null default 0,
+     passes integer not null default 0,
+     status text not null default 'challenger',
+     parent integer,
+     delta real not null default 0,
+     created_at timestamptz not null default now(),
+     updated_at timestamptz not null default now()
+   )`,
+  `create unique index if not exists graph_prompts_version on ${t("graph_prompts")} (owner, worker, version)`,
+  `create index if not exists graph_prompts_owner on ${t("graph_prompts")} (owner, updated_at desc)`,
+  /* A demand for a paid service, from the form on /services. Nothing of the studio's is here: a
+     name, a way to answer, what they want, and which offer they picked. The status is set by hand. */
+  `create table if not exists ${t("quotes")} (
+     id text primary key,
+     service text not null,
+     name text not null,
+     contact text not null,
+     need text not null,
+     budget text,
+     price integer,
+     source text,
+     status text not null default 'new',
+     created_at timestamptz not null default now()
+   )`,
+  `create index if not exists quotes_created on ${t("quotes")} (created_at desc)`,
+  /* Le bus d'événements (src/events/bus.ts) : un déclencheur conditionnel plutôt qu'un cron.
+     L'identifiant est déterministe (« quote.received:ZN-xxxx »), donc le même fait ne peut pas
+     exister deux fois. `available_at` porte le recul des reprises, `attempts` la limite à trois. */
+  `create table if not exists ${t("events")} (
+     id text primary key,
+     kind text not null,
+     payload jsonb not null default '{}'::jsonb,
+     state text not null default 'pending',
+     attempts int not null default 0,
+     available_at timestamptz not null default now(),
+     result jsonb,
+     note text not null default '',
+     created_at timestamptz not null default now(),
+     updated_at timestamptz not null default now()
+   )`,
+  `create index if not exists events_due on ${t("events")} (state, available_at)`,
+  `create index if not exists events_kind on ${t("events")} (kind, created_at desc)`,
+  /* « Yتحسّن مع الوقت » du chat : trois tables, une par mécanisme.
+     chat_memories — ce qu'un visiteur connecté a appris au chat sur lui
+     (nom, projet, préférences), relues à chaque session, effaçables par lui.
+     chat_quality_log — chaque correction du Critic et chaque correction
+     explicite d'un visiteur, pour que le propriétaire transforme les fautes
+     en fiches (la boucle d'amélioration, assumée et mesurée).
+     chat_exam_runs — les examens rejoués : batterie fixe, score daté, pour
+     comparer le chat à lui-même dans le temps au lieu de croire qu'il
+     « progresse » sans preuve. */
+  `create table if not exists ${t("chat_memories")} (
+     id bigserial primary key,
+     user_id text not null references ${t("users")}(id) on delete cascade,
+     text text not null,
+     created_at timestamptz not null default now()
+   )`,
+  `create index if not exists chat_memories_user on ${t("chat_memories")} (user_id, created_at desc)`,
+  `create table if not exists ${t("chat_quality_log")} (
+     id bigserial primary key,
+     user_id text,
+     kind text not null,
+     question text not null default '',
+     detail text not null default '',
+     created_at timestamptz not null default now()
+   )`,
+  `create index if not exists chat_quality_created on ${t("chat_quality_log")} (created_at desc)`,
+  `create table if not exists ${t("chat_exam_runs")} (
+     id bigserial primary key,
+     score integer not null,
+     total integer not null,
+     detail jsonb not null default '[]'::jsonb,
+     created_at timestamptz not null default now()
+   )`,
+  `create index if not exists chat_exam_created on ${t("chat_exam_runs")} (created_at desc)`,
+];
+
+let ready: Promise<void> | null = null;
+
+async function migrate(): Promise<void> {
+  const sql = db();
+  /* one HTTP round trip for all the "if not exists" statements */
+  await sql.transaction(MIGRATIONS.map((statement) => sql.query(statement)));
+}
+
+/** Creates the tables once per server instance (cheap "if not exists" statements). Two cold
+    instances racing on the very first run can collide on a CREATE: the second one just retries. */
+export function ensureSchema(): Promise<void> {
+  ready ??= (async () => {
+    try {
+      await migrate();
+    } catch {
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      await migrate();
+    }
+  })().catch((error) => {
+    ready = null;
+    throw error;
+  });
+  return ready;
+}
+
+/** Runs one parameterised statement ($1, $2…) after making sure the tables exist. */
+export async function query<Row = Record<string, unknown>>(text: string, params: unknown[] = []): Promise<Row[]> {
+  await ensureSchema();
+  return (await db().query(text, params)) as Row[];
+}
+
+export async function one<Row = Record<string, unknown>>(text: string, params: unknown[] = []): Promise<Row | null> {
+  const rows = await query<Row>(text, params);
+  return rows[0] ?? null;
+}

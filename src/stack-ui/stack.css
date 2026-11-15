@@ -1,0 +1,292 @@
+/* The architecture audit — two checklists, gaps printed as loudly as the working parts. */
+.st-page {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 24px 20px 80px;
+  color: var(--vz-tx, #e9f2ff);
+}
+.st-head {
+  display: grid;
+  gap: 8px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--vz-line, rgba(150, 200, 255, 0.14));
+}
+.st-kicker {
+  font-family: var(--vz-mono, ui-monospace, monospace);
+  font-size: 9.5px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--vz-tx-3, #66788f);
+}
+.st-head h1 {
+  margin: 0;
+  font-size: clamp(28px, 4.2vw, 44px);
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+}
+.st-head h1 em {
+  font-style: normal;
+  color: var(--vz-lime, #d1fe17);
+}
+.st-head p {
+  margin: 0;
+  max-width: 78ch;
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--vz-tx-2, #9db0c6);
+}
+.st-head p b {
+  color: var(--vz-lime, #d1fe17);
+}
+.st-seg {
+  display: inline-flex;
+  gap: 3px;
+  padding: 3px;
+  margin-top: 4px;
+  width: fit-content;
+  border-radius: 10px;
+  border: 1px solid var(--vz-line, rgba(150, 200, 255, 0.14));
+  background: rgba(10, 15, 22, 0.72);
+}
+.st-seg button {
+  height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--vz-tx-3, #66788f);
+  font-size: 12px;
+  cursor: pointer;
+}
+.st-seg button[aria-pressed="true"] {
+  background: rgba(209, 254, 23, 0.14);
+  color: var(--vz-lime, #d1fe17);
+}
+
+.st-layers {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.st-layer {
+  display: flex;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 13px;
+  border: 1px solid var(--vz-line, rgba(150, 200, 255, 0.13));
+  border-left: 2px solid var(--vz-mint, #5ee08a);
+  background: rgba(255, 255, 255, 0.022);
+}
+.st-layer[data-state="part"] {
+  border-left-color: var(--vz-amber, #ffc857);
+}
+.st-layer[data-state="gap"] {
+  border-left-color: var(--vz-red, #ff6b6b);
+}
+.st-layer-n {
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  border: 1px solid var(--vz-line-2, rgba(150, 200, 255, 0.28));
+  font-family: var(--vz-mono, ui-monospace, monospace);
+  font-size: 11px;
+  color: var(--vz-tx-2, #9db0c6);
+}
+.st-layer-body {
+  min-width: 0;
+  flex: 1;
+}
+.st-layer-body header {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.st-layer-body header b {
+  font-size: 13.5px;
+  letter-spacing: -0.01em;
+}
+.st-state {
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(94, 224, 138, 0.3);
+  font-family: var(--vz-mono, ui-monospace, monospace);
+  font-size: 8.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--vz-mint, #5ee08a);
+}
+.st-layer[data-state="part"] .st-state {
+  border-color: rgba(255, 200, 87, 0.35);
+  color: var(--vz-amber, #ffc857);
+}
+.st-layer[data-state="gap"] .st-state {
+  border-color: rgba(255, 107, 107, 0.35);
+  color: #ffb3b3;
+}
+.st-open {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--vz-cyan, #7ce7ff);
+  text-decoration: none;
+}
+.st-open:hover {
+  text-decoration: underline;
+}
+.st-means {
+  margin: 3px 0 0;
+  font-size: 10.5px;
+  font-family: var(--vz-mono, ui-monospace, monospace);
+  color: var(--vz-tx-3, #66788f);
+}
+.st-ours {
+  margin: 5px 0 7px;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--vz-tx-2, #9db0c6);
+}
+.st-files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.st-files li {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 7px;
+  border: 1px solid rgba(94, 224, 138, 0.22);
+  background: rgba(94, 224, 138, 0.05);
+  font-size: 10.5px;
+  color: var(--vz-tx-2, #9db0c6);
+}
+.st-files li[data-ok="0"] {
+  border-color: rgba(255, 107, 107, 0.4);
+  background: rgba(255, 107, 107, 0.08);
+  color: #ffc9c9;
+}
+.st-files i {
+  font-style: normal;
+  color: var(--vz-mint, #5ee08a);
+}
+.st-files li[data-ok="0"] i {
+  color: #ff8a8a;
+}
+.st-files code {
+  font-family: var(--vz-mono, ui-monospace, monospace);
+  font-size: 9.5px;
+  color: var(--vz-tx-3, #66788f);
+}
+.st-missing {
+  margin: 8px 0 0;
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px dashed rgba(255, 200, 87, 0.35);
+  font-size: 11px;
+  line-height: 1.55;
+  color: #ffe3ab;
+}
+.st-missing--bad {
+  border-color: rgba(255, 107, 107, 0.45);
+  color: #ffc9c9;
+}
+
+.st-kinds {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+.st-kind {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 13px;
+  border: 1px solid var(--vz-line, rgba(150, 200, 255, 0.13));
+  background: linear-gradient(180deg, rgba(16, 22, 32, 0.82), rgba(9, 13, 20, 0.78));
+}
+.st-kind[data-state="part"] {
+  border-color: rgba(255, 200, 87, 0.24);
+}
+.st-kind[data-state="gap"] {
+  border-color: rgba(255, 107, 107, 0.26);
+  opacity: 0.85;
+}
+.st-kind header {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.st-kind header b {
+  font-family: var(--vz-mono, ui-monospace, monospace);
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  color: var(--vz-lime, #d1fe17);
+}
+.st-kind header span {
+  font-size: 11px;
+  color: var(--vz-tx-2, #9db0c6);
+}
+.st-kind header i {
+  margin-left: auto;
+  font-style: normal;
+  font-family: var(--vz-mono, ui-monospace, monospace);
+  font-size: 8.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--vz-tx-3, #66788f);
+}
+.st-kind-is {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--vz-tx-2, #9db0c6);
+}
+.st-kind dl {
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr);
+  gap: 3px 8px;
+  margin: 0;
+}
+.st-kind dt {
+  font-family: var(--vz-mono, ui-monospace, monospace);
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--vz-tx-3, #66788f);
+  padding-top: 2px;
+}
+.st-kind dd {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--vz-tx, #e9f2ff);
+}
+.st-note {
+  margin: 18px 0 0;
+  font-size: 11px;
+  line-height: 1.65;
+  color: var(--vz-tx-3, #66788f);
+}
+.st-note code {
+  font-family: var(--vz-mono, ui-monospace, monospace);
+  color: var(--vz-tx-2, #9db0c6);
+}
+@media (max-width: 720px) {
+  .st-page {
+    padding: 16px 12px 72px;
+  }
+  .st-layer {
+    padding: 10px;
+  }
+}

@@ -1,0 +1,996 @@
+/* The camera moves in /montage — the chips that choose one, and the badge the
+   preview shows while it plays. Kept in their own file with an `mm-` prefix so
+   nothing here can touch the editor's existing `mt-` rules. */
+
+.mm-move-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding-top: 2px;
+}
+.mm-move-label {
+  flex: none;
+  color: var(--tx3);
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+.mm-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+.mm-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 9px 5px 7px;
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--s3) 70%, transparent);
+  color: var(--tx2);
+  font-size: 12px;
+  font-weight: 560;
+  line-height: 1;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease;
+}
+.mm-chip:hover {
+  border-color: var(--accent-25);
+  color: var(--tx);
+}
+.mm-chip.is-on {
+  border-color: var(--accent);
+  background: var(--accent-10);
+  color: var(--accent);
+}
+.mm-chip--none.is-on {
+  border-color: var(--line-2);
+  background: var(--s4);
+  color: var(--tx);
+}
+.mm-chips--compact .mm-chip {
+  padding: 4px 8px 4px 6px;
+  font-size: 11.5px;
+}
+/* the picture area of a chip: the arrow sits still until the chip is chosen */
+.mm-chip svg {
+  flex: none;
+  opacity: 0.85;
+}
+
+.mm-all {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px dashed var(--line-2);
+  border-radius: 12px;
+}
+.mm-all-label {
+  color: var(--tx3);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.mm-tag {
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--accent-10);
+  color: var(--accent);
+  font-size: 10.5px;
+  font-style: normal;
+  font-weight: 650;
+}
+
+/* the move itself, over the preview's picture */
+.mm-cam {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 50%;
+  will-change: transform;
+}
+.mm-cam-badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 2;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(8, 9, 4, 0.62);
+  color: var(--accent);
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  backdrop-filter: blur(6px);
+  pointer-events: none;
+}
+
+@media (max-width: 520px) {
+  .mm-chip span {
+    font-size: 11px;
+  }
+  .mm-move-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 5px;
+  }
+}
+
+/* The nav and the offer ribbon are sticky, so a jump to a section (or the
+   browser's own scroll-into-view) must land below them, not under them. */
+.mt-page .rt-section,
+.mt-page .rt-hero {
+  scroll-margin-top: 104px;
+}
+
+/* ── the suite (T161) ─────────────────────────────────────────────
+   mocha's spec reporter, on the studio's own ground: a console with
+   a tick, a cross and a dot, the way a test log has looked for
+   fifteen years. `msq-` prefix so nothing here can touch the editor. */
+
+.msq-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.msq-danger {
+  border-color: color-mix(in oklab, #ff8f7a 40%, var(--line-2));
+  color: #ffb6a6;
+}
+.msq-danger:hover:not(:disabled) {
+  border-color: #ff8f7a;
+  color: #ffd0c4;
+}
+.msq-empty {
+  margin: 0;
+  color: var(--tx3);
+  font-size: 13px;
+}
+
+.msq-console {
+  border: 1px solid var(--line-2);
+  border-radius: 12px;
+  background: color-mix(in oklab, var(--s2) 80%, #000);
+  padding: 12px 14px 10px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12.5px;
+  line-height: 1.65;
+  overflow-x: auto;
+}
+.msq-console--broken {
+  border-color: color-mix(in oklab, #ff8f7a 35%, var(--line-2));
+}
+.msq-console-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 8px;
+  margin-bottom: 8px;
+  border-bottom: 1px dashed var(--line-2);
+  color: var(--tx3);
+  font-size: 11.5px;
+}
+.msq-path {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.msq-took {
+  flex: none;
+}
+
+.msq-group + .msq-group {
+  margin-top: 8px;
+}
+.msq-suite {
+  margin: 6px 0 2px;
+  color: var(--tx);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+.msq-lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.msq-line {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: baseline;
+  padding: 1px 0 1px 10px;
+  color: var(--tx2);
+}
+.msq-line--passed .msq-mark {
+  color: var(--accent);
+}
+.msq-line--failed .msq-mark,
+.msq-line--failed .msq-title {
+  color: #ff9c88;
+}
+.msq-line--failed {
+  background: color-mix(in oklab, #ff8f7a 8%, transparent);
+  border-radius: 6px;
+}
+.msq-line--pending .msq-mark,
+.msq-line--pending .msq-title {
+  color: var(--tx3);
+}
+.msq-mark {
+  font-weight: 700;
+}
+.msq-title {
+  min-width: 0;
+}
+.msq-ms {
+  color: var(--tx3);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.msq-msg {
+  grid-column: 2 / -1;
+  color: #ffb6a6;
+  font-size: 11.5px;
+  padding-bottom: 3px;
+}
+
+.msq-sum {
+  margin: 10px 0 0;
+  padding-top: 8px;
+  border-top: 1px dashed var(--line-2);
+  color: var(--tx2);
+}
+.msq-sum b {
+  color: var(--accent);
+}
+.msq-sum.is-bad b:first-child {
+  color: var(--tx2);
+}
+.msq-sum-bad {
+  color: #ff9c88 !important;
+}
+.msq-sum-ms {
+  color: var(--tx3);
+}
+
+.msq-what {
+  margin-top: 12px;
+  border-top: 1px solid var(--line-2);
+  padding-top: 10px;
+  color: var(--tx2);
+  font-size: 13px;
+}
+.msq-what summary {
+  cursor: pointer;
+  color: var(--tx3);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.msq-what ul {
+  margin: 8px 0 0;
+  padding-left: 18px;
+}
+.msq-what li {
+  margin: 6px 0;
+  line-height: 1.55;
+}
+.msq-what b {
+  color: var(--tx);
+}
+.msq-what code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: color-mix(in oklab, var(--s3) 70%, transparent);
+}
+
+/* ── l'atelier de montage : bac · scène · réglages · timeline ────────────────────────────────────
+ *
+ * Le dessin d'une capture d'éditeur vidéo — et il est vrai de bout en bout : la largeur d'un bloc de
+ * la timeline est sa durée réelle divisée par la durée totale, la tête de lecture est la position
+ * réelle de l'aperçu, et cliquer sur la règle déplace la lecture au bon endroit.
+ *
+ * Couleurs : les tokens de shell.css, plus trois teintes de piste (image, son, texte) prises dans
+ * `--code-*` — les mêmes que le reste du site pour le code et les graphes.
+ */
+
+/* ── la charpente : bac | écran | scopes | inspecteur, et la timeline en travers ───────────────
+ * Sur un grand écran c'est la disposition d'un moniteur de montage ; sur un téléphone tout
+ * s'empile dans l'ordre où on s'en sert : le bac, l'écran, la timeline, l'inspecteur, les scopes.
+ * Les rangées sont explicites (`grid-template-areas`) pour que l'ordre du téléphone ne soit pas
+ * l'ordre du code. */
+.mte-nle {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "pool"
+    "monitor"
+    "timeline"
+    "inspector"
+    "scopes";
+  margin: 22px 0 8px;
+  align-items: start;
+}
+
+@media (min-width: 1180px) {
+  .mte-nle {
+    grid-template-columns: minmax(230px, 268px) minmax(0, 1fr) minmax(190px, 216px) minmax(280px, 320px);
+    grid-template-areas:
+      "pool monitor scopes inspector"
+      "timeline timeline timeline timeline";
+    gap: 12px;
+  }
+}
+
+.mte-pool { grid-area: pool; min-width: 0; }
+.mte-monitor { grid-area: monitor; min-width: 0; }
+.mte-scopes { grid-area: scopes; min-width: 0; }
+.mte-inspector { grid-area: inspector; min-width: 0; }
+.mte-timeline { grid-area: timeline; min-width: 0; }
+
+.mte-pool .rt-section { margin: 0; }
+
+.mte-stage {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--zn-panel, #0e0f16);
+}
+
+.mte-stage-bar {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10.5px;
+  letter-spacing: 0.02em;
+  color: var(--tx2, #a9adc1);
+}
+
+.mte-stage-bar b { font-weight: 700; color: var(--tx, #eef0f7); }
+.mte-stage-sep { opacity: 0.45; }
+.mte-grow { flex: 1 1 auto; }
+.mte-stage-time { color: var(--accent, #d1fe17); }
+
+.mte-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent, #d1fe17);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--accent, #d1fe17) 60%, transparent);
+}
+
+/* l'écran : l'aperçu existant, cadré, sans sa marge */
+.mte-screen { padding: 12px; background: color-mix(in srgb, #000 42%, transparent); }
+.mte-screen .mt-preview { margin: 0; }
+/* La scène garde son rapport (9:16, 16:9 ou 1:1) mais prend la largeur disponible dans l'atelier :
+ * `width` en px d'origine bridait l'image à 340 px alors que la colonne en offre 500. L'aperçu reste
+ * petit sur un téléphone, où c'est la hauteur qui manque, pas la largeur. */
+.mte-screen .mt-stage {
+  margin-inline: auto;
+  width: min(100%, 100cqw, 68vh);
+}
+
+.mte-screen .mt-stage[data-ratio="16:9"] { width: min(100%, 100cqw, 78vh); }
+.mte-screen .mt-stage[data-ratio="1:1"] { width: min(100%, 100cqw, 62vh); }
+
+.mte-screen-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 44px 20px;
+  text-align: center;
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+  color: var(--tx2, #a9adc1);
+}
+
+.mte-screen-empty b { font-size: 14px; color: var(--tx, #eef0f7); }
+.mte-screen-empty span { max-width: 46ch; font-size: 12.5px; line-height: 1.6; }
+.mte-screen-empty .rt-btn { margin-top: 6px; }
+
+/* ── la timeline ──────────────────────────────────────────────────────────────────────────────── */
+
+.mte-tl {
+  --mte-gutter: 46px;
+  position: relative;
+  padding: 8px 10px 10px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--zn-panel, #0e0f16);
+  overflow: hidden;
+}
+
+/* la règle */
+.mte-tl-ruler {
+  display: grid;
+  grid-template-columns: var(--mte-gutter) minmax(0, 1fr);
+  align-items: end;
+  height: 26px;
+  margin-bottom: 2px;
+}
+
+.mte-tl-gutter {
+  display: flex;
+  align-items: center;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 9.5px;
+  letter-spacing: 0.06em;
+  color: var(--tx3, #7b7f95);
+  user-select: none;
+}
+
+.mte-tl-ticks { position: relative; height: 100%; border-inline-start: 1px solid var(--line); }
+
+.mte-tl-tick {
+  position: absolute;
+  bottom: 0;
+  translate: -50% 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--tx3, #7b7f95);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 8.5px;
+  cursor: pointer;
+}
+
+.mte-tl-tick i { display: block; width: 1px; height: 5px; background: var(--line); }
+.mte-tl-tick:hover i { background: var(--accent, #d1fe17); }
+.mte-tl-tick b { font-weight: 500; }
+
+/* les pistes */
+.mte-tl-row {
+  display: grid;
+  grid-template-columns: var(--mte-gutter) minmax(0, 1fr);
+  align-items: center;
+  min-height: 30px;
+}
+
+.mte-tl-track {
+  position: relative;
+  height: 28px;
+  border-inline-start: 1px solid var(--line);
+  border-block: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
+  background-image: linear-gradient(90deg, color-mix(in srgb, var(--line) 45%, transparent) 1px, transparent 1px);
+  background-size: calc(100% / 8) 100%;
+}
+
+.mte-tl-row + .mte-tl-row .mte-tl-track { border-block-start: 0; }
+
+.mte-tl-block {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 16px;
+  padding: 0 6px;
+  overflow: hidden;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 9.5px;
+  color: #0a0c05;
+  cursor: pointer;
+  text-align: start;
+}
+
+.mte-tl-block-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mte-tl-block-time { flex: 0 0 auto; opacity: 0.75; }
+.mte-tl-block-flag {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.35);
+  font-size: 8px;
+  color: #fff;
+}
+
+/* une teinte par piste, prise dans la palette du site */
+.mte-tl-block--video { background: color-mix(in srgb, var(--accent, #d1fe17) 88%, #fff); }
+.mte-tl-block--image { background: color-mix(in srgb, var(--code-sky, #56c8ff) 78%, #fff); }
+.mte-tl-block--audio { background: color-mix(in srgb, var(--code-violet, #a78bfa) 82%, #fff); color: #0a0c05; }
+.mte-tl-block--text { background: color-mix(in srgb, var(--code-amber, #f0c000) 85%, #fff); }
+.mte-tl-block--sub { background: color-mix(in srgb, #ff8fa3 82%, #fff); }
+
+.mte-tl-block:hover { border-color: rgba(255, 255, 255, 0.55); }
+.mte-tl-block.is-on { outline: 2px solid var(--tx, #fff); outline-offset: -1px; }
+
+.mte-tl-empty {
+  position: absolute;
+  inset-inline-start: 8px;
+  top: 50%;
+  translate: 0 -50%;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 9.5px;
+  color: var(--tx3, #7b7f95);
+  pointer-events: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: calc(100% - 16px);
+}
+
+/* la tête de lecture par-dessus toutes les pistes */
+.mte-tl-head {
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  width: 0;
+  pointer-events: none;
+  border-inline-start: 1px solid var(--accent, #d1fe17);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--accent, #d1fe17) 55%, transparent);
+}
+
+.mte-tl-head i {
+  position: absolute;
+  top: 0;
+  inset-inline-start: -4px;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  background: var(--accent, #d1fe17);
+}
+
+@media (max-width: 560px) {
+  .mte-tl { --mte-gutter: 30px; }
+  .mte-tl-ticks .mte-tl-tick b { display: none; }
+  .mte-tl-block-time { display: none; }
+  .mte-screen { padding: 8px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mte-dot { box-shadow: none; }
+}
+
+/* ── le bac, quand il est étroit (colonne de gauche de l'atelier) ───────────────────────────────
+ * Dans une colonne de 300 px, la vignette de 64 px + les trois boutons d'ordre laissaient ~90 px au
+ * nom : « clip-index-first… » et « · 4.0 s » coupé sur deux lignes. On resserre ce qui ne sert pas
+ * et on laisse le nom respirer sur toute la largeur de la carte.
+ */
+.mte-insp-body .mt-clips { gap: 8px; }
+
+.mte-insp-body .mt-clip { padding: 9px; gap: 8px; }
+
+.mte-insp-body .mt-clip-head {
+  flex-wrap: wrap;
+  gap: 6px 8px;
+}
+
+.mte-insp-body .mt-thumb { width: 52px; height: 34px; }
+
+.mte-insp-body .mt-clip-name { flex: 1 1 92px; }
+
+.mte-insp-body .mt-clip-name b { font-size: 12px; }
+
+/* le nom complet dans l'infobulle, et le type + la durée sur une seule ligne qui ne se coupe pas */
+.mte-insp-body .mt-clip-name .rt-faint {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 10.5px;
+}
+
+.mte-insp-body .mt-clip-actions { flex: 1 1 100%; justify-content: flex-end; }
+.mte-insp-body .mt-clip-actions .rt-btn { padding: 2px 6px; font-size: 10.5px; }
+
+.mte-insp-body .mt-trim {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: 1fr;
+}
+
+.mte-insp-body .mt-clip label,
+.mte-insp-body .mt-clip .rt-faint { font-size: 10.5px; }
+
+/* les six boutons de mouvement : trois par ligne dans une colonne étroite */
+.mte-insp-body .mt-clip .mt-moves,
+.mte-insp-body .mt-clip [class*="copy"] { display: flex; flex-wrap: wrap; gap: 5px; }
+
+/* ── la voix, écrite sur place (section 2 · Sound) ───────────────────────────────────────────────
+ * Le champ et les deux boutons forment un seul bloc, séparé de la piste par un filet : on voit que
+ * c'est là qu'on écrit, pas là qu'on choisit un fichier déjà fait. */
+.mt-voice {
+  display: grid;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px dashed rgb(255 255 255 / 12%);
+}
+
+.mt-voice .rt-input {
+  width: 100%;
+  min-height: 54px;
+  resize: vertical;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.mt-voice .rt-error { margin: 0; font-size: 12px; }
+
+/* la prise d'image et le saut vers l'animation, à côté des deux entrées de fichiers */
+.mt-grab { white-space: nowrap; }
+
+/* ── l'inspecteur : des onglets, comme un panneau de réglages ─────────────────────────────────── */
+.mte-inspector { display: flex; flex-direction: column; gap: 0; }
+.mte-inspector .rt-section { margin: 0; border: 0; padding: 0; }
+.mte-inspector .rt-section-head { padding: 0; }
+.mte-inspector .rt-section h2 { font-size: 13px; }
+.mte-inspector .rt-section-head p { font-size: 11.5px; line-height: 1.5; }
+
+.mte-tabs {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: color-mix(in srgb, #000 30%, transparent);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.mte-tabs::-webkit-scrollbar { display: none; }
+
+.mte-tabs button {
+  flex: 1 0 auto;
+  padding: 6px 9px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--tx2, #a9adc1);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.mte-tabs button:hover { color: var(--tx, #eef0f7); background: rgb(255 255 255 / 6%); }
+
+.mte-tabs button.is-on {
+  background: var(--accent, #d1fe17);
+  color: #0b0d0a;
+}
+
+.mte-insp-body {
+  padding: 12px;
+  margin-top: 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--zn-panel, #0e0f16);
+}
+
+.mte-hint { margin: 0; font-size: 12px; line-height: 1.6; color: var(--tx2, #a9adc1); }
+
+/* ── le bac : une grille de vignettes ─────────────────────────────────────────────────────────── */
+.mte-count {
+  margin-inline-start: 8px;
+  padding: 2px 7px;
+  border-radius: 99px;
+  background: rgb(255 255 255 / 8%);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--tx2, #a9adc1);
+  white-space: nowrap;
+}
+
+.mte-bins { display: flex; gap: 4px; flex-wrap: wrap; }
+
+.mte-bins button {
+  padding: 4px 9px;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  background: transparent;
+  color: var(--tx2, #a9adc1);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.mte-bins button.is-on {
+  border-color: color-mix(in srgb, var(--accent, #d1fe17) 55%, transparent);
+  background: color-mix(in srgb, var(--accent, #d1fe17) 14%, transparent);
+  color: var(--tx, #eef0f7);
+}
+
+.mte-search { font-size: 12px; padding: 6px 9px; }
+
+.mte-pool-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+  gap: 8px;
+}
+
+.mte-pool-item {
+  display: grid;
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: rgb(255 255 255 / 3%);
+  text-align: start;
+  cursor: pointer;
+  font: inherit;
+}
+
+.mte-pool-item:hover { background: rgb(255 255 255 / 7%); }
+
+.mte-pool-item.is-on {
+  border-color: var(--accent, #d1fe17);
+  background: color-mix(in srgb, var(--accent, #d1fe17) 10%, transparent);
+}
+
+.mte-pool-thumb {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border-radius: 6px;
+  background: #000;
+}
+
+.mte-pool-thumb img,
+.mte-pool-thumb video { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+.mte-pool-thumb i {
+  position: absolute;
+  inset-block-end: 3px;
+  inset-inline-start: 3px;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: rgb(0 0 0 / 68%);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 8.5px;
+  font-style: normal;
+  letter-spacing: 0.04em;
+  color: var(--accent, #d1fe17);
+}
+
+.mte-pool-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10.5px;
+  color: var(--tx, #eef0f7);
+}
+
+.mte-pool-time {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 9.5px;
+  color: var(--tx2, #a9adc1);
+}
+
+.mte-pool-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.mte-pool-actions .rt-btn { font-size: 11.5px; padding: 6px 10px; }
+
+
+/* ── les transports sous l'écran ──────────────────────────────────────────────────────────────── */
+.mte-transport {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 7px 8px;
+  border-top: 1px solid var(--line);
+  background: color-mix(in srgb, #000 26%, transparent);
+}
+
+.mte-transport button {
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--tx, #eef0f7);
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.mte-transport button:hover:not(:disabled) { border-color: var(--accent, #d1fe17); color: var(--accent, #d1fe17); }
+.mte-transport button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.mte-transport .mte-play {
+  width: 32px;
+  border-color: color-mix(in srgb, var(--accent, #d1fe17) 45%, transparent);
+  background: color-mix(in srgb, var(--accent, #d1fe17) 16%, transparent);
+  color: var(--accent, #d1fe17);
+}
+
+.mte-tc {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin-inline-start: auto;
+  overflow: hidden;
+  white-space: nowrap;
+  text-align: end;
+  font-size: 10px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  color: var(--tx2, #a9adc1);
+}
+
+.mte-tc b { color: var(--accent, #d1fe17); }
+
+/* ── les scopes ───────────────────────────────────────────────────────────────────────────────── */
+.mte-scopes {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--zn-panel, #0e0f16);
+  align-content: start;
+}
+
+.mte-scope { display: grid; gap: 3px; }
+
+.mte-scope-name {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 9.5px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--tx2, #a9adc1);
+}
+
+.mte-scope-name em { font-style: normal; opacity: 0.55; }
+
+.mte-scope canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #05060a;
+}
+
+.mte-scope-note { margin: 0; font-size: 10px; line-height: 1.45; color: var(--tx2, #a9adc1); }
+
+/* ── l'inspecteur : le projet, tel qu'il sortira ──────────────────────────────────────────────── */
+.mte-project dl { display: grid; gap: 0; margin: 0; }
+
+.mte-project dl > div {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  gap: 8px;
+  padding: 5px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
+  font-size: 11.5px;
+}
+
+.mte-project dt { color: var(--tx2, #a9adc1); }
+
+.mte-project dd {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--tx, #eef0f7);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+}
+
+.mte-project .mte-hint { margin-top: 10px; font-size: 11px; }
+
+
+/* ── la barre d'outils de la timeline, et la forme d'onde de A1 ───────────────────────────────── */
+.mte-tl-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--line);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  color: var(--tx2, #a9adc1);
+}
+
+.mte-tl-title { font-weight: 700; color: var(--tx, #eef0f7); letter-spacing: 0.04em; }
+.mte-tl-sep { opacity: 0.45; }
+.mte-tl-stat { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.mte-tl-tool {
+  padding: 4px 9px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--tx, #eef0f7);
+  font: inherit;
+  font-size: 10.5px;
+  cursor: pointer;
+}
+
+.mte-tl-tool:hover { border-color: var(--accent, #d1fe17); color: var(--accent, #d1fe17); }
+
+.mte-tl-block .mte-wave {
+  position: absolute;
+  inset: 2px 4px;
+  width: calc(100% - 8px);
+  height: calc(100% - 4px);
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.mte-tl-block .mte-wave rect { fill: currentColor; }
+
+/* A1 se lit comme une piste de son : fond sombre, forme d'onde claire. Sur le fond lavande des
+ * blocs clairs, le nom de la voix et son dessin étaient illisibles — on ne les voyait pas. */
+.mte-tl-block--audio {
+  background: #14212b;
+  border-color: #24404f;
+  color: #9ee7ff;
+}
+
+.mte-tl-block--audio .mte-wave rect { fill: #6fd7ff; }
+
+/* le clip choisi dans l'inspecteur, marqué dans la timeline */
+.mte-tl-block.is-on {
+  outline: 2px solid var(--accent, #d1fe17);
+  outline-offset: -2px;
+}
+
+
+/* Sur un grand écran, l'atelier prend la hauteur de la fenêtre comme un moniteur : l'écran remplit
+ * sa colonne au lieu de laisser un trou sous le lecteur. Sur un téléphone rien de tout ça — la page
+ * défile, et c'est très bien ainsi. */
+@media (min-width: 1180px) {
+  .mte-nle { min-height: min(780px, calc(100dvh - 150px)); }
+  /* `align-items: start` laissait la colonne de l'écran à la hauteur de son contenu : on la remet
+   * en étirement pour que le lecteur remplisse vraiment sa case, sans trou sous lui */
+  .mte-monitor { display: flex; align-self: stretch; }
+  .mte-monitor .mte-stage { flex: 1 1 auto; display: flex; flex-direction: column; }
+  .mte-monitor .mte-screen { flex: 1 1 auto; display: grid; place-items: center; overflow: hidden; }
+}
+
+.mte-transport button svg { display: block; margin: 0 auto; }
+
+/* sur un téléphone, les cinq onglets passent à la ligne plutôt que de sortir de l'écran : un onglet
+ * coupé en deux, on ne sait pas qu'il existe */
+@media (max-width: 560px) {
+  .mte-tabs { flex-wrap: wrap; }
+  .mte-tabs button { flex: 1 1 auto; }
+  .mte-tl-bar { font-size: 9.5px; }
+}
+
+/* le bac est un panneau, pas une carte de plus : un seul cadre, collé à son contenu */
+.mte-pool-box {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--zn-panel, #0e0f16);
+}
+
+/* le plan dans l'inspecteur : pas de cadre à lui, il est déjà dans le panneau */
+.mte-insp-clip {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+}

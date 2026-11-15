@@ -1,0 +1,134 @@
+/* /review — the queue: one card per proposal, the payload behind a disclosure, two buttons. */
+
+.zs-page {
+  max-width: 1020px;
+  margin: 0 auto;
+  padding: 26px 18px 90px;
+}
+
+.zrv-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 18px 0 10px;
+}
+
+.zrv-tabs button {
+  padding: 7px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--zn-line);
+  background: var(--zn-panel);
+  color: var(--zn-faint);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.zrv-tabs button[data-on="true"] {
+  color: var(--zn-text);
+  border-color: var(--zn-accent);
+}
+
+.zrv-list {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.zrv-card {
+  padding: 14px 16px;
+  border: 1px solid var(--zn-line);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--zn-panel) 72%, transparent);
+}
+
+.zrv-card[data-status="pending"] {
+  border-color: color-mix(in srgb, var(--zn-accent) 45%, var(--zn-line));
+}
+
+.zrv-card header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.zrv-card h2 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.zrv-card header p {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--zn-faint);
+}
+
+.zrv-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.zrv-actions button {
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 0;
+  background: var(--zn-accent);
+  color: #0a0a0b;
+  font: inherit;
+  font-weight: 650;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.zrv-actions .zrv-reject {
+  background: transparent;
+  color: #ff8b8b;
+  border: 1px solid rgba(255, 139, 139, 0.35);
+  font-weight: 550;
+}
+
+.zrv-preview {
+  margin: 10px 0 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--zn-text);
+}
+
+.zrv-card details {
+  margin-top: 10px;
+  font-size: 12.5px;
+  color: var(--zn-faint);
+}
+
+.zrv-frame {
+  width: 100%;
+  height: 380px;
+  margin-top: 8px;
+  border: 1px solid var(--zn-line);
+  border-radius: 11px;
+  background: #fff;
+}
+
+.zrv-code {
+  margin: 8px 0 0;
+  padding: 12px 14px;
+  border-radius: 11px;
+  border: 1px solid var(--zn-line);
+  background: var(--zn-bg, #0a0a0b);
+  overflow-x: auto;
+  font-size: 12px;
+}
+
+.zrv-note,
+.zrv-empty,
+.zrv-foot {
+  color: var(--zn-faint);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+.zrv-foot {
+  margin-top: 22px;
+}

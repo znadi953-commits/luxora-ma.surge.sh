@@ -1,0 +1,181 @@
+/* Le tableau d'une course — préfixe ztd-.
+ *
+ * Cette page est volontairement sombre et « console » : c'est une sortie machine, pas une brochure.
+ * La palette est donc locale au composant (déclarée sur .ztd-root, jamais dans le thème global),
+ * pour que les variables de shell.css restent celles des pages éditoriales. Les couleurs ne servent
+ * qu'à une chose : dire l'état (vert = livré, rouge = échoué, ambre = en attente, gris = remis).
+ */
+.ztd-root {
+  --ztd-bg: #05060b;
+  --ztd-card: #0a1020;
+  --ztd-card-2: #0d1526;
+  --ztd-line: #1b2740;
+  --ztd-ink: #e8eeff;
+  --ztd-mute: #8b9ac0;
+  --ztd-cyan: #22d3ee;
+  --ztd-violet: #a78bfa;
+  --ztd-magenta: #e879f9;
+  --ztd-lime: #a3e635;
+  --ztd-amber: #fbbf24;
+  --ztd-red: #fb7185;
+  position: relative;
+  isolation: isolate;
+  margin: 26px 0 0;
+  padding: 22px 18px 26px;
+  border-radius: 18px;
+  background:
+    radial-gradient(1200px 380px at 15% -10%, rgba(34, 211, 238, 0.14), transparent 60%),
+    radial-gradient(900px 340px at 88% 0%, rgba(232, 121, 249, 0.12), transparent 62%),
+    var(--ztd-bg);
+  color: var(--ztd-ink);
+  border: 1px solid var(--ztd-line);
+  overflow: hidden;
+}
+.ztd-glow {
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(rgba(139, 154, 192, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(139, 154, 192, 0.06) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(circle at 50% 0%, black, transparent 78%);
+  pointer-events: none;
+  z-index: -1;
+}
+
+.ztd-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; }
+.ztd-eyebrow { margin: 0 0 6px; font-size: 10.5px; letter-spacing: .18em; text-transform: uppercase; color: var(--ztd-cyan); }
+.ztd-title { margin: 0; font-size: clamp(20px, 3vw, 30px); line-height: 1.1; letter-spacing: -.02em; }
+.ztd-sub { margin: 6px 0 0; font-size: 12px; color: var(--ztd-mute); font-variant-numeric: tabular-nums; }
+.ztd-badge { display: flex; align-items: baseline; gap: 7px; padding: 9px 14px; border-radius: 12px; border: 1px solid var(--ztd-line); background: var(--ztd-card); }
+.ztd-badge b { font-size: 24px; color: var(--ztd-cyan); }
+.ztd-badge span { font-size: 11px; color: var(--ztd-mute); }
+
+.ztd-grid { display: grid; gap: 12px; grid-template-columns: 1fr; }
+@media (min-width: 780px) { .ztd-grid { grid-template-columns: repeat(3, 1fr); } .ztd-span2 { grid-column: span 2; } }
+
+.ztd-card {
+  position: relative;
+  border-radius: 14px;
+  padding: 14px 15px 15px;
+  background: linear-gradient(180deg, var(--ztd-card-2), var(--ztd-card));
+  border: 1px solid var(--ztd-line);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.02) inset, 0 14px 34px -22px rgba(34, 211, 238, 0.55);
+}
+.ztd-card::before {
+  content: "";
+  position: absolute; inset: 0; border-radius: inherit; padding: 1px;
+  background: linear-gradient(140deg, rgba(34, 211, 238, 0.55), rgba(167, 139, 250, 0.18) 45%, transparent 70%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+.ztd-card-title { margin: 0 0 10px; font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--ztd-mute); }
+
+.ztd-duo { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+.ztd-duo > div { flex: 1 1 200px; min-width: 0; }
+
+.ztd-ring { position: relative; width: 128px; height: 128px; flex: 0 0 128px; }
+.ztd-ring svg { width: 128px; height: 128px; display: block; }
+.ztd-ring-track { fill: none; stroke: #16203a; stroke-width: 10; }
+.ztd-ring-value { fill: none; stroke: url(#none); stroke: var(--ztd-cyan); stroke-width: 10; stroke-linecap: round; filter: drop-shadow(0 0 6px rgba(34, 211, 238, 0.7)); }
+.ztd-ring-num { position: absolute; inset: 0; display: grid; place-items: center; font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ztd-ring-label { position: absolute; left: 0; right: 0; bottom: 22px; text-align: center; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--ztd-mute); }
+
+.ztd-big { margin: 0 0 6px; font-size: 17px; line-height: 1.25; letter-spacing: -.01em; }
+.ztd-note { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--ztd-mute); }
+.ztd-huge { margin: 0; font-size: 40px; font-weight: 700; line-height: 1; color: var(--ztd-cyan); font-variant-numeric: tabular-nums; }
+.ztd-huge small { font-size: 15px; color: var(--ztd-mute); font-weight: 500; }
+
+.ztd-bars { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
+.ztd-bar-label { display: block; font-size: 10.5px; color: var(--ztd-mute); margin-bottom: 3px; }
+.ztd-bar { display: block; height: 6px; border-radius: 99px; background: #131c31; overflow: hidden; }
+.ztd-bar > span { display: block; height: 100%; border-radius: 99px; }
+.ztd-bar-cyan > span { background: linear-gradient(90deg, #0891b2, var(--ztd-cyan)); box-shadow: 0 0 10px rgba(34, 211, 238, .6); }
+.ztd-bar-lime > span { background: linear-gradient(90deg, #65a30d, var(--ztd-lime)); box-shadow: 0 0 10px rgba(163, 230, 53, .5); }
+
+.ztd-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.ztd-steps li { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
+.ztd-steps i { width: 18px; height: 18px; display: grid; place-items: center; border-radius: 50%; font-style: normal; font-size: 10px; border: 1px solid currentColor; }
+.ztd-steps i.good { color: var(--ztd-lime); background: rgba(163, 230, 53, .1); }
+.ztd-steps i.bad { color: var(--ztd-red); background: rgba(251, 113, 133, .1); }
+.ztd-steps i.wait { color: var(--ztd-amber); background: rgba(251, 191, 36, .1); }
+.ztd-steps i.mute { color: var(--ztd-mute); background: rgba(139, 154, 192, .08); }
+.ztd-steps em { margin-left: auto; font-style: normal; font-size: 10.5px; color: var(--ztd-mute); font-variant-numeric: tabular-nums; }
+
+.ztd-missions { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
+.ztd-missions li { display: flex; align-items: center; gap: 10px; padding: 7px 9px; border-radius: 9px; background: rgba(255, 255, 255, .025); border: 1px solid rgba(139, 154, 192, .12); font-size: 12.5px; }
+.ztd-mission-id { min-width: 74px; font-weight: 600; }
+.ztd-tool { font-size: 11px; color: var(--ztd-cyan); background: rgba(34, 211, 238, .08); padding: 2px 7px; border-radius: 6px; }
+.ztd-needs { margin-left: auto; color: var(--ztd-mute); font-variant-numeric: tabular-nums; }
+.ztd-pill { font-size: 10px; letter-spacing: .06em; text-transform: uppercase; padding: 3px 8px; border-radius: 99px; border: 1px solid currentColor; }
+.ztd-pill.ztd-good { color: var(--ztd-lime); }
+.ztd-pill.ztd-bad { color: var(--ztd-red); }
+.ztd-pill.ztd-wait { color: var(--ztd-amber); }
+.ztd-pill.ztd-mute { color: var(--ztd-mute); }
+
+.ztd-split { display: flex; gap: 10px; margin: 12px 0 0; }
+.ztd-split > div { flex: 1; padding: 9px 10px; border-radius: 10px; background: rgba(255, 255, 255, .025); border: 1px solid rgba(139, 154, 192, .12); }
+.ztd-split b { display: block; font-size: 20px; color: var(--ztd-violet); font-variant-numeric: tabular-nums; }
+.ztd-split span { font-size: 10.5px; color: var(--ztd-mute); }
+.ztd-chips { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.ztd-chips li { font-size: 10.5px; padding: 3px 9px; border-radius: 99px; background: rgba(167, 139, 250, .12); border: 1px solid rgba(167, 139, 250, .35); color: var(--ztd-violet); }
+
+.ztd-finger { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.ztd-finger li { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+.ztd-finger code { margin-left: auto; font-size: 11px; color: var(--ztd-magenta); }
+.ztd-foot-note { margin: 12px 0 0; font-size: 10.5px; line-height: 1.5; color: var(--ztd-mute); }
+
+.ztd-sources { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.ztd-sources li { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; font-size: 12.5px; padding-bottom: 7px; border-bottom: 1px dashed rgba(139, 154, 192, .16); }
+.ztd-sources a { color: var(--ztd-ink); text-decoration: none; }
+.ztd-sources a:hover { color: var(--ztd-cyan); }
+.ztd-why { grid-column: 1 / -1; font-size: 10.5px; color: var(--ztd-mute); }
+.ztd-sources b { color: var(--ztd-lime); font-variant-numeric: tabular-nums; }
+.ztd-empty { color: var(--ztd-mute); }
+
+.ztd-errors { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 12px; color: var(--ztd-red); }
+.ztd-ok { margin: 0; font-size: 12.5px; color: var(--ztd-lime); }
+.ztd-audits { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 5px; font-size: 11.5px; }
+.ztd-audits li { display: flex; gap: 8px; align-items: center; }
+.ztd-audits em { font-style: normal; color: var(--ztd-mute); }
+.ztd-audits i { margin-left: auto; font-style: normal; }
+.ztd-audits i.good { color: var(--ztd-lime); }
+.ztd-audits i.bad { color: var(--ztd-red); }
+
+.ztd-quote { margin: 16px 0 0; padding: 14px 16px; border-radius: 12px; border: 1px solid rgba(232, 121, 249, .3); background: linear-gradient(120deg, rgba(232, 121, 249, .12), rgba(34, 211, 238, .08)); font-size: 13px; line-height: 1.55; color: #dbe4ff; }
+
+.ztd-page { max-width: 1120px; margin: 0 auto; padding: 22px 16px 60px; }
+.ztd-page-note { margin: 14px 0 0; font-size: 12.5px; line-height: 1.6; color: var(--zn-faint); max-width: 72ch; }
+.ztd-page-note a { color: var(--zn-accent); }
+
+/* ── Le téléphone : rien ne doit sortir de la carte ─────────────────────────────────────────────
+ * Constaté à 390 px : la pastille d'état des missions et les empreintes de la piste étaient coupées
+ * au bord droit, parce que les rangées ne pouvaient pas passer à la ligne. Une pastille coupée n'est
+ * pas un détail de mise en page : c'est l'état de la mission qu'on ne lit plus.
+ */
+@media (max-width: 560px) {
+  .ztd-root { padding: 16px 12px 20px; border-radius: 14px; }
+  .ztd-head { gap: 10px; }
+  .ztd-badge { padding: 7px 11px; }
+  .ztd-badge b { font-size: 20px; }
+  .ztd-ring { width: 104px; height: 104px; flex-basis: 104px; margin: 0 auto; }
+  .ztd-ring svg { width: 104px; height: 104px; }
+  .ztd-ring-num { font-size: 25px; }
+  .ztd-ring-label { bottom: 16px; font-size: 9px; }
+  .ztd-huge { font-size: 32px; }
+
+  .ztd-missions li { flex-wrap: wrap; row-gap: 6px; }
+  .ztd-mission-id { flex: 0 0 auto; min-width: 56px; }
+  .ztd-tool { flex: 1 1 100%; order: 3; width: fit-content; }
+  .ztd-needs { margin-left: auto; }
+  .ztd-pill { flex: 0 0 auto; }
+
+  .ztd-finger li { flex-wrap: wrap; row-gap: 2px; }
+  .ztd-finger code { margin-left: 0; flex: 1 1 100%; font-size: 10.5px; letter-spacing: .04em; }
+
+  .ztd-split { flex-wrap: wrap; }
+  .ztd-split > div { flex: 1 1 40%; }
+  .ztd-steps li { font-size: 12px; }
+  .ztd-steps em { font-size: 10px; }
+}

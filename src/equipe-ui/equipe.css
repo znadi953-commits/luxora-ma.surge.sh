@@ -1,0 +1,66 @@
+/* /equipe — préfixe zeq-, palette locale (bleu profond + cyan), aucune dépendance externe.
+ * Les visages sont des PNG du dépôt (public/equipe), pas un appel réseau : une page qui dépend d'un
+ * service d'images tombe le jour où ce service tombe.
+ */
+.zeq-root {
+  --zeq-ink: #eaf1ff;
+  --zeq-mute: #9db0d4;
+  --zeq-line: #22304d;
+  --zeq-card: #0d1526;
+  --zeq-cyan: #22d3ee;
+  --zeq-blue: #3b82f6;
+  --zeq-glow: rgba(34, 211, 238, .55);
+  margin: 8px 0 40px;
+}
+
+.zeq-voice { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 18px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--zn-line); background: var(--zn-panel); }
+.zeq-voice-label { font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--zn-faint); }
+.zeq-voice-btn { font: inherit; font-size: 12px; font-weight: 600; padding: 4px 11px; border-radius: 999px; border: 1px solid var(--zn-line); background: transparent; color: var(--zn-text); cursor: pointer; }
+.zeq-voice-btn.is-on { border-color: var(--zeq-cyan); color: var(--zeq-cyan); box-shadow: 0 0 0 1px rgba(34, 211, 238, .25); }
+.zeq-voice-note { font-size: 11.5px; color: var(--zn-faint); }
+
+.zeq-grid { display: grid; gap: 18px; grid-template-columns: 1fr; }
+@media (min-width: 720px) { .zeq-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 1080px) { .zeq-grid { grid-template-columns: repeat(4, 1fr); } }
+
+.zeq-agent { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 14px 14px 16px; border-radius: 18px; border: 1px solid var(--zn-line); background: linear-gradient(180deg, var(--zn-panel), transparent 70%); }
+
+/* la bulle, avec sa queue qui pointe vers le visage */
+.zeq-bubble { position: relative; width: 100%; min-height: 132px; margin-bottom: 18px; padding: 11px 12px 10px; border-radius: 14px; background: #0b1220; border: 1px solid var(--zeq-line); text-align: left; }
+.zeq-bubble::after { content: ""; position: absolute; left: 28px; bottom: -7px; width: 12px; height: 12px; background: #0b1220; border-right: 1px solid var(--zeq-line); border-bottom: 1px solid var(--zeq-line); transform: rotate(45deg); }
+.zeq-line { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--zeq-ink); overflow-wrap: anywhere; }
+.zeq-listen { margin-top: 8px; font: inherit; font-size: 11px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--zeq-line); background: transparent; color: var(--zeq-mute); cursor: pointer; }
+.zeq-listen:hover { color: var(--zeq-cyan); border-color: var(--zeq-cyan); }
+
+.zeq-face { position: relative; width: 112px; height: 112px; margin-top: -6px; }
+.zeq-face img { position: relative; width: 112px; height: 112px; border-radius: 50%; object-fit: cover; display: block; border: 2px solid rgba(34, 211, 238, .35); }
+.zeq-halo { position: absolute; inset: -8px; border-radius: 50%; background: radial-gradient(circle, var(--zeq-glow), transparent 62%); opacity: .35; transition: opacity .2s ease; }
+.zeq-halo.is-speaking { opacity: .95; animation: zeq-pulse 1.1s ease-in-out infinite; }
+@keyframes zeq-pulse { 0%, 100% { transform: scale(1); opacity: .55; } 50% { transform: scale(1.12); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .zeq-halo.is-speaking { animation: none; opacity: .9; } }
+
+.zeq-name { margin: 12px 0 1px; font-size: 16px; letter-spacing: -.01em; }
+.zeq-role { margin: 0 0 10px; font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--zeq-cyan); }
+.zeq-can { margin: 0 0 8px; font-size: 12.5px; line-height: 1.55; color: var(--zeq-ink); }
+.zeq-cannot { margin: 0 0 12px; font-size: 11.5px; line-height: 1.5; color: var(--zeq-mute); border-left: 2px solid rgba(251, 113, 133, .5); padding-left: 8px; text-align: left; }
+
+.zeq-actions { margin-top: auto; display: flex; flex-direction: column; gap: 7px; width: 100%; }
+.zeq-action { font: inherit; font-size: 12.5px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--zn-line); background: rgba(34, 211, 238, .07); color: var(--zeq-ink); cursor: pointer; }
+.zeq-action:hover:not(:disabled) { border-color: var(--zeq-cyan); color: var(--zeq-cyan); }
+.zeq-action:disabled { opacity: .45; cursor: progress; }
+.zeq-runs { margin: 8px 0 0; font-size: 10px; line-height: 1.4; color: var(--zn-faint); overflow-wrap: anywhere; }
+
+.zeq-page { max-width: 1160px; margin: 0 auto; padding: 26px 18px 80px; }
+.zeq-head { margin-bottom: 22px; }
+.zeq-eyebrow { margin: 0 0 10px; font-size: 11.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--zn-accent); }
+.zeq-head h1 { margin: 0; font-size: clamp(26px, 4vw, 44px); line-height: 1.06; letter-spacing: -.03em; max-width: 24ch; text-wrap: balance; }
+.zeq-lead { margin: 14px 0 0; max-width: 68ch; font-size: 15.5px; line-height: 1.6; color: var(--zn-faint); }
+.zeq-foot { margin: 40px 0 0; padding-top: 24px; border-top: 1px solid var(--zn-line); max-width: 72ch; }
+.zeq-foot h2 { margin: 0 0 10px; font-size: 20px; letter-spacing: -.02em; }
+.zeq-foot p { margin: 0 0 12px; font-size: 14px; line-height: 1.65; color: var(--zn-faint); }
+.zeq-foot a { color: var(--zn-accent); }
+
+@media (max-width: 560px) {
+  .zeq-bubble { min-height: 0; }
+  .zeq-face, .zeq-face img { width: 96px; height: 96px; }
+}

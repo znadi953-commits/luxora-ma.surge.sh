@@ -1,0 +1,17 @@
+{
+  "//": "Zin — the local kit, in a Codespace. Codespaces gives a free monthly allowance of core-hours on a personal account; when it runs out the machine stops, so this file stays small on purpose. It sets up the part of the kit that does not need a GPU: nmap, ffmpeg, yt-dlp, sqlmap, requests, rich. ComfyUI and LocalAI are NOT here — they need a GPU and several GB of models, and pretending otherwise would be the lie this project refuses.",
+  "name": "Zin local kit (no GPU)",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12",
+  "features": {
+    "ghcr.io/devcontainers/features/node:1": { "version": "20" },
+    "ghcr.io/devcontainers/features/github-cli:1": {}
+  },
+  "postCreateCommand": "bash .devcontainer/setup.sh",
+  "postAttachCommand": "echo 'kit ready — try: nmap --version · yt-dlp --version · python -c \"import requests, rich; print(\\\"python ok\\\")'\"",
+  "customizations": {
+    "vscode": {
+      "extensions": ["ms-python.python", "dbaeumer.vscode-eslint", "bradlc.vscode-tailwindcss"]
+    }
+  },
+  "hostRequirements": { "cpus": 2, "memory": "4gb", "storage": "16gb" }
+}

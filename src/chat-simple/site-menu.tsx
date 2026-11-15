@@ -1,0 +1,79 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import Link from "next/link";
+
+import { SECTIONS, visiblePlaces } from "@/nav/sitemap";
+
+/* L'icône « Tout le site » dans le chat : un bouton sur le côté, un panneau avec
+   TOUTES les pages du studio (src/nav/sitemap.ts, la même liste que /directory),
+   cherchable — pour que le client ne se perde jamais. Comptes calculés depuis la liste. */
+
+export function SiteMenu() {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const places = useMemo(() => visiblePlaces(false), []);
+  const needle = query.trim().toLowerCase();
+  const filtered = needle
+    ? places.filter(
+        (p) =>
+          p.label.toLowerCase().includes(needle) ||
+          p.desc.toLowerCase().includes(needle) ||
+          p.href.toLowerCase().includes(needle) ||
+          (p.tags ?? []).some((t) => t.toLowerCase().includes(needle)),
+      )
+    : places;
+
+  return (
+    <>
+      <button
+        type="button"
+        className="zsm-btn"
+        onClick={() => setOpen(true)}
+        aria-haspopup="dialog"
+        aria-label="Tout le site"
+        title="Tout le site"
+      >
+        🗂️
+        <span className="zsm-count">{places.length}</span>
+      </button>
+
+      {open && (
+        <div className="zsm-overlay" role="dialog" aria-modal="true" aria-label="Tout le site" onClick={() => setOpen(false)}>
+          <aside className="zsm-panel" onClick={(e) => e.stopPropagation()}>
+            <div className="zsm-head">
+              <h2>🗂️ Tout le site <span>{filtered.length}/{places.length} pages</span></h2>
+              <button type="button" className="zsm-x" onClick={() => setOpen(false)} aria-label="Fermer">✕</button>
+            </div>
+            <input
+              className="zsm-search"
+              type="search"
+              placeholder="Chercher une page… (ex : prix, vidéo, darija, sécurité)"
+              aria-label="Chercher une page"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+            {SECTIONS.map((section) => {
+              const inSection = filtered.filter((p) => p.section === section.id);
+              if (!inSection.length) return null;
+              return (
+                <section key={section.id} className="zsm-group">
+                  <h3>{section.label} <em>{inSection.length}</em></h3>
+                  <div className="zsm-list">
+                    {inSection.map((place) => (
+                      <Link key={place.href} href={place.href} className="zsm-item" onClick={() => setOpen(false)}>
+                        <b>{place.label}</b>
+                        <span>{place.desc}</span>
+                      </Link>
+                    ))}
+                  </div>
+                </section>
+              );
+            })}
+            {!filtered.length && <p className="zsm-empty">Aucune page ne correspond — essayez un autre mot.</p>}
+          </aside>
+        </div>
+      )}
+    </>
+  );
+}

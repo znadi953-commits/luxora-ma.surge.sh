@@ -1,0 +1,8 @@
+{
+  "compilerOptions": {
+    "target": "es2022", "module": "esnext", "moduleResolution": "bundler",
+    "skipLibCheck": true, "strict": true, "outDir": "node_modules/.cache/plan",
+    "rootDir": "src", "baseUrl": ".", "paths": { "@/*": ["./src/*"] }
+  },
+  "include": ["src/campaign/**/*.ts"]
+}

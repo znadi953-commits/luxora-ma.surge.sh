@@ -1,0 +1,359 @@
+/* The canvas — a row of tiles and four rails, built in front of the reader.
+ *
+ * Same tokens as the rest of /automatisation (--zn-*, --s2, --bad, --accent-25), one prefix (zf-),
+ * no image and no external font: every icon is an inline SVG from flow-canvas.tsx.
+ *
+ * Two animations, both cheap and both switched off under prefers-reduced-motion:
+ *   - the tiles and rails arrive one at a time (320 ms apart, driven by React state, so the order is
+ *     readable in the markup as data-in);
+ *   - the wire between two tiles draws itself and then a pulse runs along it, which is the only way
+ *     to show that a wire is a dependency and not decoration.
+ */
+
+.zf {
+  margin: 24px 0 0;
+  padding: 18px;
+  border: 1px solid var(--zn-line);
+  border-radius: var(--radius);
+  background: var(--zn-panel);
+}
+
+.zf-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 0 16px;
+}
+
+.zf-tally {
+  margin: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  color: var(--zn-accent);
+}
+
+.zf-build {
+  flex: 0 0 auto;
+}
+
+.zf-label {
+  margin: 14px 0 8px;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--zn-faint);
+}
+
+/* ── the chain ─────────────────────────────────────────────────────────── */
+
+.zf-scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-bottom: 6px;
+  scrollbar-width: thin;
+  overscroll-behavior-x: contain;
+}
+
+.zf-row {
+  position: relative;
+  padding-top: 2px;
+}
+
+.zf-wires {
+  position: absolute;
+  inset-block-start: 2px;
+  inset-inline-start: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.zf-wire-base,
+.zf-wire-ink,
+.zf-wire-pulse {
+  fill: none;
+  stroke-linecap: round;
+}
+
+.zf-wire-base {
+  stroke: var(--zn-line);
+  stroke-width: 1.4;
+}
+
+.zf-wire-ink {
+  stroke: var(--zn-accent);
+  stroke-width: 1.7;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 0.44s ease;
+}
+
+.zf-wire-pulse {
+  stroke: var(--zn-accent);
+  stroke-width: 1.7;
+  stroke-dasharray: 3 11;
+  stroke-dashoffset: 0;
+  opacity: 0;
+}
+
+.zf-wire-dot {
+  fill: var(--zn-panel);
+  stroke: var(--zn-line);
+  stroke-width: 1.4;
+  transition: stroke 0.3s ease;
+}
+
+.zf-wires g[data-live="true"] .zf-wire-ink {
+  stroke-dashoffset: 0;
+}
+
+.zf-wires g[data-live="true"] .zf-wire-pulse {
+  opacity: 0.9;
+  animation: zf-run 1.25s linear infinite;
+}
+
+.zf-wires g[data-live="true"] .zf-wire-dot {
+  stroke: var(--zn-accent);
+}
+
+.zf-wires g[data-on="false"] .zf-wire-base {
+  stroke-dasharray: 2 5;
+}
+
+.zf-wires g[data-on="false"] .zf-wire-ink,
+.zf-wires g[data-on="false"] .zf-wire-pulse {
+  stroke: var(--bad);
+}
+
+@keyframes zf-run {
+  from {
+    stroke-dashoffset: 14;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.zf-nodes {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.zf-node {
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  justify-items: center;
+  gap: 6px;
+  padding: 0;
+  text-align: center;
+  opacity: 0;
+  transform: translateY(10px) scale(0.965);
+  transition:
+    opacity 0.34s ease,
+    transform 0.34s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
+.zf-node[data-in="true"] {
+  opacity: 1;
+  transform: none;
+}
+
+/* the tile: what n8n and its cousins draw, in the page's own stroke weight */
+.zf-tile {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border: 1px solid var(--zn-line);
+  border-radius: 14px;
+  background: var(--s2);
+  color: var(--zn-text);
+  transition:
+    border-color 0.3s ease,
+    box-shadow 0.3s ease,
+    color 0.3s ease;
+}
+
+.zf-node[data-in="true"] .zf-tile {
+  border-color: var(--accent-25);
+  box-shadow: 0 0 0 3px rgba(209, 254, 23, 0.05);
+}
+
+.zf-node[data-on="false"] .zf-tile {
+  border-style: dashed;
+  border-color: var(--bad);
+  color: var(--zn-faint);
+  box-shadow: none;
+}
+
+.zf-icon {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.zf-step {
+  position: absolute;
+  inset-block-start: -7px;
+  inset-inline-start: -7px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border: 1px solid var(--zn-line);
+  border-radius: 999px;
+  background: var(--zn-panel);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  line-height: 15px;
+  color: var(--zn-faint);
+}
+
+.zf-name {
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--zn-text);
+  overflow-wrap: anywhere;
+}
+
+.zf-role {
+  max-width: 20ch;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--zn-faint);
+}
+
+.zf-absent {
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--bad);
+}
+
+.zf-absent[data-on="false"] {
+  display: none;
+}
+
+/* ── the rails ─────────────────────────────────────────────────────────── */
+
+.zf-rails {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(228px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.zf-rail {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--zn-line);
+  border-inline-start: 3px solid var(--zn-accent);
+  border-radius: 11px;
+  background: var(--s2);
+  opacity: 0;
+  transform: translateY(8px);
+  transition:
+    opacity 0.34s ease,
+    transform 0.34s ease;
+}
+
+.zf-rail[data-in="true"] {
+  opacity: 1;
+  transform: none;
+}
+
+.zf-rail[data-on="false"] {
+  border-inline-start-color: var(--bad);
+  border-style: dashed;
+  border-inline-start-style: solid;
+}
+
+.zf-rail-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--zn-line);
+  border-radius: 9px;
+  color: var(--zn-accent);
+}
+
+.zf-rail[data-on="false"] .zf-rail-icon {
+  color: var(--zn-faint);
+}
+
+.zf-rail-icon .zf-icon {
+  width: 17px;
+  height: 17px;
+}
+
+.zf-rail-text {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.zf-rail-name {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--zn-text);
+  overflow-wrap: anywhere;
+}
+
+.zf-rail-line {
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--zn-faint);
+}
+
+/* ── the two notes ─────────────────────────────────────────────────────── */
+
+.zf-honest,
+.zf-icons {
+  margin: 14px 0 0;
+  max-width: 84ch;
+  font-size: 12.5px;
+  line-height: 1.58;
+  color: var(--zn-faint);
+}
+
+.zf-icons {
+  margin-top: 8px;
+  font-size: 11.5px;
+  color: var(--tx2);
+}
+
+@media (max-width: 560px) {
+  .zf {
+    padding: 14px;
+  }
+  .zf-build {
+    width: 100%;
+    text-align: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zf-node,
+  .zf-rail,
+  .zf-wire-ink {
+    transition: none;
+  }
+  .zf-wires g[data-live="true"] .zf-wire-pulse {
+    animation: none;
+  }
+}

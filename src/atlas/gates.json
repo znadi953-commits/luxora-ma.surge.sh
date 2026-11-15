@@ -1,0 +1,27 @@
+{
+  "total": 1165,
+  "countedAt": "2026-11-04",
+  "perGate": {
+    "audit_paths.py": 41,
+    "audit_tools.py": 44,
+    "audit_automation.py": 83,
+    "audit_scope.py": 48,
+    "audit_sequence.py": 43,
+    "audit_campaign.py": 43,
+    "audit_diagnostic.py": 59,
+    "audit_atlas.py": 53,
+    "audit_guide.py": 60,
+    "audit_architecture.py": 55,
+    "audit_t164_darija.py": 5,
+    "audit_guichet.py": 73,
+    "audit_atelier.py": 93,
+    "audit_manifests.py": 53,
+    "audit_echelle.py": 20,
+    "audit_tableau.py": 21,
+    "audit_equipe.py": 33,
+    "audit_bureau.py": 205,
+    "audit_events.py": 12,
+    "audit_travail.py": 64,
+    "audit_home.py": 57
+  }
+}

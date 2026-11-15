@@ -1,0 +1,8 @@
+# Where to report a security problem with Zin.
+# We read every report, answer the ones that are real, and never take legal action against a
+# researcher who stays inside their own account and does not touch another person's data.
+Contact: mailto:security@zin.studio
+Expires: 2027-10-26T00:00:00.000Z
+Preferred-Languages: ar, fr, en
+Canonical: https://luxora-studio-blush.vercel.app/.well-known/security.txt
+Policy: https://luxora-studio-blush.vercel.app/privacy

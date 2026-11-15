@@ -1,0 +1,276 @@
+/* /harness — one page, two columns, one honest number per row. */
+
+.hz {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 28px 18px 90px;
+}
+.hz-hero {
+  border: 1px solid var(--line-2);
+  border-radius: 20px;
+  padding: 26px 24px;
+  background:
+    radial-gradient(110% 90% at 6% 0%, rgba(95, 240, 255, 0.10), transparent 55%),
+    radial-gradient(90% 80% at 94% 8%, rgba(209, 254, 23, 0.10), transparent 60%), var(--s1);
+}
+.hz-kicker {
+  margin: 0;
+  font-size: 11px;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.hz-hero h1 {
+  margin: 10px 0 0;
+  font-size: clamp(23px, 3.4vw, 36px);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+.hz-hero h1 em {
+  font-style: normal;
+  color: var(--accent);
+}
+.hz-hero p {
+  margin: 12px 0 0;
+  color: var(--tx2);
+  font-size: 14px;
+  line-height: 1.8;
+  max-width: 78ch;
+}
+.hz-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+  margin-top: 20px;
+}
+.hz-stats div {
+  border: 1px solid var(--line-2);
+  border-radius: 12px;
+  padding: 10px 13px;
+  background: rgba(255, 255, 255, 0.025);
+}
+.hz-stats b {
+  display: block;
+  font-size: 21px;
+  color: var(--accent);
+}
+.hz-stats span {
+  display: block;
+  color: var(--tx3);
+  font-size: 11.5px;
+  margin-top: 2px;
+}
+
+/* ── the figure ─────────────────────────────────────────────────────── */
+.hz-figure {
+  margin: 22px 0 8px;
+  border: 1px solid var(--line-2);
+  border-radius: 16px;
+  background: #0b0c0e;
+  padding: 16px 14px 12px;
+}
+.hz-diagram {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.hz-box {
+  fill: var(--s1);
+  stroke: var(--line-2);
+  stroke-width: 1;
+}
+.hz-person { fill: rgba(209, 254, 23, 0.07); stroke: rgba(209, 254, 23, 0.4); }
+.hz-model { fill: rgba(95, 240, 255, 0.07); stroke: rgba(95, 240, 255, 0.4); }
+.hz-out { fill: rgba(255, 79, 163, 0.07); stroke: rgba(255, 79, 163, 0.35); }
+.hz-group { fill: rgba(255, 255, 255, 0.02); stroke-dasharray: 5 5; }
+.hz-ok { stroke: rgba(95, 240, 255, 0.45); }
+.hz-warn { stroke: rgba(255, 196, 0, 0.5); }
+.hz-off { stroke: rgba(255, 255, 255, 0.12); }
+.hz-t {
+  font-size: 15px;
+  font-weight: 600;
+  fill: var(--tx);
+  font-family: inherit;
+}
+.hz-s {
+  font-size: 12px;
+  fill: var(--tx2);
+  font-family: inherit;
+}
+.hz-mid { text-anchor: middle; }
+.hz-legend { font-size: 11px; fill: var(--tx3); }
+.hz-wire {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.35);
+  stroke-width: 1.4;
+}
+.hz-dash { stroke-dasharray: 4 5; stroke: rgba(255, 255, 255, 0.2); }
+.hz-caption {
+  margin: 10px 2px 0;
+  color: var(--tx3);
+  font-size: 12.5px;
+  line-height: 1.7;
+}
+.hz-caption b { color: var(--tx2); }
+
+/* ── the table ──────────────────────────────────────────────────────── */
+.hz-table-wrap {
+  margin-top: 22px;
+  overflow-x: auto;
+  border: 1px solid var(--line-2);
+  border-radius: 16px;
+}
+.hz-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  min-width: 880px;
+}
+.hz-table thead th {
+  text-align: start;
+  padding: 12px 14px;
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--tx3);
+  border-bottom: 1px solid var(--line-2);
+  background: var(--s2);
+}
+.hz-table tbody th {
+  text-align: start;
+  vertical-align: top;
+  padding: 14px;
+  width: 150px;
+  color: var(--tx);
+  font-size: 13.5px;
+  border-bottom: 1px solid var(--line);
+}
+.hz-table td {
+  vertical-align: top;
+  padding: 14px;
+  color: var(--tx2);
+  line-height: 1.65;
+  border-bottom: 1px solid var(--line);
+  border-inline-start: 1px solid var(--line);
+}
+.hz-table td:nth-child(2) { width: 30%; }
+.hz-table td:last-child { width: 88px; border-inline-start: 0; }
+.hz-table tr:last-child th,
+.hz-table tr:last-child td { border-bottom: 0; }
+.hz-files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 9px;
+}
+.hz-files code {
+  font-family: ui-monospace, monospace;
+  font-size: 10.5px;
+  border-radius: 6px;
+  padding: 2px 6px;
+  border: 1px solid var(--line);
+  color: var(--tx3);
+  direction: ltr;
+}
+.hz-files code.on { color: #5ff0ff; border-color: rgba(95, 240, 255, 0.35); }
+.hz-files code.off { color: #ff6b6b; border-color: rgba(255, 107, 107, 0.4); text-decoration: line-through; }
+.hz-note {
+  margin: 9px 0 0;
+  font-size: 12px;
+  color: var(--tx3);
+  line-height: 1.6;
+}
+.hz-pill {
+  display: inline-block;
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  border-radius: 999px;
+  padding: 3px 9px;
+  border: 1px solid var(--line-2);
+  color: var(--tx3);
+}
+.hz-pill.hz-ok { color: #0b0c0e; background: #5ff0ff; border-color: #5ff0ff; }
+.hz-pill.hz-warn { color: #0b0c0e; background: #ffc400; border-color: #ffc400; }
+.hz-pill.hz-off { color: var(--tx3); }
+
+/* ── what changed / what was not copied ─────────────────────────────── */
+.hz-took, .hz-not { margin-top: 26px; }
+.hz-took h2, .hz-not h2 {
+  font-size: 15px;
+  letter-spacing: 0.02em;
+  margin: 0 0 12px;
+  color: var(--tx);
+}
+.hz-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+}
+.hz-cards article {
+  border: 1px solid var(--line-2);
+  border-left: 3px solid var(--accent);
+  border-radius: 12px;
+  padding: 14px 16px;
+  background: var(--s1);
+}
+.hz-cards h3 {
+  margin: 0;
+  font-size: 14px;
+}
+.hz-cards p {
+  margin: 7px 0 0;
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: var(--tx2);
+}
+.hz-cards b {
+  display: block;
+  margin-top: 9px;
+  font-size: 12px;
+  color: var(--accent);
+  font-weight: 500;
+}
+.hz-measure {
+  margin: 12px 0 0;
+  color: var(--tx3);
+  font-size: 12px;
+  line-height: 1.7;
+}
+.hz-measure code {
+  color: var(--tx2);
+  font-family: ui-monospace, monospace;
+  font-size: 11.5px;
+}
+.hz-not ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.hz-not li {
+  border: 1px solid var(--line-2);
+  border-left: 3px solid #ff4fa3;
+  border-radius: 12px;
+  padding: 12px 15px;
+  background: var(--s1);
+}
+.hz-not li b {
+  display: block;
+  font-size: 13px;
+  color: var(--tx);
+}
+.hz-not li span {
+  display: block;
+  margin-top: 5px;
+  font-size: 12.5px;
+  color: var(--tx2);
+  line-height: 1.7;
+}
+.hz-more {
+  margin-top: 26px;
+  font-size: 12.5px;
+  color: var(--tx3);
+}
+.hz-more a { color: var(--accent); }

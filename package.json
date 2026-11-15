@@ -1,0 +1,47 @@
+{
+  "name": "openhiggsfield-ai",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev --port 3000",
+    "build": "next build",
+    "start": "next start",
+    "brand": "node scripts/build-brand-assets.mjs",
+    "audit:file-agent": "node scripts/audit_file_agent.mjs",
+    "audit:file-agent:browser": "node scripts/audit_file_agent_browser.mjs",
+    "audit:agentic-system": "node scripts/audit_agentic_system.mjs",
+    "audit:agentic-system:browser": "node scripts/audit_agentic_system_browser.mjs",
+    "audit:ceo": "node scripts/audit_ceo.mjs",
+    "audit:ceo:browser": "node scripts/audit_ceo_browser.mjs"
+  },
+  "dependencies": {
+    "@napi-rs/canvas": "0.1.100",
+    "@neondatabase/serverless": "^1.2.0",
+    "@tanstack/react-virtual": "^3.14.10",
+    "@vercel/blob": "^2.8.0",
+    "docx": "9.5.1",
+    "entities": "^4.5.0",
+    "jszip": "^3.10.2",
+    "marked": "^16.4.2",
+    "motion": "^14.9.0",
+    "next": "^16.0.0",
+    "office-oxide": "0.1.8",
+    "pdfjs-dist": "5.6.205",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "sanitize-html": "^2.17.5",
+    "server-only": "^0.0.1",
+    "sharp": "0.35.5",
+    "ws": "^8.22.0",
+    "xlsx": "^0.18.5",
+    "zustand": "^5.0.15"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.5",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "^19.2.0",
+    "@types/sanitize-html": "^2.16.2",
+    "playwright": "^1.65.0",
+    "typescript": "^5.9.3"
+  }
+}

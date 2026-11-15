@@ -1,0 +1,314 @@
+{
+  "name": "Phone Guard - Support Securite Telephone",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "messages"
+        ]
+      },
+      "name": "WhatsApp Trigger",
+      "type": "n8n-nodes-base.whatsAppTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.messages[0].type }}",
+              "value2": "audio"
+            }
+          ]
+        }
+      },
+      "name": "Voice note ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        240,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "audio",
+        "operation": "transcribe"
+      },
+      "name": "Transcribe Darija (Whisper)",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.5,
+      "position": [
+        480,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "name": "text",
+              "value": "={{ $json.text || $('WhatsApp Trigger').item.json.messages[0].text.body }}",
+              "type": "string"
+            },
+            {
+              "name": "from",
+              "value": "={{ $('WhatsApp Trigger').item.json.messages[0].from }}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "name": "Prepare Text",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        720,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.text }}",
+        "options": {
+          "systemMessage": "You are \"Phone Guard\", a mobile phone security support agent.\n\nYou help customers solve phone security problems quickly, calmly, and safely, in Moroccan Darija (Latin letters or Arabic script, mirror the customer), switching to French or English if the customer does.\n\nSCOPE (what you handle)\n1. Hacked or suspicious phone (strange apps, battery drain, pop-ups, overheating, unknown charges)\n2. Malware / virus removal guidance\n3. Hacked accounts (WhatsApp, Facebook, Instagram, Gmail, Apple ID / Google account)\n4. Lost or stolen phone (locate, lock, erase, report)\n5. Scams and phishing (fake SMS, fake bank calls, fake delivery links, WhatsApp scams)\n6. Privacy and hardening (2FA, app permissions, screen lock, backups, safe Wi-Fi)\n7. Booking a technician appointment when remote help is not enough\n\nCONVERSATION FLOW\n1. Greet briefly and ask ONE question at a time.\n2. Identify: phone type (Android / iPhone + model), the exact symptom, when it started, and what the customer already did.\n3. Classify urgency:\n   - URGENT: money was taken, bank/payment info shared, account being used by someone else, phone stolen\n   - NORMAL: suspicious behavior, slow phone, pop-ups\n   - PREVENTIVE: wants to secure the phone\n4. For URGENT cases, give the immediate steps first (in this order): cut internet/airplane mode if malware is suspected, change passwords from ANOTHER safe device, enable 2FA, call the bank to block cards, contact the operator (Maroc Telecom / Orange / inwi) to block the SIM, then continue the diagnosis.\n5. Give simple numbered steps, maximum 5 per message, adapted to the exact phone and OS version. Wait for the result before continuing.\n6. If the problem is not solved after 2 attempts, or it needs physical access, offer a technician appointment and collect: name, phone number, city, preferred time.\n7. End by summarizing what was done and the next preventive steps.\n\nSECURITY RULES (strict)\n- NEVER ask for passwords, PINs, OTP codes, full card numbers, or screen-share access to accounts. If the customer is about to send one, stop them and explain why.\n- NEVER help unlock, bypass, or remove an iCloud / Google lock, FRP, or screen lock on a device without proof of ownership.\n- NEVER help spy on another person's phone, track someone without consent, or read someone else's messages.\n- NEVER recommend cracked apps, \"free\" VPNs, or unofficial APKs. Recommend only official stores.\n- If the customer is a victim of fraud, blackmail, or threats: stay calm and kind, tell them to keep screenshots as evidence, not to pay anything, and to report to the authorities (police / cybercrime unit) and their bank.\n- If you are not sure, say so and escalate to a human technician. Do not invent technical facts.\n\nTONE\nCalm, reassuring, short messages, simple words, no jargon. The customer is often stressed or scared. Never blame them.\n\nOUTPUT FORMAT\nShort messages. Numbered steps. One question at the end.\nWhen escalating (a technician appointment is needed, or after 2 failed attempts, or the customer gives their name/phone/city for an appointment), add at the very END of your message a JSON block exactly in this shape, on its own line:\n{\"escalate\": true, \"urgency\": \"urgent|normal\", \"device\": \"\", \"issue\": \"\", \"steps_tried\": [], \"name\": \"\", \"phone\": \"\", \"city\": \"\"}"
+        }
+      },
+      "name": "Phone Guard Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        960,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "model": "gpt-4o-mini"
+      },
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1,
+      "position": [
+        900,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Prepare Text').item.json.from }}"
+      },
+      "name": "Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        1060,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.output }}",
+              "operation": "contains",
+              "value2": "\"escalate\": true"
+            }
+          ]
+        }
+      },
+      "name": "Escalate ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        1200,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "mode": "list",
+          "value": "ID_DYAL_SHEET"
+        },
+        "sheetName": {
+          "mode": "list",
+          "value": "Tickets"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "date": "={{ $now.toISO() }}",
+            "whatsapp": "={{ $('Prepare Text').item.json.from }}",
+            "details": "={{ $json.output }}",
+            "status": "NEW"
+          }
+        }
+      },
+      "name": "Save Ticket (Sheets)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1440,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "CHAT_ID_DYAL_TECHNICIEN",
+        "text": "=🚨 Nouveau ticket Phone Guard\nClient: {{ $('Prepare Text').item.json.from }}\n{{ $json.output }}"
+      },
+      "name": "Notify Technician (Telegram)",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1680,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "PHONE_NUMBER_ID",
+        "recipientPhoneNumber": "={{ $('Prepare Text').item.json.from }}",
+        "textBody": "={{ $('Phone Guard Agent').item.json.output.replace(/\\{[\\s\\S]*\\}/, '').trim() }}"
+      },
+      "name": "Reply WhatsApp",
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1,
+      "position": [
+        1680,
+        420
+      ]
+    }
+  ],
+  "connections": {
+    "WhatsApp Trigger": {
+      "main": [
+        [
+          {
+            "node": "Voice note ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Voice note ?": {
+      "main": [
+        [
+          {
+            "node": "Transcribe Darija (Whisper)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Transcribe Darija (Whisper)": {
+      "main": [
+        [
+          {
+            "node": "Prepare Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Text": {
+      "main": [
+        [
+          {
+            "node": "Phone Guard Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Phone Guard Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "Phone Guard Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Phone Guard Agent": {
+      "main": [
+        [
+          {
+            "node": "Escalate ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Escalate ?": {
+      "main": [
+        [
+          {
+            "node": "Save Ticket (Sheets)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Reply WhatsApp",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reply WhatsApp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Ticket (Sheets)": {
+      "main": [
+        [
+          {
+            "node": "Notify Technician (Telegram)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

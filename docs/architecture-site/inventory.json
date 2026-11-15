@@ -1,0 +1,29 @@
+{
+  "routes": 93,
+  "directoryEntries": 85,
+  "publicUrls": 28,
+  "adminRoutes": 3,
+  "agentTools": 66,
+  "ceoTools": 42,
+  "departments": {
+    "build": 8,
+    "design": 9,
+    "grow": 8,
+    "make": 8,
+    "run": 9
+  },
+  "graphNodes": 8,
+  "conversionRoutes": 72,
+  "conversionEngines": 11,
+  "inputFormats": 15,
+  "mcpTools": 9,
+  "systemChecks": 9,
+  "systemCapabilities": 12,
+  "files": [
+    "index.html",
+    "01-carte-complete-site.svg",
+    "01-carte-complete-site.png",
+    "02-architecture-execution.svg",
+    "02-architecture-execution.png"
+  ]
+}

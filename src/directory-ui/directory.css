@@ -1,0 +1,111 @@
+/* /directory — the map page. Quiet, printable, keyboard friendly. */
+
+.dr {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 28px 22px 80px;
+}
+
+.dr-head {
+  border-bottom: 1px solid var(--line-2);
+  padding-bottom: 22px;
+  margin-bottom: 26px;
+}
+
+.dr-kicker {
+  margin: 0 0 6px;
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--tx3, #7d8587);
+}
+
+.dr-head h1 {
+  margin: 0 0 10px;
+  font-size: clamp(26px, 3.6vw, 40px);
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+}
+
+.dr-lede {
+  margin: 0 0 18px;
+  max-width: 62ch;
+  color: var(--tx2, #a9afb0);
+  line-height: 1.55;
+}
+
+.dr-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+  border: 1px solid var(--line-2);
+  border-radius: 14px;
+  background: var(--s2);
+  max-width: 640px;
+}
+.dr-search svg { width: 18px; height: 18px; flex: none; opacity: 0.6; }
+.dr-search input {
+  flex: 1; min-width: 0; border: 0; outline: 0; background: transparent;
+  font: inherit; font-size: 15px; color: inherit;
+}
+.dr-search button { border: 0; background: transparent; cursor: pointer; padding: 2px; display: flex; opacity: 0.55; }
+.dr-search button:hover { opacity: 1; }
+.dr-search button svg { width: 16px; height: 16px; }
+.dr-search kbd {
+  font: inherit; font-size: 11px; padding: 2px 6px; border-radius: 6px;
+  border: 1px solid var(--line-2); color: var(--tx3, #7d8587);
+}
+
+.dr-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.dr-chip {
+  display: flex; flex-direction: column; gap: 1px;
+  padding: 7px 12px; border-radius: 11px; text-decoration: none;
+  border: 1px solid var(--line-2); color: inherit; font-size: 13px; font-weight: 600;
+  background: var(--s2);
+}
+.dr-chip:hover { border-color: var(--accent, #d1fe17); }
+.dr-chip span { font-weight: 400; font-size: 11px; color: var(--tx3, #7d8587); }
+
+.dr-section { margin: 0 0 34px; scroll-margin-top: 80px; }
+.dr-section-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.dr-section-head h2 {
+  margin: 0; font-size: 17px; letter-spacing: -0.01em;
+  display: flex; align-items: center; gap: 9px;
+}
+.dr-section-head h2 em { font-style: normal; font-size: 11px; font-weight: 600; color: var(--tx3, #7d8587); border: 1px solid var(--line-2); border-radius: 20px; padding: 1px 8px; }
+.dr-section-icon { display: flex; }
+.dr-section-icon svg { width: 18px; height: 18px; opacity: 0.7; }
+.dr-section-head p { margin: 0; font-size: 13px; color: var(--tx3, #7d8587); }
+
+.dr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(268px, 1fr)); gap: 10px; }
+
+.dr-card {
+  display: flex; align-items: flex-start; gap: 11px;
+  padding: 13px 14px; border-radius: 13px; text-decoration: none; color: inherit;
+  border: 1px solid var(--line-2); background: var(--s2);
+  transition: border-color 120ms ease, transform 120ms ease, box-shadow 120ms ease;
+}
+.dr-card:hover { border-color: var(--accent, #d1fe17); transform: translateY(-1px); box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45); }
+.dr-card-icon { display: flex; padding-top: 2px; }
+.dr-card-icon svg { width: 18px; height: 18px; opacity: 0.75; }
+.dr-card-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.dr-card-body strong { font-size: 14px; display: flex; align-items: center; gap: 6px; }
+.dr-card-body small { font-size: 12.5px; line-height: 1.45; color: var(--tx2, #a9afb0); }
+.dr-tag { font-style: normal; font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--tx3, #7d8587); border: 1px solid var(--line-2); border-radius: 6px; padding: 0 4px; }
+.dr-card-go { margin-left: auto; display: flex; opacity: 0; transition: opacity 120ms ease; }
+.dr-card:hover .dr-card-go { opacity: 0.5; }
+.dr-card-go svg { width: 15px; height: 15px; }
+
+.dr-foot {
+  margin-top: 40px; padding-top: 22px; border-top: 1px solid var(--line-2);
+  display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap;
+}
+.dr-foot strong { font-size: 14px; }
+.dr-foot p { margin: 4px 0 0; font-size: 13px; color: var(--tx2, #a9afb0); max-width: 62ch; }
+.dr-foot kbd { font: inherit; font-size: 11px; padding: 1px 5px; border-radius: 5px; border: 1px solid var(--line-2); }
+
+@media (max-width: 640px) {
+  .dr { padding: 20px 14px 64px; }
+  .dr-grid { grid-template-columns: 1fr; }
+}

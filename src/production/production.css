@@ -1,0 +1,46 @@
+/* RECEPTIONNISTE WHATSAPP — prefix zpm- · blanc + pistache, une seule page, un seul agent */
+.zpm {
+  --zpm-accent: #93c572;
+  --zpm-accent-dark: #63913f;
+  --zpm-ink: #22350f;
+  --zpm-line: #e5e7eb;
+  --zpm-faint: #64748b;
+  max-width: 760px; margin: 0 auto; padding: 40px 20px 60px;
+  background: #fff; color: #0f172a; min-height: 100dvh;
+}
+.zpm-head { text-align: center; }
+.zpm-kicker { font-weight: 700; letter-spacing: .05em; color: var(--zpm-accent-dark); margin: 0 0 8px; }
+.zpm-head h1 { margin: 0; font-size: clamp(24px, 4vw, 34px); line-height: 1.2; letter-spacing: -0.02em; }
+.zpm-sub { color: var(--zpm-faint); font-size: 14px; line-height: 1.6; max-width: 560px; margin: 12px auto 0; }
+.zpm-chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 22px 0 6px; }
+.zpm-chip {
+  border: 1px solid var(--zpm-line); background: #fff; border-radius: 999px; padding: 8px 14px;
+  font-size: 13px; cursor: pointer; color: #0f172a; text-align: left;
+}
+.zpm-chip:hover { border-color: var(--zpm-accent); }
+.zpm-chip:disabled { opacity: .5; cursor: default; }
+.zpm-thread { display: grid; gap: 10px; margin: 20px 0; }
+.zpm-msg { padding: 12px 16px; border-radius: 14px; font-size: 14px; line-height: 1.6; }
+.zpm-msg b { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: #94a3b8; margin-bottom: 4px; }
+.zpm-msg p { margin: 0; white-space: pre-wrap; }
+.zpm-msg--me { background: #f1f5f9; margin-left: 40px; }
+.zpm-msg--agent { background: #fff; border: 1px solid var(--zpm-line); margin-right: 40px; }
+.zpm-ticket { border: 1px solid var(--zpm-accent); background: rgba(147, 197, 114, .12); border-radius: 14px; padding: 16px; margin: 16px 0; }
+.zpm-ticket dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 10px 0; font-size: 13px; }
+.zpm-ticket dt { color: var(--zpm-faint); }
+.zpm-ticket dd { margin: 0; }
+.zpm-copy { border: 0; background: var(--zpm-accent); color: var(--zpm-ink); font-weight: 700; padding: 9px 16px; border-radius: 999px; cursor: pointer; }
+.zpm-ticket-note { font-size: 12px; color: var(--zpm-faint); margin: 10px 0 0; }
+.zpm-bar {
+  display: flex; gap: 8px; align-items: center; position: sticky; bottom: 14px;
+  background: #fff; border: 1px solid var(--zpm-line); border-radius: 999px; padding: 8px 8px 8px 18px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, .08);
+}
+.zpm-bar input { flex: 1; border: 0; outline: 0; font-size: 14px; background: transparent; color: #0f172a; }
+.zpm-bar button {
+  border: 0; background: var(--zpm-accent); color: var(--zpm-ink); width: 34px; height: 34px;
+  border-radius: 999px; font-size: 16px; font-weight: 700; cursor: pointer; flex: none;
+}
+.zpm-bar button:disabled { opacity: .4; cursor: default; }
+.zpm-foot { font-size: 12px; color: #94a3b8; text-align: center; line-height: 1.6; margin-top: 14px; }
+body:has(.zpm) { margin: 0; background: #fff; }

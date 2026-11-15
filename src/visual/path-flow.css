@@ -1,0 +1,98 @@
+/* Le chemin en trois tuiles — une seule animation, un tiret qui avance sur le fil.
+ *
+ * Rien ici n'est une image : la tuile est une bordure, l'icône est le tracé de src/app-shell/icons,
+ * le fil est un dégradé répété qui glisse. Trois éléments par étape, donc ça tient sur un téléphone
+ * et ça s'arrête tout seul sous prefers-reduced-motion.
+ */
+
+.zp {
+  display: grid;
+  grid-template-columns: repeat(var(--zp-n, 3), minmax(0, 1fr));
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.zp-step {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 6px;
+  padding: 0 6px;
+  text-align: center;
+}
+
+.zp-tile {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--zn-line);
+  border-radius: 12px;
+  background: var(--s2);
+  color: var(--zn-accent);
+}
+
+.zp-tile svg {
+  width: 19px;
+  height: 19px;
+}
+
+.zp-label {
+  max-width: 24ch;
+  font-size: 11.5px;
+  line-height: 1.42;
+  color: var(--tx2);
+  overflow-wrap: anywhere;
+}
+
+/* the wire: a dashed gradient that slides, drawn from the edge of one tile to the edge of the next */
+.zp-wire {
+  position: absolute;
+  inset-block-start: 19px;
+  inset-inline-start: calc(50% + 27px);
+  width: calc(100% - 54px);
+  height: 1.5px;
+  border-radius: 2px;
+  background-image: linear-gradient(90deg, var(--zn-accent) 0 5px, transparent 5px 11px);
+  background-size: 11px 1.5px;
+  background-repeat: repeat-x;
+  opacity: 0.75;
+  animation: zp-run 0.9s linear infinite;
+}
+
+@keyframes zp-run {
+  from {
+    background-position-x: 0;
+  }
+  to {
+    background-position-x: 11px;
+  }
+}
+
+@media (max-width: 420px) {
+  .zp-tile {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+  }
+  .zp-tile svg {
+    width: 17px;
+    height: 17px;
+  }
+  .zp-wire {
+    inset-block-start: 16px;
+    inset-inline-start: calc(50% + 23px);
+    width: calc(100% - 46px);
+  }
+  .zp-label {
+    font-size: 10.5px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zp-wire {
+    animation: none;
+  }
+}

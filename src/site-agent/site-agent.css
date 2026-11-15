@@ -1,0 +1,90 @@
+/* RECEPTIONNISTE WHATSAPP — prefix zsa- · blanc + pistache, une seule page, un seul agent */
+.zsa {
+  --zsa-accent: #93c572;
+  --zsa-accent-dark: #63913f;
+  --zsa-ink: #22350f;
+  --zsa-line: #e5e7eb;
+  --zsa-faint: #64748b;
+  max-width: 760px; margin: 0 auto; padding: 40px 20px 60px;
+  background: #fff; color: #0f172a; min-height: 100dvh;
+}
+.zsa-head { text-align: center; }
+.zsa-kicker { font-weight: 700; letter-spacing: .05em; color: var(--zsa-accent-dark); margin: 0 0 8px; }
+.zsa-head h1 { margin: 0; font-size: clamp(24px, 4vw, 34px); line-height: 1.2; letter-spacing: -0.02em; }
+.zsa-sub { color: var(--zsa-faint); font-size: 14px; line-height: 1.6; max-width: 560px; margin: 12px auto 0; }
+.zsa-chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 22px 0 6px; }
+.zsa-chip {
+  border: 1px solid var(--zsa-line); background: #fff; border-radius: 999px; padding: 8px 14px;
+  font-size: 13px; cursor: pointer; color: #0f172a; text-align: left;
+}
+.zsa-chip:hover { border-color: var(--zsa-accent); }
+.zsa-chip:disabled { opacity: .5; cursor: default; }
+.zsa-thread { display: grid; gap: 10px; margin: 20px 0; }
+.zsa-msg { padding: 12px 16px; border-radius: 14px; font-size: 14px; line-height: 1.6; }
+.zsa-msg b { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: #94a3b8; margin-bottom: 4px; }
+.zsa-msg p { margin: 0; white-space: pre-wrap; }
+.zsa-msg--me { background: #f1f5f9; margin-left: 40px; }
+.zsa-msg--agent { background: #fff; border: 1px solid var(--zsa-line); margin-right: 40px; }
+.zsa-ticket { border: 1px solid var(--zsa-accent); background: rgba(147, 197, 114, .12); border-radius: 14px; padding: 16px; margin: 16px 0; }
+.zsa-ticket dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 10px 0; font-size: 13px; }
+.zsa-ticket dt { color: var(--zsa-faint); }
+.zsa-ticket dd { margin: 0; }
+.zsa-copy { border: 0; background: var(--zsa-accent); color: var(--zsa-ink); font-weight: 700; padding: 9px 16px; border-radius: 999px; cursor: pointer; }
+.zsa-ticket-note { font-size: 12px; color: var(--zsa-faint); margin: 10px 0 0; }
+.zsa-bar {
+  display: flex; gap: 8px; align-items: center; position: sticky; bottom: 14px;
+  background: #fff; border: 1px solid var(--zsa-line); border-radius: 999px; padding: 8px 8px 8px 18px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, .08);
+}
+.zsa-bar input { flex: 1; border: 0; outline: 0; font-size: 14px; background: transparent; color: #0f172a; }
+.zsa-bar button {
+  border: 0; background: var(--zsa-accent); color: var(--zsa-ink); width: 34px; height: 34px;
+  border-radius: 999px; font-size: 16px; font-weight: 700; cursor: pointer; flex: none;
+}
+.zsa-bar button:disabled { opacity: .4; cursor: default; }
+.zsa-foot { font-size: 12px; color: #94a3b8; text-align: center; line-height: 1.6; margin-top: 14px; }
+body:has(.zsa) { margin: 0; background: #fff; }
+.zsa-config { border: 1px solid #e3edd8; background: #fbfdf8; border-radius: 16px; padding: 18px; margin-top: 18px; }
+.zsa-config h2 { font-size: 16px; margin: 0 0 12px; }
+.zsa-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.zsa-grid label { display: grid; gap: 4px; font-size: 12.5px; font-weight: 600; color: #475569; }
+.zsa-grid input, .zsa-grid textarea { border: 1px solid #e5e7eb; border-radius: 10px; padding: 9px 11px; font: inherit; font-size: 13.5px; background: #fff; color: #0f172a; }
+.zsa-grid input:focus, .zsa-grid textarea:focus { border-color: #93c572; outline: none; }
+.zsa-wide { grid-column: 1 / -1; }
+@media (max-width: 640px) { .zsa-grid { grid-template-columns: 1fr; } }
+.zsa-warn { color: #92400e; background: #fffbeb; border: 1px solid #fcd34d; padding: 9px 12px; border-radius: 10px; font-size: 13px; margin: 12px 0 0; }
+.zsa-lead { border: 1px solid #fca5a5; background: #fef2f2; border-radius: 14px; padding: 14px 16px; margin-top: 12px; font-size: 14px; }
+.zsa-lead dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 8px 0; }
+.zsa-lead dt { color: #991b1b; font-weight: 700; } .zsa-lead dd { margin: 0; }
+.zsa-go { display: inline-block; background: #dc2626; color: #fff; padding: 8px 16px; border-radius: 999px; text-decoration: none; font-weight: 700; font-size: 13px; }
+.zsa-urlbar { display: flex; gap: 8px; margin-top: 18px; }
+.zsa-urlbar input { flex: 1; border: 1.5px solid #e0e9d6; border-radius: 999px; padding: 13px 18px; font-size: 14.5px; outline: none; background: #fbfdf9; color: #0f172a; }
+.zsa-urlbar input:focus { border-color: #93c572; }
+.zsa-urlbar button { border: 0; background: #93c572; color: #22350f; font-weight: 800; padding: 0 22px; border-radius: 999px; cursor: pointer; font-size: 14px; white-space: nowrap; }
+.zsa-urlbar button:disabled { opacity: .45; cursor: default; }
+.zsa-error { color: #dc2626; text-align: center; font-size: 14px; }
+.zsa-sitecard { display: grid; gap: 3px; border: 1px solid #93c572; background: rgba(147,197,114,.10); border-radius: 14px; padding: 14px 16px; margin-top: 16px; font-size: 14px; }
+.zsa-sitecard span { color: #475569; font-size: 13px; } .zsa-hint { color: #63913f !important; }
+.zsa-install { border: 1px solid #e3edd8; background: #fbfdf8; border-radius: 16px; padding: 20px; margin-top: 22px; font-size: 14px; line-height: 1.7; }
+.zsa-install h2 { font-size: 17px; margin: 0 0 8px; } .zsa-install code { background: #eef4e4; padding: 1px 6px; border-radius: 6px; font-size: 12.5px; }
+.zsa-code { background: #0f172a; color: #e2e8f0; padding: 14px; border-radius: 12px; overflow: auto; font-size: 12.5px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.zsa-copy { border: 0; background: #0f172a; color: #fff; padding: 10px 18px; border-radius: 999px; cursor: pointer; font-weight: 700; }
+.zsa-dl { display: inline-block; background: #0f172a; color: #fff; padding: 10px 18px; border-radius: 999px; text-decoration: none; font-weight: 700; font-size: 13.5px; }
+.zsa-note { color: #64748b; font-size: 13px; }
+@media (max-width: 640px) { .zsa-urlbar { flex-direction: column; } .zsa-urlbar button { padding: 13px; } }
+.zsa-train { border: 1px solid #e3edd8; background: #fbfdf8; border-radius: 16px; padding: 18px; margin-top: 18px; }
+.zsa-train h2, .zsa-train2 { font-size: 16px; margin: 4px 0 10px; }
+.zsa-train2 { margin-top: 20px; }
+.zsa-raw { width: 100%; box-sizing: border-box; border: 1px solid #e5e7eb; border-radius: 12px; padding: 11px 13px; font: inherit; font-size: 13.5px; line-height: 1.6; margin-top: 10px; background: #fff; color: #0f172a; }
+.zsa-raw:focus { border-color: #93c572; outline: none; }
+.zsa-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.zsa-add { border: 1px solid #e5e7eb; background: #fff; padding: 9px 15px; border-radius: 999px; cursor: pointer; font-size: 13px; font-weight: 600; }
+.zsa-add:disabled { opacity: .45; cursor: default; } .zsa-add:hover:not(:disabled) { border-color: #93c572; }
+.zsa-sources { display: grid; gap: 6px; margin-top: 14px; font-size: 13.5px; }
+.zsa-source { display: flex; justify-content: space-between; align-items: center; gap: 10px; border: 1px solid #eef2e7; background: #fff; border-radius: 10px; padding: 8px 12px; }
+.zsa-source button { border: 0; background: #fef2f2; color: #b91c1c; width: 24px; height: 24px; border-radius: 999px; cursor: pointer; flex: none; }
+.zsa-quick { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.zsa-chip { border: 1px solid #e5e7eb; background: #fff; padding: 8px 14px; border-radius: 999px; cursor: pointer; font-size: 13px; }
+.zsa-chip:hover:not(:disabled) { border-color: #93c572; } .zsa-chip:disabled { opacity: .5; }
+.zsa-chip--human { border-color: #fcd34d; background: #fffbeb; }
+.zsa-lead { display: grid; gap: 2px; border: 1px solid #fcd34d; background: #fffbeb; border-radius: 12px; padding: 12px 14px; margin-top: 10px; font-size: 14px; }
