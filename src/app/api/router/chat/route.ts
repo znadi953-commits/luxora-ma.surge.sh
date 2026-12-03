@@ -25,6 +25,7 @@ import { selectSiteTemplate, siteTemplateInstructions } from "@/router/site-temp
 import { DESIGN_TRAINING_UNIVERSAL, designSpecInstructions, selectDesignSpec } from "@/router/site-design-prompts";
 import { PALETTE_INTENT, generatePalette } from "@/router/palette";
 import { NAME_INTENT, ICON_INTENT, generateNames, generateIcons } from "@/router/generators";
+import { REA_CHAT_TRIGGER, runReaForChat } from "@/router/rea-chat";
 
 /* Streaming chat for the /chat page (signed-in users; tokens are charged per message, plus a
    website's price when the answer builds or updates a page, refunded when nothing came back). Events are
@@ -199,10 +200,14 @@ export async function POST(request: Request) {
     ];
   }
 
+  /* 🔬 Mode REA Défensif (Architecture & Inspection Statique) : activé par
+     l'assistant builtin-rea-analyst ou par une demande explicite en Darija/AR/FR/EN. */
+  const reaWanted = /\brea\b|عكسية|audit statique/i.test(assistantName) || (mode === "auto" && REA_CHAT_TRIGGER.test(lastUser));
+
   /* 🛠️ Mode Création Pro : à chaque création site/app/présentation, le chat applique sa
      boucle d'auto-amélioration (plan → standards appris → auto-contrôle → livrable).
      Toujours en mode site explicite, ou par intention en mode auto. Voir creator.ts. */
-  const devWanted = !customAssistant && !installerWanted && (mode === "site" || (mode === "auto" && DEV_TRIGGER.test(lastUser)));
+  const devWanted = !customAssistant && !installerWanted && !reaWanted && (mode === "site" || (mode === "auto" && DEV_TRIGGER.test(lastUser)));
   if (devWanted && messages[0]?.role === "system") {
     messages = [
       { ...messages[0], content: `${messages[0].content}\n\n${DEV_CRAFT_INSTRUCTIONS}` },
@@ -519,6 +524,28 @@ export async function POST(request: Request) {
           send({ type: "delta", text: formatMaintenanceReport(lastUser) });
           if (charge.balance !== null) send({ type: "tokens", balance: charge.balance });
           return;
+        }
+        /* 🔬 Moteur REA Défensif dans /chat : exécute réellement `reverseTarget`
+           ou `runReaCommand` sur le serveur avant l'appel au modèle, ou bloque
+           immédiatement toute demande offensive. */
+        if (reaWanted) {
+          const reaOutcome = await runReaForChat(lastUser, assistantName);
+          if (reaOutcome.kind === "refused") {
+            send({ type: "notice", text: reaOutcome.notice });
+            send({ type: "delta", text: reaOutcome.refusalText });
+            if (charge.balance !== null) send({ type: "tokens", balance: charge.balance });
+            return;
+          }
+          if (reaOutcome.kind === "executed") {
+            send({ type: "status", text: reaOutcome.statusLabel });
+            send({ type: "notice", text: reaOutcome.notice });
+            if (messages[0]?.role === "system") {
+              messages = [
+                { ...messages[0], content: `${messages[0].content}\n\n${reaOutcome.evidenceBlock}` },
+                ...messages.slice(1),
+              ];
+            }
+          }
         }
         /* L'agent modulaire du chat (Planner → Tools → Worker → Critic) :
            seulement quand la question le mérite, sinon un seul appel. */

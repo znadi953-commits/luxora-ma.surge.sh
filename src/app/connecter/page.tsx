@@ -58,6 +58,7 @@ const AGENTS = [
   { id: "builtin-site-analyzer", name: "Analyseur de Site — copie profonde par référence · محلل المواقع" },
   { id: "builtin-web-architect", name: "Architecte Web & Apps · فريق المواقع" },
   { id: "builtin-qa-tester", name: "Expert QA — Teste, corrige, livre · خبير الاختبار" },
+  { id: "builtin-rea-analyst", name: "REA — Architecture & Audit Statique · الهندسة العكسية الدفاعية" },
   { id: "builtin-web-builder", name: "Développeur Sites & Apps · فريق المواقع" },
   { id: "builtin-web-designer", name: "Designer UI · فريق المواقع" },
   { id: "builtin-web-ecommerce", name: "E-commerce Maroc · فريق المواقع" },

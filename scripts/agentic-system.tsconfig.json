@@ -40,6 +40,10 @@
     "../src/tier1-ui/tier1-client.tsx",
     "../src/app/tier1/page.tsx",
     "../src/app/api/tier1/simulate/route.ts",
-    "../src/app/api/telegram/hitl/route.ts"
+    "../src/app/api/telegram/hitl/route.ts",
+    "../src/router/rea-chat.ts",
+    "../src/app/api/router/chat/route.ts",
+    "../src/chat-pro/library.ts",
+    "../src/app/connecter/page.tsx"
   ]
 }
