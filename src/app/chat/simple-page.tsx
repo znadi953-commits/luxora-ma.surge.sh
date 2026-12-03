@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useSession } from "@/app-shell/session-store";
 import { ChatClient } from "@/router-ui/chat-client";
 import { ChatMic } from "@/voice-ui/chat-mic";
+import { AiTransparencyBar } from "@/handoff/human-handoff";
 
 import "@/router-ui/router-ui.css";
 import { AgentMenu } from "@/chat-simple/agent-menu";
@@ -138,6 +139,15 @@ function TrialChat() {
         {spent && (
           <p className="zcs-note-line"><Link href="/signup">Créer un compte gratuit →</Link> pour les modèles, le Site/App, l&apos;Image et la Vidéo.</p>
         )}
+
+        <div style={{ maxWidth: 680, margin: "12px auto 0" }}>
+          <AiTransparencyBar
+            channel="trial-chat"
+            contextLabel="Chat Zin (Essai)"
+            turns={turns.filter((t) => !t.pending)}
+            compact
+          />
+        </div>
 
         {turns.length > 0 && (
           <div className="zcs-thread" aria-live="polite">

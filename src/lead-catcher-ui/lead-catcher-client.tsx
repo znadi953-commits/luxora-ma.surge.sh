@@ -5,6 +5,7 @@ import type { Lang } from "@/i18n/lang";
 import { LEAD_CATCHER_COPY } from "@/lead-catcher/copy";
 import { buildLeadCatcherPrompt, DEFAULT_BUSINESS } from "@/lead-catcher/prompt";
 import { PACKS, WORKFLOW_STEPS } from "@/lead-catcher/catalog";
+import { AiTransparencyBar, WhatsAppHandoffButton } from "@/handoff/human-handoff";
 
 type Msg = { role: "user" | "assistant"; content: string; action?: string; lead?: Record<string, string>; booking?: Record<string, string>; lang?: string };
 
@@ -292,6 +293,23 @@ return [{ json: data }];
               <h4>💬 Lead Catcher — live demo</h4>
               <button type="button" className="lc-btn lc-btn--ghost lc-btn--small" onClick={reset}>{c.demoReset}</button>
             </div>
+            <AiTransparencyBar
+              channel="lead-catcher"
+              contextLabel="Lead Catcher · Qualification"
+              turns={log.map((m) => ({ role: m.role, content: m.content }))}
+              metadata={{
+                Action: inspect?.action,
+                Score: inspect?.lead?.score ? (c.demoScore[inspect.lead.score] ?? inspect.lead.score) : undefined,
+                Service: inspect?.lead?.service,
+                Urgence: inspect?.lead?.urgency,
+                Budget: inspect?.lead?.budget,
+                Booking: inspect?.booking?.date ? `${inspect.booking.date} ${inspect.booking.time ?? ""}`.trim() : undefined,
+              }}
+              urgent={inspect?.action?.toUpperCase() === "ESCALADE"}
+              theme="dark"
+              lang={lang}
+              compact
+            />
             <div className="lc-chat-log" ref={logRef}>
               {log.length === 0 ? <p className="lc-muted" style={{ textAlign:"center", padding: 20 }}>{c.demoEmpty}</p> : log.map((m, i) => (
                 <div key={i} className={`lc-bubble ${m.role === "user" ? "lc-bubble--user" : "lc-bubble--bot"}`}>
@@ -313,6 +331,24 @@ return [{ json: data }];
               <button type="button" className="lc-btn lc-btn--lime" onClick={send} disabled={busy || !input.trim()}>{c.demoSend}</button>
             </div>
             <p className="lc-muted" style={{ margin:0 }}>{c.demoHint}</p>
+            {inspect?.action?.toUpperCase() === "ESCALADE" && (
+              <WhatsAppHandoffButton
+                channel="lead-catcher"
+                contextLabel="Lead Catcher · Escalade Humaine"
+                turns={log.map((m) => ({ role: m.role, content: m.content }))}
+                metadata={{
+                  Action: "ESCALADE",
+                  Score: inspect.lead?.score ? (c.demoScore[inspect.lead.score] ?? inspect.lead.score) : undefined,
+                  Service: inspect.lead?.service,
+                  Urgence: inspect.lead?.urgency,
+                  Budget: inspect.lead?.budget,
+                }}
+                urgent
+                theme="dark"
+                lang={lang}
+                variant="banner"
+              />
+            )}
           </div>
 
           <div className="lc-inspect">

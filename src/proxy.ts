@@ -406,6 +406,8 @@ const PUBLIC_API = [
   "/api/phone-guard",
   /* Réceptionniste WhatsApp (démo) : un appel modèle par message, plafonnée dans la route (30/heure/adresse), rien de stocké */
   "/api/receptionniste",
+  /* Relais Conseiller Humain WhatsApp : journalise le transfert / alerte Telegram, plafonné dans la route (20/heure/adresse) */
+  "/api/handoff",
   /* Agent production & maintenance (démo) : un appel modèle par message, plafonnée dans la route (30/heure/adresse), rien de stocké */
   "/api/production",
   /* Robot Polyvalent : LLM -> intention, validateur déterministe, plafonné dans la route (30/heure/adresse) */

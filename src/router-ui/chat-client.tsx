@@ -22,6 +22,7 @@ import { download, fileSlug, parseImport, shareHtml, toBackup, toMarkdown, toTex
 import { childrenOf, migrateConversation, newestLeaf, pathTo, versionsOf, withoutBranch } from "@/chat-pro/tree";
 import type { Conversation, Message, Source } from "@/chat-pro/types";
 import { ChatMic } from "@/voice-ui/chat-mic";
+import { AiTransparencyBar } from "@/handoff/human-handoff";
 import { AgentMenu } from "@/chat-simple/agent-menu";
 import { MonthlyRecap } from "@/chat-simple/monthly-recap";
 import { MeetingAssistant } from "@/chat-simple/meeting-assistant";
@@ -1716,6 +1717,17 @@ export function ChatClient() {
               }}
             />
           </div>
+          <AiTransparencyBar
+            channel="chat"
+            contextLabel={`Chat · ${assistant.name}`}
+            turns={path.filter((m) => !m.pending).map((m) => ({ role: m.role, content: m.content }))}
+            metadata={{
+              Assistant: `${assistant.emoji} ${assistant.name}`,
+              Conversation: current?.title || undefined,
+            }}
+            compact
+            className="zhh-chat-foot"
+          />
         </div>
       </section>
 

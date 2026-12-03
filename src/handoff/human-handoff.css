@@ -1,0 +1,381 @@
+/* src/handoff/human-handoff.css
+ * Styles autonomes (prefix zhh-) pour :
+ * 1) La barre de transparence légale IA (UE AI Act Art. 50 + Loi 09-08 CNDP)
+ * 2) Le bouton & tiroir de relais conseiller humain WhatsApp 1-clic avec résumé
+ */
+
+.zhh-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #334155;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.zhh-bar--dark,
+.rt:not(.zcs-light) .zhh-bar {
+  border-color: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+  color: #cbd5e1;
+}
+
+.rt:not(.zcs-light) .zhh-wa-btn:not(.zhh-wa-btn--urgent) {
+  background: rgba(37, 211, 102, 0.14);
+  border-color: rgba(37, 211, 102, 0.4);
+  color: #4ade80;
+}
+
+.zhh-chat-foot {
+  max-width: 780px;
+  margin: 8px auto 0;
+}
+
+.zhh-bar--compact {
+  padding: 5px 10px;
+  font-size: 11.5px;
+}
+
+.zhh-badge-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.zhh-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #10b981;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18);
+  flex: none;
+}
+
+.zhh-label {
+  font-weight: 500;
+}
+
+.zhh-info-btn {
+  border: 1px solid rgba(100, 116, 139, 0.28);
+  background: transparent;
+  color: inherit;
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.zhh-info-btn:hover {
+  background: rgba(16, 185, 129, 0.1);
+  border-color: rgba(16, 185, 129, 0.45);
+}
+
+/* Boutons WhatsApp Handoff */
+.zhh-wa-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid rgba(22, 163, 74, 0.35);
+  background: rgba(37, 211, 102, 0.12);
+  color: #15803d;
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+}
+
+.zhh-wa-btn:hover {
+  background: rgba(37, 211, 102, 0.2);
+  border-color: rgba(22, 163, 74, 0.6);
+  transform: translateY(-1px);
+}
+
+.zhh-wa-btn--dark {
+  background: rgba(37, 211, 102, 0.14);
+  border-color: rgba(37, 211, 102, 0.4);
+  color: #4ade80;
+}
+
+.zhh-wa-btn--dark:hover {
+  background: rgba(37, 211, 102, 0.24);
+  border-color: rgba(74, 222, 128, 0.7);
+}
+
+.zhh-wa-btn--tool {
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.zhh-wa-btn--urgent {
+  background: #16a34a;
+  border-color: #15803d;
+  color: #ffffff;
+  box-shadow: 0 4px 14px rgba(22, 163, 74, 0.3);
+}
+
+.zhh-wa-btn--urgent:hover {
+  background: #15803d;
+  color: #ffffff;
+}
+
+.zhh-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  padding: 12px 15px;
+  border-radius: 14px;
+  border: 1px solid rgba(22, 163, 74, 0.4);
+  background: rgba(37, 211, 102, 0.1);
+  color: #0f172a;
+  margin-top: 10px;
+}
+
+.zhh-banner--dark {
+  background: rgba(37, 211, 102, 0.09);
+  border-color: rgba(74, 222, 128, 0.35);
+  color: #f1f5f9;
+}
+
+.zhh-banner-copy {
+  flex: 1 1 220px;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.zhh-banner-copy b {
+  display: block;
+  font-size: 13px;
+  margin-bottom: 2px;
+}
+
+/* Modal / Portail plein écran */
+.zhh-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 99990;
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.zhh-modal {
+  width: 100%;
+  max-width: 520px;
+  max-height: 90dvh;
+  overflow-y: auto;
+  background: #ffffff;
+  color: #0f172a;
+  border-radius: 20px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.25);
+  padding: 20px;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.zhh-modal--dark {
+  background: #0f172a;
+  color: #f8fafc;
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.zhh-modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.zhh-modal-head h3 {
+  margin: 0;
+  font-size: 16.5px;
+  line-height: 1.3;
+}
+
+.zhh-close {
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: transparent;
+  color: inherit;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  font-size: 14px;
+  cursor: pointer;
+  flex: none;
+}
+
+.zhh-sub {
+  margin: 0 0 14px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: #64748b;
+}
+
+.zhh-modal--dark .zhh-sub {
+  color: #94a3b8;
+}
+
+.zhh-pillars {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0 16px;
+}
+
+.zhh-pillar {
+  padding: 11px 13px;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.zhh-modal--dark .zhh-pillar {
+  border-color: rgba(255, 255, 255, 0.09);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.zhh-pillar b {
+  display: block;
+  margin-bottom: 3px;
+  font-size: 13px;
+}
+
+.zhh-field {
+  display: grid;
+  gap: 5px;
+  margin-bottom: 11px;
+}
+
+.zhh-field label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #475569;
+}
+
+.zhh-modal--dark .zhh-field label {
+  color: #cbd5e1;
+}
+
+.zhh-field input,
+.zhh-field textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border-radius: 10px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+  padding: 9px 11px;
+  font-size: 13px;
+  line-height: 1.45;
+  font-family: inherit;
+}
+
+.zhh-modal--dark .zhh-field input,
+.zhh-modal--dark .zhh-field textarea {
+  border-color: rgba(255, 255, 255, 0.15);
+  background: rgba(15, 23, 42, 0.8);
+  color: #f8fafc;
+}
+
+.zhh-preview {
+  border-radius: 12px;
+  border: 1px solid rgba(22, 163, 74, 0.3);
+  background: rgba(37, 211, 102, 0.07);
+  padding: 11px 13px;
+  font-size: 12px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  max-height: 190px;
+  overflow-y: auto;
+  margin-bottom: 12px;
+}
+
+.zhh-config-toggle {
+  border: 0;
+  background: transparent;
+  color: #64748b;
+  font-size: 11.5px;
+  padding: 0;
+  margin-bottom: 10px;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.zhh-modal--dark .zhh-config-toggle {
+  color: #94a3b8;
+}
+
+.zhh-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.zhh-cta-wa {
+  flex: 1 1 210px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 0;
+  border-radius: 999px;
+  background: #16a34a;
+  color: #ffffff;
+  padding: 11px 18px;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.zhh-cta-wa:hover {
+  background: #15803d;
+}
+
+.zhh-cta-copy {
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  padding: 10px 15px;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.zhh-modal--dark .zhh-cta-copy {
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+.zhh-status {
+  margin: 10px 0 0;
+  font-size: 11.5px;
+  color: #16a34a;
+}
+
+@media (max-width: 640px) {
+  .zhh-tool-text {
+    display: none;
+  }
+}

@@ -49,6 +49,11 @@
     "../src/voice-ui/audio.ts",
     "../src/voice-ui/chat-mic.tsx",
     "../src/router-ui/chat-client.tsx",
-    "../src/app/chat/simple-page.tsx"
+    "../src/app/chat/simple-page.tsx",
+    "../src/handoff/summary.ts",
+    "../src/handoff/human-handoff.tsx",
+    "../src/app/api/handoff/route.ts",
+    "../src/receptionniste/receptionniste-client.tsx",
+    "../src/lead-catcher-ui/lead-catcher-client.tsx"
   ]
 }

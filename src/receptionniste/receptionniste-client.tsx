@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 
 import { SECTORS, SECTOR_LABELS, type Sector } from "@/receptionniste/prompt";
+import { AiTransparencyBar, WhatsAppHandoffButton } from "@/handoff/human-handoff";
 
 import "@/receptionniste/receptionniste.css";
 
@@ -103,6 +104,23 @@ export function ReceptionnisteClient() {
         ))}
       </div>
 
+      <div style={{ margin: "14px 0 8px" }}>
+        <AiTransparencyBar
+          channel="receptionniste"
+          contextLabel={`Réceptionniste · ${SECTOR_LABELS[sector]}`}
+          turns={turns.filter((t) => !t.pending)}
+          metadata={{
+            Secteur: SECTOR_LABELS[sector],
+            Service: booking?.service,
+            Nom: booking?.name,
+            Téléphone: booking?.phone,
+            Créneau: booking?.when,
+            Motif: booking?.reason,
+          }}
+          urgent={Boolean(booking?.escalate)}
+        />
+      </div>
+
       <div className="zrw-thread" aria-live="polite">
         {turns.map((t, i) => (
           <div key={i} className={t.role === "user" ? "zrw-msg zrw-msg--me" : "zrw-msg zrw-msg--agent"}>
@@ -140,6 +158,20 @@ export function ReceptionnisteClient() {
           <b>🚨 Transféré à un humain</b>
           {booking.reason ? <p>{booking.reason}</p> : null}
           <p className="zrw-note">L&apos;équipe du commerce prend le relais — en urgence réelle médicale, appelez le 15 (SAMU) ou rendez-vous aux urgences.</p>
+          <WhatsAppHandoffButton
+            channel="receptionniste"
+            contextLabel={`Réceptionniste · ${SECTOR_LABELS[sector]}`}
+            turns={turns.filter((t) => !t.pending)}
+            metadata={{
+              Secteur: SECTOR_LABELS[sector],
+              Motif: booking.reason,
+              Service: booking.service,
+              Nom: booking.name,
+              Téléphone: booking.phone,
+            }}
+            urgent
+            variant="banner"
+          />
         </div>
       )}
 
