@@ -5,6 +5,7 @@ import Link from "next/link";
 
 import { useSession } from "@/app-shell/session-store";
 import { ChatClient } from "@/router-ui/chat-client";
+import { ChatMic } from "@/voice-ui/chat-mic";
 
 import "@/router-ui/router-ui.css";
 import { AgentMenu } from "@/chat-simple/agent-menu";
@@ -61,8 +62,8 @@ function TrialChat() {
     return () => window.removeEventListener("luxora:quick-prompt", onQuick);
   }, []);
 
-  async function send() {
-    const question = text.trim();
+  async function send(overrideText?: string) {
+    const question = (overrideText ?? text).trim();
     if (!question || busy) return;
     setText("");
     setBusy(true);
@@ -114,10 +115,17 @@ function TrialChat() {
         <form className="zcs-bar" onSubmit={(e) => { e.preventDefault(); void send(); }}>
           <button type="button" className="zcs-plus" aria-label="Ajouter">+</button>
           <input
-            placeholder="Tapez / pour les Skills"
+            placeholder="Tapez / pour les Skills ou parlez au micro 🎙️"
             aria-label="Écrivez votre question"
             value={text}
             onChange={(e) => setText(e.target.value)}
+          />
+          <ChatMic
+            guest
+            disabled={busy}
+            className="zcs-ico zcs-mic"
+            onText={(spoken) => setText((prev) => (prev.trim() ? `${prev.trimEnd()} ${spoken}` : spoken))}
+            onSend={(spoken) => void send(text.trim() ? `${text.trimEnd()} ${spoken}` : spoken)}
           />
           <span className="zcs-meta"><b>Sonnet 5.5</b> Moyen</span>
           <button type="submit" className="zcs-send" disabled={busy || !text.trim()} aria-label="Envoyer">↑</button>

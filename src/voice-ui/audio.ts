@@ -91,7 +91,46 @@ export async function transcribeAudio(
   signal?: AbortSignal,
 ): Promise<Transcript> {
   onProgress("Reading the sound…");
-  const samples = await decodeToMono(file);
+  let samples: Float32Array | null = null;
+  try {
+    samples = await decodeToMono(file);
+  } catch (decodeErr) {
+    /* Certains navigateurs (Safari iOS/macOS, WebM MediaRecorder court) échouent dans decodeAudioData
+       alors que le fichier brut (< 4 Mo) est parfaitement lisible par Whisper et Gemini côté serveur. */
+    if (file.size > 0 && file.size <= 4_200_000) {
+      onProgress("Listening…");
+      const ext = /mp4|m4a/i.test(file.type) ? "m4a" : /ogg/i.test(file.type) ? "ogg" : /wav/i.test(file.type) ? "wav" : "webm";
+      const form = new FormData();
+      form.append("file", file, `voice.${ext}`);
+      form.append("language", options.language);
+      form.append("model", options.model);
+      form.append("task", options.task);
+      const response = await fetch("/api/voice/transcribe", { method: "POST", body: form, signal });
+      const json = (await response.json().catch(() => ({}))) as Partial<Transcript> & { error?: string };
+      if (!response.ok) throw new Error(json.error || `Speech to text failed (${response.status})`);
+      return {
+        text: (json.text ?? "").trim(),
+        segments: json.segments ?? [],
+        language: json.language ?? "",
+        duration: Number(json.duration) || 0,
+      };
+    }
+    throw decodeErr;
+  }
+
+  // Silence gate côté navigateur : évite de facturer ou d'halluciner sur un micro muet
+  let sumSq = 0;
+  const stride = Math.max(1, Math.floor(samples.length / 4000));
+  let count = 0;
+  for (let i = 0; i < samples.length; i += stride) {
+    const s = samples[i]!;
+    sumSq += s * s;
+    count++;
+  }
+  if (!count || Math.sqrt(sumSq / count) < 0.002) {
+    return { text: "", segments: [], language: "", duration: samples.length / WHISPER_RATE };
+  }
+
   const points = cutPoints(samples, WHISPER_RATE);
   const segments: Segment[] = [];
   const texts: string[] = [];
@@ -151,21 +190,32 @@ export function blobToDataUrl(blob: Blob): Promise<string> {
   });
 }
 
-/** Microphone recording with MediaRecorder (WebM/Opus, or MP4 on Safari). */
+/** Microphone recording with MediaRecorder (WebM/Opus, or MP4 on Safari) + live RMS level. */
 export function useRecorder(maxSeconds = 600) {
   const [recording, setRecording] = useState(false);
   const [seconds, setSeconds] = useState(0);
+  const [level, setLevel] = useState(0);
   const [error, setError] = useState("");
   const recorder = useRef<MediaRecorder | null>(null);
   const chunks = useRef<Blob[]>([]);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
+  const audioCtx = useRef<AudioContext | null>(null);
+  const raf = useRef<number | null>(null);
+  const discarded = useRef(false);
   const resolver = useRef<((blob: Blob | null) => void) | null>(null);
 
   const cleanup = useCallback(() => {
     if (timer.current) clearInterval(timer.current);
     timer.current = null;
+    if (raf.current !== null) cancelAnimationFrame(raf.current);
+    raf.current = null;
+    if (audioCtx.current) {
+      void audioCtx.current.close().catch(() => undefined);
+      audioCtx.current = null;
+    }
     recorder.current?.stream.getTracks().forEach((track) => track.stop());
     recorder.current = null;
+    setLevel(0);
     setRecording(false);
   }, []);
 
@@ -174,24 +224,44 @@ export function useRecorder(maxSeconds = 600) {
   const stop = useCallback((): Promise<Blob | null> => {
     const active = recorder.current;
     if (!active || active.state === "inactive") return Promise.resolve(null);
+    discarded.current = false;
     return new Promise((resolve) => {
       resolver.current = resolve;
+      try {
+        if (active.state === "recording") active.requestData();
+      } catch {
+        /* ignore if browser disallows requestData right before stop */
+      }
       active.stop();
     });
   }, []);
 
+  const cancel = useCallback(() => {
+    const active = recorder.current;
+    discarded.current = true;
+    chunks.current = [];
+    if (!active || active.state === "inactive") {
+      cleanup();
+      return;
+    }
+    active.stop();
+  }, [cleanup]);
+
   const start = useCallback(async () => {
     setError("");
+    discarded.current = false;
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
       setError(
         window.isSecureContext
-          ? "Ce navigateur ne peut pas enregistrer — ouvrez le site directement dans Chrome ou Edge à jour."
-          : "Le micro exige une page sécurisée (HTTPS) ouverte directement dans le navigateur — pas dans un aperçu intégré.",
+          ? "Ce navigateur ne peut pas enregistrer — ouvrez le site directement dans Chrome, Safari ou Edge à jour."
+          : "Le micro exige une page sécurisée (HTTPS) ouverte directement dans le navigateur.",
       );
       return false;
     }
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+      });
       const type = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"].find((candidate) => MediaRecorder.isTypeSupported(candidate));
       const media = new MediaRecorder(stream, type ? { mimeType: type } : undefined);
       chunks.current = [];
@@ -199,15 +269,44 @@ export function useRecorder(maxSeconds = 600) {
         if (event.data.size) chunks.current.push(event.data);
       };
       media.onstop = () => {
-        const blob = chunks.current.length ? new Blob(chunks.current, { type: media.mimeType || type || "audio/webm" }) : null;
+        const blob = !discarded.current && chunks.current.length ? new Blob(chunks.current, { type: media.mimeType || type || "audio/webm" }) : null;
         cleanup();
         resolver.current?.(blob);
         resolver.current = null;
       };
       recorder.current = media;
-      media.start(500);
+      media.start(250);
       setSeconds(0);
       setRecording(true);
+
+      // Mesure d'intensité en direct via Web Audio AnalyserNode
+      try {
+        const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+        if (Ctor) {
+          const ctx = new Ctor();
+          audioCtx.current = ctx;
+          const src = ctx.createMediaStreamSource(stream);
+          const analyser = ctx.createAnalyser();
+          analyser.fftSize = 256;
+          src.connect(analyser);
+          const buf = new Uint8Array(analyser.frequencyBinCount);
+          const tick = () => {
+            analyser.getByteTimeDomainData(buf);
+            let sum = 0;
+            for (let i = 0; i < buf.length; i++) {
+              const v = (buf[i]! - 128) / 128;
+              sum += v * v;
+            }
+            const rms = Math.min(1, Math.sqrt(sum / buf.length) * 4.2);
+            setLevel((prev) => prev * 0.55 + rms * 0.45);
+            raf.current = requestAnimationFrame(tick);
+          };
+          raf.current = requestAnimationFrame(tick);
+        }
+      } catch {
+        /* fallback : animation CSS si Web Audio indisponible */
+      }
+
       const began = Date.now();
       timer.current = setInterval(() => {
         const elapsed = Math.floor((Date.now() - began) / 1000);
@@ -219,17 +318,17 @@ export function useRecorder(maxSeconds = 600) {
       cleanup();
       const name = caught instanceof Error ? caught.name : "";
       if (name === "NotAllowedError" || name === "SecurityError") {
-        setError("Micro refusé — cliquez le cadenas dans la barre d'adresse et autorisez le microphone. Si vous êtes dans un aperçu intégré, ouvrez le site directement dans le navigateur.");
+        setError("Micro refusé — autorisez le microphone dans la barre d'adresse (🔒), ou ouvrez la page directement dans un nouvel onglet.");
       } else if (name === "NotFoundError" || name === "OverconstrainedError") {
-        setError("Aucun microphone trouvé sur cet appareil — branchez un micro ou un casque, puis réessayez.");
+        setError("Aucun microphone détecté sur cet appareil — branchez un micro ou un casque, puis réessayez.");
       } else if (name === "NotReadableError" || name === "AbortError") {
-        setError("Le micro est déjà utilisé par une autre application — fermez-la, puis réessayez.");
+        setError("Le micro est déjà occupé par une autre application — fermez-la puis réessayez.");
       } else {
-        setError("Impossible de démarrer le microphone sur ce navigateur — essayez Chrome ou Edge à jour.");
+        setError("Impossible de démarrer le microphone sur ce navigateur — essayez Chrome, Safari ou Edge à jour.");
       }
       return false;
     }
   }, [cleanup, maxSeconds, stop]);
 
-  return { recording, seconds, error, start, stop };
+  return { recording, seconds, level, error, start, stop, cancel };
 }

@@ -697,7 +697,7 @@ body:has(.zcs-simple) { background: #0a0618; }
 .rt.zcs-light .rt-composer-box { border-radius: 26px; }
 
 .vc-voice-screen {
-  position: fixed; inset: 0; z-index: 120;
+  position: fixed; inset: 0; z-index: 9999;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
   background:
     radial-gradient(720px 420px at 50% 108%, rgba(255, 64, 110, 0.5), transparent 65%),
@@ -705,28 +705,74 @@ body:has(.zcs-simple) { background: #0a0618; }
     radial-gradient(700px 420px at 85% -10%, rgba(70, 60, 220, 0.4), transparent 60%),
     linear-gradient(180deg, #07040f 0%, #0d0618 55%, #160a26 100%);
   color: #f3f0ff; padding: 24px; text-align: center;
-  animation: vc-fade 0.25s ease both;
+  animation: vc-fade 0.22s ease both;
 }
 @keyframes vc-fade { from { opacity: 0; } to { opacity: 1; } }
-.vc-voice-wave { display: flex; align-items: center; gap: 3px; height: 74px; }
+.vc-voice-langs {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;
+  margin-bottom: 6px;
+}
+.vc-voice-lang {
+  padding: 6px 13px; border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  color: #c9c2e4; font-size: 12.5px; font-weight: 650; cursor: pointer;
+  transition: all 0.15s ease;
+}
+.vc-voice-lang:hover { border-color: #b18cff; color: #fff; }
+.vc-voice-lang--on {
+  background: linear-gradient(135deg, #e14eda, #7b3ff2);
+  border-color: transparent; color: #fff;
+  box-shadow: 0 6px 18px rgba(177, 92, 246, 0.45);
+}
+.vc-voice-wave { display: flex; align-items: center; gap: 4px; height: 82px; }
 .vc-voice-wave span {
-  width: 3.5px; border-radius: 99px;
+  width: 4px; min-height: 10px; border-radius: 99px;
   background: linear-gradient(180deg, #7dd3fc, #e14eda);
   animation: vc-wave 0.8s ease-in-out infinite alternate;
 }
-@keyframes vc-wave { from { height: 12%; opacity: 0.55; } to { height: 100%; opacity: 1; } }
-.vc-voice-time { font-size: 30px; font-weight: 800; letter-spacing: 0.04em; margin: 0; font-variant-numeric: tabular-nums; }
-.vc-voice-hint { color: #c9c2e4; font-size: 14px; margin: 0; max-width: 340px; line-height: 1.6; }
+@keyframes vc-wave { from { height: 14%; opacity: 0.55; } to { height: 92%; opacity: 1; } }
+.vc-voice-time { font-size: 32px; font-weight: 800; letter-spacing: 0.04em; margin: 0; font-variant-numeric: tabular-nums; }
+.vc-voice-hint { color: #e2dcf7; font-size: 14.5px; margin: 0; max-width: 460px; line-height: 1.6; min-height: 44px; }
+.vc-voice-actions {
+  display: flex; align-items: center; justify-content: center; gap: 22px; margin-top: 10px;
+}
+.vc-voice-cancel, .vc-voice-send {
+  padding: 11px 18px; border-radius: 999px; font-size: 13.5px; font-weight: 700; cursor: pointer;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+.vc-voice-cancel {
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.07); color: #e2dcf7;
+}
+.vc-voice-cancel:hover { background: rgba(239, 68, 68, 0.22); border-color: rgba(248, 113, 113, 0.55); color: #fff; }
+.vc-voice-send {
+  border: 0;
+  background: linear-gradient(135deg, #38bdf8, #6366f1); color: #fff;
+  box-shadow: 0 10px 26px rgba(99, 102, 241, 0.45);
+}
+.vc-voice-send:hover { transform: translateY(-1px); }
 .vc-voice-orb {
-  margin-top: 16px; width: 92px; height: 92px; border-radius: 50%; border: 0; cursor: pointer;
+  width: 92px; height: 92px; border-radius: 50%; border: 0; cursor: pointer;
   display: grid; place-items: center; color: #fff;
   background: radial-gradient(circle at 32% 28%, #ffe3fb 0%, #e14eda 30%, #7b3ff2 62%, #2a1650 92%);
   box-shadow: 0 0 44px rgba(225, 78, 218, 0.7), 0 0 110px rgba(150, 70, 255, 0.5), inset -10px -12px 26px rgba(6, 0, 24, 0.5);
   animation: vc-orb-pulse 1.6s ease-in-out infinite;
 }
-.vc-voice-orb svg { width: 36px; height: 36px; }
+.vc-voice-orb svg { width: 32px; height: 32px; }
 @keyframes vc-orb-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.07); } }
 .vc-voice-stop-hint { color: #9a90bd; font-size: 12.5px; }
+.zcs-mic {
+  width: 36px; height: 36px; border-radius: 50%; display: inline-grid; place-items: center; cursor: pointer; flex-shrink: 0;
+}
+.zcs-mic svg { width: 18px; height: 18px; }
+.zcs-mic:hover:not(:disabled) { border-color: #e14eda; color: #fff; background: rgba(225, 78, 218, 0.18); }
+.vc-spinner {
+  width: 16px; height: 16px; border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.28); border-top-color: #e14eda;
+  display: inline-block; animation: vc-spin 0.75s linear infinite;
+}
+@keyframes vc-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) {
   .vc-voice-wave span, .vc-voice-orb, .rt.zcs-light .rt-empty::before { animation: none; }
 }

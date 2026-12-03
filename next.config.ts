@@ -71,7 +71,13 @@ const SECURITY_HEADERS = [
   ...(frameAncestors.length > 1 ? [] : [{ key: "X-Frame-Options", value: "SAMEORIGIN" }]),
   // no camera, microphone or location unless the page itself asks (the voice pages do)
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-  { key: "Permissions-Policy", value: "camera=(self), microphone=(self), geolocation=(self), payment=(self)" },
+  {
+    key: "Permissions-Policy",
+    value:
+      frameAncestors.length > 1
+        ? "camera=(self), microphone=*, geolocation=(self), payment=(self)"
+        : "camera=(self), microphone=(self), geolocation=(self), payment=(self)",
+  },
   // put real addresses in pages that open our links
   { key: "X-DNS-Prefetch-Control", value: "on" },
   // a window that opens another site does not get a handle back into the studio

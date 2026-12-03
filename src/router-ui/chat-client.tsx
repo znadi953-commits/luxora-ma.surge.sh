@@ -1687,6 +1687,10 @@ export function ChatClient() {
                   setInput((value) => (value.trim() ? `${value.trimEnd()} ${text}` : text));
                   setTimeout(() => textareaRef.current?.focus(), 0);
                 }}
+                onSend={(text) => {
+                  const combined = input.trim() ? `${input.trimEnd()} ${text}` : text;
+                  void send(combined);
+                }}
                 onAudioTone={(tone) => { audioToneRef.current = tone; }}
               />
               {busy ? (

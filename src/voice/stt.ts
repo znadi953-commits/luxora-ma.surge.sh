@@ -93,6 +93,31 @@ export function scriptOf(text: string): Transcript["script"] {
   return "mixed";
 }
 
+function isSilentWav16(bytes: Buffer): boolean {
+  if (bytes.length < 100 || bytes.toString("ascii", 0, 4) !== "RIFF" || bytes.toString("ascii", 8, 12) !== "WAVE") return false;
+  let offset = 12;
+  while (offset + 8 <= bytes.length) {
+    const id = bytes.toString("ascii", offset, offset + 4);
+    const size = bytes.readUInt32LE(offset + 4);
+    if (id === "data") {
+      const start = offset + 8;
+      const end = Math.min(bytes.length, start + size);
+      let sumSq = 0;
+      let count = 0;
+      for (let p = start; p + 2 <= end; p += 16) {
+        const s = bytes.readInt16LE(p) / 32768;
+        sumSq += s * s;
+        count++;
+      }
+      if (!count) return true;
+      const rms = Math.sqrt(sumSq / count);
+      return rms < 0.0025;
+    }
+    offset += 8 + size + (size % 2);
+  }
+  return false;
+}
+
 export async function transcribe(input: {
   bytes: Buffer;
   name: string;
@@ -102,9 +127,13 @@ export async function transcribe(input: {
   model?: SttModel;
   task?: "transcribe" | "translate";
 }): Promise<Transcript> {
+  if (isSilentWav16(input.bytes)) {
+    return { text: "", language: "", duration: 0, segments: [], model: "silence-gate", script: "none", tag: "" };
+  }
   const config = await loadConfig();
   const { key } = resolveKey(config, "groq");
-  const openaiKey = (process.env.OPENAI_API_KEY ?? "").trim();
+  const { key: routerOpenaiKey } = resolveKey(config, "openai");
+  const openaiKey = (routerOpenaiKey || process.env.OPENAI_API_KEY || "").trim();
   const { key: geminiKey } = resolveKey(config, "gemini");
   if (!key && !openaiKey && !geminiKey) {
     throw new VoiceError(
@@ -118,6 +147,7 @@ export async function transcribe(input: {
      du chat ne doit pas mourir avec une seule clé. */
   const viaGemini = async (): Promise<Transcript | null> => {
     if (!geminiKey || input.task === "translate") return null;
+    const cleanMime = (input.type || "audio/wav").split(";")[0]!.trim() || "audio/wav";
     const langHint =
       input.language === "latin"
         ? "Write Moroccan Darija in Latin letters (like: salam, kifach, bghit), exactly as spoken."
@@ -126,7 +156,7 @@ export async function transcribe(input: {
           : input.language
             ? `The speech is in language code "${input.language}" — transcribe it in that language.`
             : "Transcribe in the language actually spoken (Moroccan Darija, Arabic, French or English), keeping its usual alphabet.";
-    const models = ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-3-flash-preview"];
+    const models = ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-2.5-flash", "gemini-3-flash-preview"];
     for (const geminiModel of models) {
       try {
         const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${geminiModel}:generateContent`, {
@@ -136,8 +166,11 @@ export async function transcribe(input: {
             contents: [
               {
                 parts: [
-                  { text: `Transcribe this audio exactly, word for word. Output ONLY the transcription — no commentary, no translation, no summary. ${langHint}` },
-                  { inlineData: { mimeType: input.type || "audio/wav", data: input.bytes.toString("base64") } },
+                  {
+                    text:
+                      `Transcribe this audio word for word. CRITICAL RULE: If the audio contains only silence, background noise, breathing, or no intelligible human speech, output ONLY the exact token [SILENCE] and never invent words. Otherwise output ONLY the spoken words — no commentary, no quotes, no summary. ${langHint}`,
+                  },
+                  { inlineData: { mimeType: cleanMime, data: input.bytes.toString("base64") } },
                 ],
               },
             ],
@@ -156,7 +189,9 @@ export async function transcribe(input: {
           .join(" ")
           .replace(/\s+/g, " ")
           .trim();
-        if (!heard || isNoise(heard)) continue;
+        if (!heard || /^\[?silence\]?$/i.test(heard) || isNoise(heard)) {
+          return { text: "", language: "", duration: 0, segments: [], model: geminiModel, script: "none", tag: "" };
+        }
         return { text: heard, language: "", duration: 0, segments: [], model: geminiModel, script: scriptOf(heard), tag: "" };
       } catch {
         continue;

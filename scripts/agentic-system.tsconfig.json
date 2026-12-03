@@ -44,6 +44,11 @@
     "../src/router/rea-chat.ts",
     "../src/app/api/router/chat/route.ts",
     "../src/chat-pro/library.ts",
-    "../src/app/connecter/page.tsx"
+    "../src/app/connecter/page.tsx",
+    "../src/voice/stt.ts",
+    "../src/voice-ui/audio.ts",
+    "../src/voice-ui/chat-mic.tsx",
+    "../src/router-ui/chat-client.tsx",
+    "../src/app/chat/simple-page.tsx"
   ]
 }
