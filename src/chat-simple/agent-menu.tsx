@@ -11,12 +11,14 @@ import { ROSTER } from "@/graph/loop";
 /* Le bouton AGENT : un clic, et tous les agents du studio, lus dans leurs catalogues
    (src/equipe/crew.ts, src/bureau/roles.ts, src/graph/loop.ts) — aucun nom inventé,
    les comptes sont calculés depuis les listes. Les nœuds du graphe sont les labels
-   de src/graph/team.ts (Intake → Writer). */
+   de src/graph/team.ts (Intake → Writer).
+
+   Style « Personal AI Buddy » (demande du propriétaire) : panneau noir, puce
+   lime, une carte par agent avec son orbe, son rôle, et « Talk → ». */
 
 const GRAPH_NODES = ["Intake", "Planner", "Supervisor", "Researcher", "Worker", "Critic", "Approval", "Writer"];
 
 // AGENT_PRODUCTS vit dans ./agent-products (lu aussi par l'assistant du site)
-
 
 function Group({ title, href, children }: { title: string; href: string; children: React.ReactNode }) {
   return (
@@ -32,67 +34,126 @@ function Group({ title, href, children }: { title: string; href: string; childre
 function Card({ name, role, href }: { name: string; role: string; href: string }) {
   return (
     <Link href={href} className="zam-card">
-      <b>{name}</b>
-      <span>{role}</span>
+      <span className="zam-orb" aria-hidden>
+        {name.trim().charAt(0).toUpperCase()}
+      </span>
+      <span className="zam-card-text">
+        <b>{name}</b>
+        <span>{role}</span>
+      </span>
+      <span className="zam-talk" aria-hidden>Talk →</span>
     </Link>
   );
 }
 
-export function AgentMenu() {
+export function AgentMenu({ variant = "floating" }: { variant?: "floating" | "tool" }) {
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
   const total = 1 + GRAPH_NODES.length + CREW.length + ROLES.length + ROSTER.length + AGENT_PRODUCTS.length;
+
+  const needle = query.trim().toLowerCase();
+  const matches = (name: string, role: string) => !needle || name.toLowerCase().includes(needle) || role.toLowerCase().includes(needle);
+  const graph = GRAPH_NODES.filter((n) => matches(n, "Nœud du graphe"));
+  const crew = CREW.filter((a) => matches(a.name, a.role.fr));
+  const roles = ROLES.filter((r) => matches(r.name, r.title.fr));
+  const roster = ROSTER.filter((w) => matches(w.name, w.role));
+  const products = AGENT_PRODUCTS.filter((p) => matches(p.name, p.role));
+  const nothing = needle && !graph.length && !crew.length && !roles.length && !roster.length && !products.length;
 
   return (
     <>
-      <button type="button" className="zam-btn" onClick={() => setOpen(true)} aria-haspopup="dialog">
-        🤖 AGENT
-        <span className="zam-count">{total}</span>
-      </button>
+      {variant === "tool" ? (
+        <button
+          type="button"
+          className="rt-tool"
+          onClick={() => setOpen(true)}
+          aria-haspopup="dialog"
+          title={`Agents (${total}) — tous les agents du studio`}
+          aria-label={`Agents (${total})`}
+        >
+          🤖<span className="rt-tool-label">Agents · {total}</span>
+        </button>
+      ) : (
+        <button type="button" className="zam-btn" onClick={() => setOpen(true)} aria-haspopup="dialog">
+          🤖 AGENT
+          <span className="zam-count">{total}</span>
+        </button>
+      )}
 
       {open && (
         <div className="zam-overlay" role="dialog" aria-modal="true" aria-label="Tous les agents" onClick={() => setOpen(false)}>
-          <div className="zam-panel" onClick={(e) => e.stopPropagation()}>
+          <div className="zam-panel zam-panel--buddy" onClick={(e) => e.stopPropagation()}>
             <div className="zam-head">
-              <h2>🤖 Tous les agents <span>{total}</span></h2>
+              <span className="zam-chip">Personal AI Buddy</span>
               <button type="button" className="zam-x" onClick={() => setOpen(false)} aria-label="Fermer">✕</button>
             </div>
+            <h2 className="zam-hello">
+              How may I help <span>you today?</span>
+            </h2>
+            <p className="zam-sub">
+              {total} agents, chacun avec sa personnalité et son rôle — choisissez le vôtre et parlez-lui.
+            </p>
+            <input
+              className="zam-search"
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="🔍 Chercher un agent… (sécurité, ventes, code, darija)"
+              aria-label="Chercher un agent"
+            />
 
-            <Group title={`L'équipe complète · 25 agents`} href="/team">
-              <Card name="Les 25 agents" role="Marketing, ventes, opérations, design, polyvalents — la carte de toute l'équipe" href="/team" />
-            </Group>
-            <Group title="L'agent principal" href="/agent">
-              <Card name="Zin Agent" role="L'agent qui exécute : recherche, site, image, vidéo, leads — chaque outil nommé" href="/agent" />
-            </Group>
+            {!needle && (
+              <>
+                <Group title="L'agent principal" href="/agent">
+                  <Card name="Zin Agent" role="L'agent qui exécute : recherche, site, image, vidéo, leads — chaque outil nommé" href="/agent" />
+                </Group>
+                <Group title="L'équipe complète · 25 agents" href="/team">
+                  <Card name="Les 25 agents" role="Marketing, ventes, opérations, design, polyvalents — la carte de toute l'équipe" href="/team" />
+                </Group>
+              </>
+            )}
 
-            <Group title={`L'équipe graphe · ${GRAPH_NODES.length} nœuds`} href="/agents">
-              {GRAPH_NODES.map((n) => (
-                <Card key={n} name={n} role="Nœud du graphe, checkpointé" href="/agents" />
-              ))}
-            </Group>
+            {graph.length ? (
+              <Group title={`L'équipe graphe · ${graph.length}`} href="/agents">
+                {graph.map((n) => (
+                  <Card key={n} name={n} role="Nœud du graphe, checkpointé" href="/agents" />
+                ))}
+              </Group>
+            ) : null}
 
-            <Group title={`L'équipe · ${CREW.length} agents`} href="/equipe">
-              {CREW.map((a) => (
-                <Card key={a.id} name={a.name} role={a.role.fr} href="/equipe" />
-              ))}
-            </Group>
+            {crew.length ? (
+              <Group title={`L'équipe · ${crew.length} agents`} href="/equipe">
+                {crew.map((a) => (
+                  <Card key={a.id} name={a.name} role={a.role.fr} href="/equipe" />
+                ))}
+              </Group>
+            ) : null}
 
-            <Group title={`Le bureau · ${ROLES.length} rôles`} href="/bureau">
-              {ROLES.map((r) => (
-                <Card key={r.id} name={r.name} role={r.title.fr} href="/bureau" />
-              ))}
-            </Group>
+            {roles.length ? (
+              <Group title={`Le bureau · ${roles.length} rôles`} href="/bureau">
+                {roles.map((r) => (
+                  <Card key={r.id} name={r.name} role={r.title.fr} href="/bureau" />
+                ))}
+              </Group>
+            ) : null}
 
-            <Group title={`La boucle · ${ROSTER.length} workers`} href="/agents">
-              {ROSTER.map((w) => (
-                <Card key={w.id} name={w.name} role={w.role} href="/agents" />
-              ))}
-            </Group>
+            {roster.length ? (
+              <Group title={`La boucle · ${roster.length} workers`} href="/agents">
+                {roster.map((w) => (
+                  <Card key={w.id} name={w.name} role={w.role} href="/agents" />
+                ))}
+              </Group>
+            ) : null}
 
-            <Group title="Agents produits" href="/nexus">
-              {AGENT_PRODUCTS.map((p) => (
-                <Card key={p.name} name={p.name} role={p.role} href={p.href} />
-              ))}
-            </Group>
+            {products.length ? (
+              <Group title="Agents produits" href="/nexus">
+                {products.map((p) => (
+                  <Card key={p.name} name={p.name} role={p.role} href={p.href} />
+                ))}
+              </Group>
+            ) : null}
+
+            {nothing ? <p className="zam-empty">Aucun agent ne correspond à « {query} » — essayez un autre mot.</p> : null}
           </div>
         </div>
       )}

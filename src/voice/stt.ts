@@ -105,11 +105,69 @@ export async function transcribe(input: {
   const config = await loadConfig();
   const { key } = resolveKey(config, "groq");
   const openaiKey = (process.env.OPENAI_API_KEY ?? "").trim();
-  if (!key && !openaiKey) {
+  const { key: geminiKey } = resolveKey(config, "gemini");
+  if (!key && !openaiKey && !geminiKey) {
     throw new VoiceError(
       400,
       "Speech to text runs Whisper on Groq for free — add your free Groq key in the Router (console.groq.com/keys) first, or an OpenAI key for the paid Whisper.",
     );
+  }
+
+  /* Troisième porte : Gemini écoute aussi (multimodal). Indispensable quand la
+     clé Groq est refusée et que le compte OpenAI n'a pas de crédit — le micro
+     du chat ne doit pas mourir avec une seule clé. */
+  const viaGemini = async (): Promise<Transcript | null> => {
+    if (!geminiKey || input.task === "translate") return null;
+    const langHint =
+      input.language === "latin"
+        ? "Write Moroccan Darija in Latin letters (like: salam, kifach, bghit), exactly as spoken."
+        : input.language === "darija"
+          ? "The speech is Moroccan Darija — write it in Arabic letters, exactly as spoken."
+          : input.language
+            ? `The speech is in language code "${input.language}" — transcribe it in that language.`
+            : "Transcribe in the language actually spoken (Moroccan Darija, Arabic, French or English), keeping its usual alphabet.";
+    const models = ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-3-flash-preview"];
+    for (const geminiModel of models) {
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${geminiModel}:generateContent`, {
+          method: "POST",
+          headers: { "content-type": "application/json", "x-goog-api-key": geminiKey },
+          body: JSON.stringify({
+            contents: [
+              {
+                parts: [
+                  { text: `Transcribe this audio exactly, word for word. Output ONLY the transcription — no commentary, no translation, no summary. ${langHint}` },
+                  { inlineData: { mimeType: input.type || "audio/wav", data: input.bytes.toString("base64") } },
+                ],
+              },
+            ],
+            generationConfig: { temperature: 0 },
+          }),
+          signal: AbortSignal.timeout(120_000),
+          cache: "no-store",
+        });
+        if (!res.ok) continue;
+        const parsed = (await res.json().catch(() => null)) as {
+          candidates?: Array<{ content?: { parts?: Array<{ text?: string; thought?: boolean }> } }>;
+        } | null;
+        const heard = (parsed?.candidates?.[0]?.content?.parts ?? [])
+          .filter((part) => part.thought !== true && typeof part.text === "string")
+          .map((part) => part.text)
+          .join(" ")
+          .replace(/\s+/g, " ")
+          .trim();
+        if (!heard || isNoise(heard)) continue;
+        return { text: heard, language: "", duration: 0, segments: [], model: geminiModel, script: scriptOf(heard), tag: "" };
+      } catch {
+        continue;
+      }
+    }
+    return null;
+  };
+  if (!key && !openaiKey) {
+    const heard = await viaGemini();
+    if (heard) return heard;
+    throw new VoiceError(502, "Gemini could not transcribe this audio either — try again in a moment.");
   }
   /* which door: Groq when there is a key for it, otherwise OpenAI's own Whisper */
   const base = key ? BASE : OPENAI_BASE;
@@ -152,7 +210,9 @@ export async function transcribe(input: {
   }
   let text = await response.text();
   if (!response.ok) {
-    const firstWhy = describe(response.status, text, response.headers);
+    const primaryName = key ? "Groq" : "OpenAI";
+    const firstWhy = describe(response.status, text, response.headers, primaryName);
+    let openaiWhy = "";
     /* Groq refused (no key on the account, rate limit, an outage) and there is an OpenAI key:
        the same audio goes to the paid Whisper once, and its answer is the answer. */
     if (key && openaiKey && response.status !== 400) {
@@ -168,11 +228,17 @@ export async function transcribe(input: {
       if (again?.ok) {
         text = await again.text();
       } else {
-        const why = again ? describe(again.status, await again.text().catch(() => ""), again.headers) : "did not answer";
-        throw new VoiceError(502, `Groq: ${firstWhy} · OpenAI: ${why}`);
+        openaiWhy = again ? describe(again.status, await again.text().catch(() => ""), again.headers, "OpenAI") : "OpenAI: did not answer";
       }
-    } else {
-      throw new VoiceError(response.status === 400 ? 400 : 502, firstWhy);
+    }
+    if (!(key && openaiKey && response.status !== 400) || openaiWhy) {
+      /* Dernière porte avant d'abandonner : Gemini écoute le même audio. */
+      const heard = await viaGemini();
+      if (heard) return heard;
+      const parts = [`${primaryName}: ${firstWhy}`];
+      if (openaiWhy) parts.push(openaiWhy.startsWith("OpenAI") ? openaiWhy : `OpenAI: ${openaiWhy}`);
+      if (geminiKey && input.task !== "translate") parts.push("Gemini: no answer either — try again in a moment.");
+      throw new VoiceError(502, parts.join(" · "));
     }
   }
 
@@ -226,18 +292,24 @@ export async function transcribe(input: {
   };
 }
 
-function describe(status: number, body: string, headers: Headers): string {
+function describe(status: number, body: string, headers: Headers, provider = "Groq"): string {
   let message = body.slice(0, 300);
   try {
     message = (JSON.parse(body) as { error?: { message?: string } }).error?.message ?? message;
   } catch {
     /* not JSON */
   }
-  if (status === 401 || status === 403) return "Groq refused the key — check it in the Router (console.groq.com/keys).";
-  if (status === 413) return "This piece of audio is too big for Groq (25 MB at most).";
+  if (status === 401 || status === 403) {
+    return provider === "Groq"
+      ? "the key was refused — replace it in the Router (console.groq.com/keys)."
+      : "the key was refused — check the OpenAI key.";
+  }
+  if (status === 413) return "this piece of audio is too big (25 MB at most).";
   if (status === 429) {
     const wait = Number(headers.get("retry-after"));
-    return `Groq's free Whisper limit is reached for now (about 2 hours of audio an hour, 8 a day)${wait > 0 ? ` — try again in ${Math.ceil(wait)} s` : " — try again a bit later"}.`;
+    return provider === "Groq"
+      ? `the free Whisper limit is reached for now (about 2 hours of audio an hour, 8 a day)${wait > 0 ? ` — try again in ${Math.ceil(wait)} s` : " — try again a bit later"}.`
+      : `limit or no credit on the account${wait > 0 ? ` — try again in ${Math.ceil(wait)} s` : ""}.`;
   }
-  return `Whisper (Groq) ${status}: ${message}`;
+  return `${provider} ${status}: ${message}`;
 }

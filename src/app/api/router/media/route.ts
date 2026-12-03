@@ -1,8 +1,7 @@
 import { chargeRequest } from "@/billing/charge";
 import type { Feature } from "@/billing/catalog";
 import { freeDimensions, freeHdDimensions, freeVideoDimensions, freeWanDimensions } from "@/generation/catalog/free";
-import { isGpuQuotaFailure } from "@/generation/free/gradio";
-import { generateHdImageNow } from "@/generation/free/hf-image";
+import { pictureWithFallbacks } from "@/generation/free/image-chain";
 import { generateLtx2VideoNow, soundAspect } from "@/generation/free/hf-sound";
 import { generateFreeVideoNow } from "@/generation/free/hf-video";
 import { generateWanVideoNow } from "@/generation/free/hf-wan";
@@ -62,24 +61,35 @@ export async function POST(request: Request) {
       const url = await storeFreeMedia(`${name}.mp4`, bytes, "video/mp4", prompt);
       return reply({ url, kind, ratio, model, ms: Date.now() - started });
     }
-    if (body.hd === true) {
-      try {
-        const image = await generateHdImageNow({ prompt, enhance: false, ...freeHdDimensions(ratio) });
-        const url = await storeFreeMedia(`${name}.${image.ext}`, image.bytes, image.contentType, prompt);
-        return reply({ url, kind, ratio, model: "FLUX.1 HD · Hugging Face", ms: Date.now() - started });
-      } catch (caught) {
-        /* same picture, keyless model: the shared GPU being spent must not turn
-           an image request into an error */
-        if (!isGpuQuotaFailure(caught)) throw caught;
-        console.warn("[chat-media] HD image needs the free GPU; drawing with Pollinations instead");
-        const bytes = await generateFreeImageNow({ prompt, enhance, ...freeDimensions(ratio) });
-        const url = await storeFreeMedia(`${name}.jpg`, bytes, "image/jpeg", prompt);
-        return reply({ url, kind, ratio, model: "Pollinations (HD GPU was spent)", ms: Date.now() - started });
-      }
+    /* Pictures: the clean chain first — owner's key, Gemini, Cloudflare FLUX, then FLUX.1
+       [schnell] on the free GPU — all without anything written on the picture. Pollinations
+       keyless (which stamps its logo, as the owner reported) is now only the last resort,
+       and the reply names the provider so the chat can say honestly when a logo is on it. */
+    try {
+      const pic = await pictureWithFallbacks({
+        prompt,
+        enhance,
+        keyless: freeDimensions(ratio),
+        hd: freeHdDimensions(ratio),
+        aspectRatio: ratio,
+        preferHd: body.hd === true,
+      });
+      const url = await storeFreeMedia(`${name}.${pic.ext}`, pic.bytes, pic.contentType, prompt);
+      const label =
+        pic.provider === "flux" ? "FLUX.1 · Hugging Face"
+        : pic.provider === "cloudflare" ? "FLUX.1 · Cloudflare"
+        : pic.provider === "gemini" ? "Gemini Image"
+        : pic.provider === "openai" ? "OpenAI Image"
+        : pic.provider === "deepai" ? "DeepAI"
+        : "Pollinations";
+      return reply({ url, kind, ratio, model: label, provider: pic.provider, note: pic.note, ...(pic.stamp ? { stamp: pic.stamp } : {}), ms: Date.now() - started });
+    } catch (caught) {
+      if (Date.now() - started > 240_000) throw caught;
+      console.warn("[chat-media] clean image chain failed; last resort Pollinations", caught instanceof Error ? caught.message : String(caught));
+      const bytes = await generateFreeImageNow({ prompt, enhance, ...freeDimensions(ratio) });
+      const url = await storeFreeMedia(`${name}.jpg`, bytes, "image/jpeg", prompt);
+      return reply({ url, kind, ratio, model: "Pollinations", provider: "pollinations", ms: Date.now() - started });
     }
-    const bytes = await generateFreeImageNow({ prompt, enhance, ...freeDimensions(ratio) });
-    const url = await storeFreeMedia(`${name}.jpg`, bytes, "image/jpeg", prompt);
-    return reply({ url, kind, ratio, model: "Pollinations", ms: Date.now() - started });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     console.warn("[chat-media] failed", { kind, error: message });

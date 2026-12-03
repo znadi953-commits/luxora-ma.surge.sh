@@ -1,0 +1,54 @@
+/* معرض الوكلاء — شخصيات على منصّات (بحال مجسّمات المعرض)، لمس كبير، موبايل أولاً. */
+.gal { max-width: 1100px; margin: 0 auto; padding: 24px 14px 90px; font-family: system-ui, sans-serif; background: #0b0d12; color: #eef1f6; min-height: 100dvh; box-sizing: border-box; }
+.gal-head h1 { font-size: 28px; margin: 6px 0; }
+.gal-count { font-size: 15px; color: #8fd0a0; }
+.gal-head p { color: #c8d0de; line-height: 1.7; }
+.gal-tools { display: flex; gap: 8px; flex-wrap: wrap; margin: 14px 0 6px; }
+.gal-tools input, .gal-tools select { min-height: 48px; border-radius: 12px; border: 1px solid #2e3542; background: #141822; color: #eef1f6; padding: 0 14px; font-size: 15px; }
+.gal-tools input { flex: 1 1 260px; }
+.gal-note { color: #7f8a9c; font-size: 13px; }
+.gal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-top: 14px; }
+.gal-card { border: 1px solid #262b36; border-radius: 16px; background: #12151d; color: inherit; padding: 16px 10px 12px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 178px; }
+.gal-card:hover, .gal-card--sel { border-color: #2f6fed; background: #151a26; }
+.gal-fig { display: flex; flex-direction: column; align-items: center; position: relative; }
+.gal-avatar { width: 84px; height: 84px; object-fit: cover; object-position: top center; border-radius: 50%; border: 2px solid #2e3542; background: #e8e8e6; }
+.gal-badge { position: absolute; top: 58px; inset-inline-end: calc(50% - 46px); font-size: 19px; background: #1c2230; border: 1px solid #2e3542; border-radius: 50%; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; }
+.gal-badge--big { position: static; width: 38px; height: 38px; font-size: 21px; vertical-align: middle; margin-inline-start: -14px; }
+.gal-panel-avatar { width: 72px; height: 72px; object-fit: cover; object-position: top center; border-radius: 50%; border: 2px solid #2f6fed; background: #e8e8e6; vertical-align: middle; }
+.gal-face--talk { animation: gal-talk 0.32s ease-in-out infinite alternate; }
+@keyframes gal-talk { from { transform: scale(1) rotate(-2deg); } to { transform: scale(1.12) rotate(2deg); } }
+.gal-base { width: 74px; height: 12px; border-radius: 50%; background: radial-gradient(ellipse at center, #2a3040 0%, #171b25 70%); margin-top: 2px; }
+.gal-name { font-weight: 700; font-size: 14px; text-align: center; }
+.gal-group { color: #8fb7ff; font-size: 12px; text-align: center; }
+.gal-trait { color: #9aa3b2; font-size: 12px; text-align: center; line-height: 1.5; }
+.gal-more { display: block; margin: 18px auto; min-height: 48px; padding: 10px 22px; border-radius: 12px; border: 1px solid #2e3542; background: #141822; color: #eef1f6; font-size: 15px; cursor: pointer; }
+.gal-panel { position: fixed; inset-inline: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); max-width: 640px; margin: 0 auto; background: #141822; border: 1px solid #2f6fed; border-radius: 18px; padding: 20px 18px; z-index: 20; box-shadow: 0 18px 60px rgba(0,0,0,.55); max-height: 72dvh; overflow-y: auto; }
+.gal-x { position: absolute; top: 8px; inset-inline-end: 8px; width: 44px; height: 44px; border: 0; border-radius: 12px; background: transparent; color: #9aa3b2; font-size: 17px; cursor: pointer; }
+.gal-panel-face { font-size: 40px; }
+.gal-panel h2 { margin: 6px 40px 4px 0; font-size: 21px; }
+.gal-panel-group { color: #8fb7ff; margin: 0 0 10px; }
+.gal-panel-intro, .gal-panel-style, .gal-panel-cannot { line-height: 1.75; color: #dbe2ee; }
+.gal-panel-cannot { color: #f0b4b4; }
+.gal-panel-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+.gal-listen, .gal-work { min-height: 50px; padding: 10px 18px; border-radius: 12px; border: 0; font-size: 16px; font-weight: 700; cursor: pointer; }
+.gal-listen { background: #232a38; color: #eef1f6; }
+.gal-work { background: #2f6fed; color: #fff; flex: 1; }
+
+/* NEON (2026-11-23) — نفس ستايل صفحة الدخول : أسود × أخضر نيون × وردي */
+.gal { background: radial-gradient(800px 420px at 85% -5%, rgba(123,63,242,.4), transparent 60%), #07070a; }
+.gal-head h1 { text-transform: uppercase; font-weight: 900; letter-spacing: .01em; }
+.gal-count { color: #c6f52e; font-weight: 800; }
+.gal-tools input, .gal-tools select { border-color: #2e2e40; background: #101018; border-radius: 999px; }
+.gal-tools input:focus, .gal-tools select:focus { outline: 2px solid #c6f52e; }
+.gal-card { border: 1.5px dashed #2e2e40; border-radius: 24px; background: #101018; min-height: 205px; transition: transform .18s ease, border-color .18s ease; }
+.gal-card:hover, .gal-card--sel { border-color: #c6f52e; border-style: solid; background: #14101f; transform: translateY(-4px); }
+.gal-avatar { width: 96px; height: 96px; border-radius: 22px; border: 2px solid rgba(225,78,218,.55); object-position: center; background: #000; }
+.gal-badge { background: #c6f52e; border-color: #c6f52e; top: 70px; }
+.gal-base { background: radial-gradient(ellipse at center, rgba(198,245,46,.35) 0%, transparent 70%); }
+.gal-group { color: #e14eda; font-weight: 700; }
+.gal-more { border-radius: 999px; border-color: #c6f52e; color: #c6f52e; background: transparent; font-weight: 800; }
+.gal-panel { background: #101018; border: 2px solid #e14eda; border-radius: 26px; }
+.gal-panel-avatar { border-radius: 20px; border-color: #e14eda; object-position: center; background: #000; }
+.gal-panel-group { color: #e14eda; }
+.gal-listen { background: #23233a; border-radius: 999px; }
+.gal-work { background: #c6f52e; color: #0a0f00; border-radius: 999px; }

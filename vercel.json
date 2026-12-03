@@ -10,5 +10,15 @@
         }
       ]
     }
+  ],
+  "crons": [
+    {
+      "path": "/api/cron/exams",
+      "schedule": "0 6 * * 1"
+    },
+    {
+      "path": "/api/cron/rapport",
+      "schedule": "0 7 * * 1"
+    }
   ]
 }

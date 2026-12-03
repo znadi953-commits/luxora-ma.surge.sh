@@ -1,7 +1,7 @@
 import { query, t } from "@/db";
 import { routeChatComplete } from "./engine";
 import { retrieveChatKnowledge } from "./chat-knowledge";
-import { matchSpecialists } from "./chat-agents48";
+import { matchSpecialists, SPECIALISTS_TOTAL } from "./chat-agents48";
 
 /* Les examens rejoués du chat — le troisième mécanisme de « s'améliorer
    avec le temps » : une batterie FIXE de questions dont on connaît la bonne
@@ -20,7 +20,7 @@ export type ExamCheck = { id: string; kind: "récupération" | "aiguillage" | "g
 export type ExamRun = { score: number; total: number; checks: ExamCheck[]; created_at?: string };
 
 const RETRIEVAL_CHECKS: { id: string; q: string; expect: RegExp }[] = [
-  { id: "compte-agents", q: "chhal mn agent khdam m3ak", expect: /331|331 spécialistes/ },
+  { id: "compte-agents", q: "chhal mn agent khdam m3ak", expect: new RegExp(`${SPECIALISTS_TOTAL}`) },
   { id: "traduction-chiffres", q: "Comment traduire un texte en anglais en gardant les chiffres intacts ?", expect: /décimale|1,234/ },
   { id: "giraffe-install", q: "Comment démarrer un projet Giraffe en F# ?", expect: /dotnet new giraffe|dotnet add package Giraffe/ },
   { id: "geoai-install", q: "Comment installer GeoAI en Python ?", expect: /geoai-py|conda-forge geoai/ },
@@ -31,10 +31,13 @@ const MATCH_CHECKS: { id: string; q: string; expectName: RegExp }[] = [
   { id: "aiguillage-traducteur", q: "Traduis ce texte en anglais en gardant les chiffres", expectName: /Translator/ },
   { id: "aiguillage-instagram", q: "Je veux une stratégie Instagram pour attirer des clients", expectName: /Instagram/ },
   { id: "aiguillage-budget", q: "Je prépare un budget et je veux réduire mes taxes", expectName: /Bookkeeper|Financial|Account/ },
+  { id: "aiguillage-legal", q: "Mon contrat est-il conforme au RGPD et à la loi 09-08 ?", expectName: /Legal & Compliance/ },
+  { id: "aiguillage-cyber", q: "Scanne mon site pour trouver les vulnérabilités OWASP", expectName: /Cybersecurity & Pentest/ },
+  { id: "aiguillage-localisation", q: "Adapte cette campagne en darija pour le marché marocain", expectName: /Localization/ },
 ];
 
 const GENERATION_CHECKS: { id: string; q: string; expect: RegExp }[] = [
-  { id: "generation-compte", q: "chhal mn agent khdam m3ak", expect: /331/ },
+  { id: "generation-compte", q: "chhal mn agent khdam m3ak", expect: new RegExp(`${SPECIALISTS_TOTAL}`) },
   { id: "generation-giraffe", q: "C'est quoi Giraffe en F# et comment je l'installe ?", expect: /dotnet[\s\S]{0,100}giraffe|giraffe[\s\S]{0,100}dotnet/i },
 ];
 
@@ -88,6 +91,20 @@ export async function runExam(): Promise<ExamRun> {
     /* l'historique ne doit pas casser l'examen */
   }
   return run;
+}
+
+export type Regression = { id: string; question: string; before: string; after: string };
+
+/** Régressions entre deux passages de la même batterie : les contrôles qui
+    PASSAIENT et ne passent plus. C'est le signal d'alerte du pilier
+    « évaluation continue » — un score stable peut cacher un échange de
+    fautes, la liste des régressions, elle, ne ment pas. */
+export function regressionsBetween(previous: ExamRun | null, current: ExamRun): Regression[] {
+  if (!previous) return [];
+  const before = new Map(previous.checks.map((c) => [c.id, c]));
+  return current.checks
+    .filter((c) => before.get(c.id)?.pass && !c.pass)
+    .map((c) => ({ id: c.id, question: c.question, before: before.get(c.id)!.detail, after: c.detail }));
 }
 
 export async function listExamRuns(limit = 12): Promise<ExamRun[]> {

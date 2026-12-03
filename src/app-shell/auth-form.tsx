@@ -11,9 +11,9 @@ import { Icons, ZinLogo } from "./icons";
    or the dashboard. */
 
 function safeNext(): string {
-  if (typeof window === "undefined") return "/home";
+  if (typeof window === "undefined") return "/chat";
   const next = new URLSearchParams(window.location.search).get("next") ?? "";
-  return next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/login") && !next.startsWith("/signup") ? next : "/home";
+  return next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/login") && !next.startsWith("/signup") ? next : "/chat";
 }
 
 const SOCIAL_MESSAGE: Record<string, string> = {

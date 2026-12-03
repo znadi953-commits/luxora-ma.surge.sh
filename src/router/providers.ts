@@ -8,6 +8,7 @@
    environment variable may already hold a key, and which models to prefer. */
 
 export type ProviderId =
+  | "anthropic"
   | "openai"
   | "pollinations"
   | "gemini"
@@ -83,11 +84,33 @@ export interface ProviderDef {
   limitHint?: string;
   /** Extra headers for the model list (Anthropic wants its own). */
   modelHeaders?: (key: string) => Record<string, string>;
+  /** Extra headers for chat calls when Bearer is not the provider's dialect (Anthropic: x-api-key). */
+  chatHeaders?: (key: string) => Record<string, string>;
 }
 
 const NOT_CHAT = /(embed|rerank|moderation|whisper|transcri|tts|speech|audio|realtime|image|imagen|vision-only|guard|ocr|dall-e|sora|veo|robotics|computer-use|nano-banana|live|search-preview|babbage|davinci)/i;
 
 export const PROVIDERS: ProviderDef[] = [
+  {
+    id: "anthropic",
+    name: "Anthropic Claude",
+    /* Anthropic's OpenAI-compatible door: /v1/chat/completions and /v1/models,
+       authenticated with x-api-key (not Bearer). */
+    baseUrl: "https://api.anthropic.com/v1",
+    envKeys: ["ANTHROPIC_API_KEY"],
+    tier: "paid",
+    keyUrl: "https://console.anthropic.com/settings/keys",
+    keyPrefixes: ["sk-ant-"],
+    strictPrefix: true,
+    authHint: "Anthropic refused the key — create a new one at console.anthropic.com/settings/keys (it starts with sk-ant-).",
+    billingHint: "The Anthropic account has no credit: add some at console.anthropic.com/settings/billing and the same key starts working.",
+    note: "Paid key: Claude direct — Fable 5.2 (1M context), Opus 5.5, Sonnet 5.5 (updates nov. 2026). Not part of Auto — pick it by name (anthropic/claude-fable-5-2).",
+    modelHeaders: (key) => ({ "x-api-key": key, "anthropic-version": "2023-06-01" }),
+    chatHeaders: (key) => ({ "x-api-key": key, "anthropic-version": "2023-06-01" }),
+    preferred: ["claude-fable-5-2", "claude-opus-5-5", "claude-sonnet-5-5", "claude-opus-5", "claude-sonnet-5"],
+    keep: (id) => /^claude/i.test(id) && !NOT_CHAT.test(id),
+    fallbackModels: ["claude-fable-5-2", "claude-opus-5-5", "claude-sonnet-5-5"],
+  },
   {
     id: "openai",
     name: "OpenAI",

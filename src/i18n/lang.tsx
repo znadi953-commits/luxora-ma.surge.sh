@@ -188,6 +188,7 @@ const PLACES: Record<string, Row> = {
   "/learn": { fr: "Apprendre", en: "Learn", ar: "تعلّم" },
   "/convert": { fr: "Convertir un fichier", en: "Convert a file", ar: "تحويل ملف" },
   "/system": { fr: "Système agentique", en: "Agentic system", ar: "النظام الوكيل" },
+  "/tier1": { fr: "Gouvernance Tier 1", en: "Tier 1 Governance", ar: "حوكمة Tier 1" },
   "/ceo": { fr: "Zin CEO", en: "Zin CEO", ar: "المدير التنفيذي" },
 };
 

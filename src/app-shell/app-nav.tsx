@@ -49,6 +49,7 @@ export type NavPage =
   | "agents"
   | "ceo"
   | "system"
+  | "tier1"
   | "chat"
   | "studio"
   | "voice"
@@ -134,6 +135,9 @@ export type NavPage =
   | "verify"
   | "math"
   | "inside"
+  | "ad-studio"
+  | "root-cause"
+  | "product-3d"
   | "download";
 
 export type Item = { id: string; href: string; label: string; desc: string; icon: IconName };

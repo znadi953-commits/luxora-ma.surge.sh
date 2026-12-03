@@ -101,12 +101,13 @@ const nextConfig: NextConfig = {
      home page is a wasted visit, so the likely guesses are redirected once, permanently. */
   async redirects() {
     return [
-      { source: "/pricing", destination: "/#pricing", permanent: true },
-      { source: "/plans", destination: "/#pricing", permanent: true },
+      { source: "/pricing", destination: "/plans", permanent: true },
+      /* /plans n'est PLUS redirigé (2026-11-30, 0cz142) : c'est devenu LA page unique des
+         prix — packs, services et abonnements au même endroit, pour que le client ne se perde pas. */
       { source: "/signin", destination: "/login", permanent: true },
       { source: "/sign-in", destination: "/login", permanent: true },
       { source: "/register", destination: "/signup", permanent: true },
-      { source: "/dashboard", destination: "/home", permanent: true },
+      /* /dashboard n'est plus redirigé vers /home : c'est une vraie page depuis 0cz114. */
       { source: "/app", destination: "/home", permanent: true },
       { source: "/docs", destination: "/support", permanent: false },
       /* T162 — one page per family. Six video tools became six sections of /montage, three chat

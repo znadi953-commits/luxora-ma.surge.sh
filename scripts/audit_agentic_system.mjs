@@ -26,9 +26,9 @@ check("clean visitor opens /system without login", page.response.status === 200 
 
 const reportCall = await api("/api/system/check");
 const report = reportCall.body;
-check("system check executes and passes", reportCall.response.status === 200 && report.ok === true && report.passed === report.total && report.total === 9, `${report.passed}/${report.total} · ${report.ms} ms`);
+check("system check executes and passes", reportCall.response.status === 200 && report.ok === true && report.passed === report.total && report.total === 14, `${report.passed}/${report.total} · ${report.ms} ms`);
 check("system check is deterministic and identified", report.mode === "deterministic-no-model" && /^sys_[0-9a-f-]{36}$/.test(report.runId || ""), report.runId);
-check("every system check has real evidence", Array.isArray(report.checks) && report.checks.length === 9 && report.checks.every((row) => row.ok && row.evidence.length > 20 && Number.isFinite(row.ms)));
+check("every system check has real evidence", Array.isArray(report.checks) && report.checks.length === 14 && report.checks.every((row) => row.ok && row.evidence.length > 20 && Number.isFinite(row.ms)));
 const forbiddenKeys = new Set(["prompt", "answer", "owner", "goal", "state", "trace", "account", "file"]);
 const leakedKeys = [];
 const walk = (value) => {

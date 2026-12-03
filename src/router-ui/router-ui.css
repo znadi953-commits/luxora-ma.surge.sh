@@ -2812,3 +2812,54 @@
   border-color: #d1fe17;
   background: rgba(209, 254, 23, 0.1);
 }
+/* Éditeur intégré du SiteBlock : zone de code + aperçu vivant + actions */
+.rt-editor { display: flex; flex-direction: column; gap: 8px; padding: 10px; }
+.rt-editor-input {
+  width: 100%; min-height: 320px; resize: vertical;
+  background: #0f1112; color: #e8f5e9; border: 1px solid var(--line); border-radius: 10px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px; line-height: 1.55; padding: 12px 14px; tab-size: 2;
+}
+.rt-editor-live { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.rt-editor-live-label { display: block; padding: 6px 10px; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; background: var(--pistache, #93C572); color: #10240c; }
+.rt-editor-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+
+/* Personnalisation de site sans code (panneau visuel du SiteBlock) */
+.rt-visual{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;border:1px solid #dfe8d2;border-radius:14px;padding:14px;background:#fbfdf8}
+.rt-visual-fields{display:flex;flex-direction:column;gap:10px;min-width:280px;flex:1}
+.rt-visual-fields label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:#44513a}
+.rt-visual-fields input[type="text"],.rt-visual-fields input:not([type="color"]):not([type="file"]),.rt-visual-fields textarea{border:1px solid #cfdcc0;border-radius:8px;padding:7px 9px;font:inherit;background:#fff}
+.rt-visual-color{display:flex;align-items:center;gap:10px}
+.rt-visual-images{display:flex;flex-direction:column;gap:8px;font-size:13px;color:#44513a}
+.rt-visual-img{display:flex;gap:8px;align-items:center}
+.rt-visual-img>img{width:44px;height:44px;object-fit:cover;border-radius:8px;border:1px solid #dfe8d2}
+.rt-visual-img-main{display:flex;flex-direction:column;gap:3px;flex:1}
+.rt-visual-upload{cursor:pointer}
+.rt-visual-sections{display:flex;flex-direction:column;gap:6px;font-size:13px;color:#44513a}
+.rt-visual-sections>div{display:flex;gap:6px;flex-wrap:wrap}
+
+/* لوحة الجنب — معاينة المشروع جنب الشات (2026-11-23، طلب المالك بصورة Arena) */
+.rt-chat--preview { grid-template-columns: 260px 1fr min(44vw, 700px); }
+.rt-preview { display: flex; flex-direction: column; border-inline-start: 1.5px solid var(--line); background: #0b0d12; min-width: 0; height: 100%; }
+.rt-preview-bar { display: flex; align-items: center; gap: 6px; padding: 10px 12px; border-bottom: 1px solid var(--line); color: #eef1f6; }
+.rt-preview-bar b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rt-preview-spacer { flex: 1; }
+.rt-preview-frame { flex: 1; width: 100%; border: 0; background: #fff; }
+.rt-preview-frame--phone { max-width: 390px; margin: 0 auto; border-inline: 1px solid var(--line); }
+.rt-preview-note { color: #8f9bb0; font-size: 12.5px; padding: 8px 12px; margin: 0; border-top: 1px solid var(--line); line-height: 1.6; }
+@media (max-width: 1100px) { .rt-chat--preview { grid-template-columns: 220px 1fr min(52vw, 560px); } }
+@media (max-width: 760px) {
+  .rt-chat--preview { grid-template-columns: 1fr; }
+  .rt-preview { position: fixed; inset: 0; z-index: 90; height: 100dvh; }
+}
+.rt.zcs-light .rt-chat.rt-chat--preview { grid-template-columns: 284px 1fr min(44vw, 700px); }
+@media (max-width: 1100px) { .rt.zcs-light .rt-chat.rt-chat--preview { grid-template-columns: 240px 1fr min(52vw, 560px); } }
+@media (max-width: 760px) { .rt.zcs-light .rt-chat.rt-chat--preview { grid-template-columns: 1fr; } }
+
+/* Bloc barcode du chat (2026-11-23) — barres CODE128 calculées par l'app */
+.rt-barcode { border: 1.5px solid var(--line); border-radius: 14px; background: #fff; color: #111; padding: 12px 14px; margin: 10px 0; max-width: 560px; }
+.rt-barcode-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.rt-barcode-body { display: flex; justify-content: center; overflow-x: auto; padding: 6px 0; }
+.rt-barcode-body svg { max-width: 100%; height: auto; }
+.rt-barcode p { margin: 6px 0 0; font-size: 12.5px; line-height: 1.6; }
+.rt-barcode--error { background: #fff6f6; border-color: #e5b4b4; }

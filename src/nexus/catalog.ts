@@ -15,14 +15,14 @@ import { PLACES, SECTIONS } from "@/nav/sitemap";
  * No number invented — each constant names its registry.
  */
 export const NEXUS_STATS = {
-  routes: PLACES.length, // live: sitemap PLACES.length
-  publicRoutes: 28,
+  routes: PLACES.length, // live: sitemap PLACES.length (89)
+  publicRoutes: 30,
   agentTools: 66,
   ceoTools: 42,
   departments: 5,
   graphNodes: 8,
   conversionRoutes: 72,
-  systemChecks: 9,
+  systemChecks: 14,
   mcpTools: 9,
   sections: SECTIONS.length, // live: SECTIONS.length
 } as const;
@@ -107,11 +107,23 @@ export const NEXUS_AGENTS: readonly NexusAgent[] = [
     role: "Console commune — 9 checks",
     href: "/system",
     accent: "#34d399",
-    tools: 9,
+    tools: 14,
     status: "live",
-    does: "Agents/mémoire/outils/MCP/RAG/sécurité — 9 contrôles déterministes sans modèle.",
+    does: "Agents/mémoire/outils/MCP/A2A/RAG 768-d/SOP/FinOps — 14 contrôles déterministes sans modèle.",
     cannot: "Un contrôle qui dépend d'un modèle est une opinion — ici ce sont des preuves.",
-    badge: "9 checks · public",
+    badge: "14 checks · public",
+  },
+  {
+    id: "tier1",
+    name: "Gouvernance Tier 1",
+    role: "SOP multi-clients · FinOps MAD · Reçus SHA-256",
+    href: "/tier1",
+    accent: "#38bdf8",
+    tools: 5,
+    status: "live",
+    does: "Catalogue prix Darija/AR/FR sans invention, plafonds 99/199/299 MAD, HITL Telegram signé & pont ACP n8n.",
+    cannot: "N'accorde aucune remise hors catalogue et bloque toute écriture n8n sans approbation humaine.",
+    badge: "5 moteurs · A2A",
   },
   {
     id: "apex",

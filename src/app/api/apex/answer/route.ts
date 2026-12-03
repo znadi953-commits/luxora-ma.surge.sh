@@ -5,6 +5,7 @@ import { routeChatComplete, type ChatMessage } from "@/router/engine";
 import { inspectInbound, inspectOutbound } from "@/gateway/guard";
 
 import { apostropheFree } from "./text";
+import { zinjanStep } from "@/security/zinjan";
 
 /* The face's fast lane.
  *
@@ -62,6 +63,11 @@ export async function POST(request: Request) {
     .slice(-MAX_TURNS);
   const question = [...turns].reverse().find((turn) => turn.role === "user");
   if (!question) return Response.json({ error: "Write something first." }, { status: 400 });
+
+  /* ZINJAN (2026-11-23) : الباب السري — /JAN ← « شكون معايا؟ » ← ZINJAN.
+     كيتحل قبل الفوترة : البروتوكول والأوامر الدفاعية ما كيكلفوش العملاء. */
+  const zinjanReply = zinjanStep(turns);
+  if (zinjanReply) return Response.json({ text: zinjanReply });
 
   /* The billed path, for someone with an account. For a visitor without one there is the trial:
      three questions, then the face says why it stopped (T66). The Face is the front door of this

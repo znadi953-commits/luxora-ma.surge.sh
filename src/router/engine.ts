@@ -622,7 +622,7 @@ async function* attempt(
         headers: {
           "Content-Type": "application/json",
           Accept: "text/event-stream, application/json",
-          ...authHeaders(authKey),
+          ...(provider.chatHeaders && authKey ? provider.chatHeaders(authKey) : authHeaders(authKey)),
           ...(target.provider === "openrouter" ? { "HTTP-Referer": "https://github.com/wide-trace/open-higgsfield", "X-Title": "Zin AI" } : {}),
         },
         body: JSON.stringify({
@@ -761,6 +761,16 @@ async function* attempt(
   }
 }
 
+/** Signal qui s'abort quand l'un des deux s'abort (délai de chaîne ou annulation visiteur). */
+function anySignal(a?: AbortSignal, b?: AbortSignal): AbortSignal {
+  const ctl = new AbortController();
+  const off = () => ctl.abort();
+  if (a?.aborted || b?.aborted) ctl.abort();
+  a?.addEventListener("abort", off, { once: true });
+  b?.addEventListener("abort", off, { once: true });
+  return ctl.signal;
+}
+
 export async function* routeChat(
   requested: string,
   messages: ChatMessage[],
@@ -836,7 +846,19 @@ export async function* routeChat(
   }
   if (gpuFirst) targets = [gpuFirst, ...targets.filter((entry) => entry.provider !== "ollama")];
   /* Cooling targets go last rather than away: when everything is cooling, try anyway. */
-  const ordered = [...targets.filter((entry) => !coolingInfo(entry)), ...targets.filter((entry) => coolingInfo(entry))];
+  let ordered = [...targets.filter((entry) => !coolingInfo(entry)), ...targets.filter((entry) => coolingInfo(entry))];
+  /* Prévention plutôt que réparation : le filtre de sécurité de Gemini se
+     déclenche régulièrement à tort sur l'arabe/la darija et coupe la réponse
+     en plein milieu. En mode Auto, sur un message en écriture arabe, Gemini
+     passe donc en fin de chaîne — un autre modèle répond d'abord, Gemini
+     reste disponible en secours. Un modèle Gemini choisi explicitement par
+     le visiteur n'est pas déplacé. */
+  const lastUserText = [...messages].reverse().find((message) => message.role === "user")?.content ?? "";
+  if (/[؀-ۿ]/.test(lastUserText) && ordered.length > 1 && /auto/i.test(requested || "auto")) {
+    const others = ordered.filter((entry) => entry.provider !== "gemini");
+    const Geminis = ordered.filter((entry) => entry.provider === "gemini");
+    if (others.length && Geminis.length) ordered = [...others, ...Geminis];
+  }
 
   let lastError = "";
   const chainStart = Date.now();
@@ -844,14 +866,33 @@ export async function* routeChat(
   let spare: { provider: ProviderId; model: string; held: string[]; ms: number } | null = null;
   for (const target of ordered) {
     if (options.signal?.aborted) return;
+    /* Garde-temps de chaîne (mode tampon) : la route meurt à 300 s côté
+       plateforme. Enchaîner les modèles sans budget, c'est risquer de tout
+       perdre sans rien livrer — après 210 s on s'arrête : le plus long
+       brouillon conservé (spare) est livré plutôt qu'un écran vide. */
+    if (options.buffer && target !== ordered[0] && Date.now() - chainStart > 210_000) break;
     const started = Date.now();
     yield { type: "route", provider: target.provider, model: target.model };
     const sink = { text: "" };
     /* films: the answer is held back so a thin one can be rejected (see below) */
     const held: string[] = [];
+    /* Délai dur (mode tampon) : sans lui, un modèle lent qui stream jusqu'au
+       mur des 300 s de la plateforme emporte tout — la fonction meurt avant
+       de pouvoir livrer le brouillon conservé. À 250 s de chaîne, on abort :
+       attempt() rend la main, le spare part, le visiteur reçoit quelque chose. */
+    let deadlineCtl: AbortController | undefined;
+    let deadlineTimer: ReturnType<typeof setTimeout> | undefined;
+    let attemptOptions = options;
+    if (options.buffer) {
+      deadlineCtl = new AbortController();
+      const left = Math.max(1_000, chainStart + 250_000 - Date.now());
+      deadlineTimer = setTimeout(() => deadlineCtl!.abort(), left);
+      attemptOptions = { ...options, signal: anySignal(options.signal, deadlineCtl.signal) };
+    }
     const result = options.buffer
-      ? yield* heldBack(attempt(config, target, messages, options), sink, held)
-      : yield* collected(attempt(config, target, messages, options), sink);
+      ? yield* heldBack(attempt(config, target, messages, attemptOptions), sink, held)
+      : yield* collected(attempt(config, target, messages, attemptOptions), sink);
+    if (deadlineTimer) clearTimeout(deadlineTimer);
     if (result.ok) {
       /* A long page cut off by the model's output limit is finished by asking the same
          model to go on, stitched into the same answer (up to MAX_CONTINUATIONS times). */
@@ -918,6 +959,50 @@ export async function* routeChat(
     }
     if (options.signal?.aborted) return;
     if (result.emitted) {
+      /* En mode tampon (films, et maintenant sites/apps), rien n'a encore été
+         montré au visiteur : un modèle coupé en pleine réponse (filtre de
+         sécurité Gemini qui se déclenche sur l'arabe/la darija, limite de
+         sortie…) ne doit pas laisser un site vide — le modèle suivant prend
+         le relais comme pour un échec ordinaire. En flux direct, le texte
+         est déjà à l'écran : impossible de le reprendre, on le dit. */
+      if (options.buffer) {
+        lastError = `${getProvider(target.provider)?.name} (${target.model}): ${result.error}`;
+        const heldText = held.join("");
+        if (heldText.trim() && (!spare || heldText.length > spare.held.join("").length)) {
+          spare = { provider: target.provider, model: target.model, held: [...held], ms: Date.now() - started };
+        }
+        yield { type: "fallback", provider: target.provider, model: target.model, error: result.error };
+        continue;
+      }
+      /* Reprise automatique (flux direct) : le texte déjà affiché ne peut pas
+         être repris, mais il peut être CONTINUÉ. Un autre modèle de la chaîne
+         repart exactement des derniers caractères (fonction continuation,
+         pensée pour les coupures de longueur) au lieu de laisser le visiteur
+         devant une demi-réponse et un message d'erreur — cas typique : le
+         filtre de sécurité Gemini qui se déclenche sur la darija/l'arabe.
+         Le modèle coupé n'est retenté qu'en dernier recours. */
+      const remaining = ordered.slice(ordered.indexOf(target) + 1);
+      const candidates = [...remaining.slice(0, 2), target];
+      const resumeSink = { text: sink.text };
+      yield { type: "fallback", provider: target.provider, model: target.model, error: result.error };
+      for (const candidate of candidates) {
+        if (options.signal?.aborted) return;
+        yield {
+          type: "notice",
+          text: `${getProvider(target.provider)?.name} was cut off mid-answer — continuing automatically with ${candidate.model} from where it stopped.`,
+        };
+        const resumed = yield* continuation(
+          config,
+          { provider: candidate.provider, model: candidate.model },
+          messages,
+          resumeSink,
+          options,
+        );
+        if (resumed) {
+          yield { type: "done", provider: candidate.provider, model: candidate.model, ms: Date.now() - started };
+          return;
+        }
+      }
       yield { type: "error", error: `${getProvider(target.provider)?.name} stopped mid-answer: ${result.error}` };
       return;
     }
@@ -928,7 +1013,7 @@ export async function* routeChat(
   if (spare) {
     yield {
       type: "notice",
-      text: "Every model that answered wrote a thin film (the strong ones are out of free quota right now). This is the fullest answer — press 💎 Make it richer to ask for more.",
+      text: "No model finished in time (the strong ones are busy or out of free quota right now). This is the fullest partial answer — send “continue” and I will finish it.",
     };
     for (const piece of spare.held) yield { type: "delta", text: piece };
     yield { type: "done", provider: spare.provider, model: spare.model, ms: spare.ms };

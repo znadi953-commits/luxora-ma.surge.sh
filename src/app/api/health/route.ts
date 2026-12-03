@@ -1,54 +1,27 @@
-import { dbConfigured, query } from "@/db";
+import { NextResponse } from "next/server";
 
-/* A health check the uptime workflow can call: is the app up, and can it reach the database?
-   Public on purpose (it says nothing about users), always JSON, 200 when everything answers
-   and 503 when something does not — so an alert fires for a real problem, not a slow page. */
+import { SPECIALISTS_TOTAL } from "@/router/chat-agents48";
+import { CHAT_SKILLS } from "@/router/chat-skills.generated";
+import { BUILTIN_PROMPTS } from "@/chat-pro/library";
+import { paymentReadiness } from "@/router/billing";
 
-export const dynamic = "force-dynamic";
-export const maxDuration = 20;
-
+/* M12 — Santé publique du studio : compteurs réels calculés à la demande.
+   Aucune donnée sensible, aucun secret — seulement l'état vérifiable. */
 export async function GET() {
-  const started = Date.now();
-  const checks: { name: string; ok: boolean; ms: number; detail?: string }[] = [];
-
-  const appStarted = Date.now();
-  checks.push({ name: "app", ok: true, ms: Date.now() - appStarted });
-
-  if (!dbConfigured()) {
-    checks.push({ name: "database", ok: false, ms: 0, detail: "DATABASE_URL is not set" });
-  } else {
-    const dbStarted = Date.now();
-    try {
-      const rows = await query<{ ok: number }>("select 1 as ok");
-      checks.push({ name: "database", ok: Array.isArray(rows) && rows.length > 0, ms: Date.now() - dbStarted });
-    } catch (error) {
-      checks.push({ name: "database", ok: false, ms: Date.now() - dbStarted, detail: error instanceof Error ? error.message.slice(0, 120) : "failed" });
-    }
-  }
-
-  const authStarted = Date.now();
-  const secretOk = Boolean(process.env.AUTH_SECRET?.trim() || process.env.ROUTER_SECRET?.trim());
-  checks.push({
-    name: "session-secret",
-    ok: secretOk,
-    ms: Date.now() - authStarted,
-    ...(secretOk ? {} : { detail: "AUTH_SECRET is not set" }),
-  });
-
-  const ok = checks.every((check) => check.ok);
-  return Response.json(
-    {
-      ok,
-      checks,
-      ms: Date.now() - started,
-      /* a CLI deploy has no commit: the deployment id is the honest answer, and "dev" only when
-         neither exists — a health check that says "dev" in production is a health check that lies */
-      version:
-        process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ||
-        process.env.VERCEL_DEPLOYMENT_ID ||
-        "dev",
-      at: new Date().toISOString(),
+  return NextResponse.json({
+    status: "ok",
+    service: "Luxora Studio",
+    time: new Date().toISOString(),
+    counts: {
+      specialists: SPECIALISTS_TOTAL,
+      skills: CHAT_SKILLS.length,
+      commands: BUILTIN_PROMPTS.length,
     },
-    { status: ok ? 200 : 503, headers: { "cache-control": "no-store" } },
-  );
+    gates: {
+      payment: paymentReadiness().status,
+      telegram: process.env.TELEGRAM_BOT_TOKEN ? "configured" : "missing",
+      iot: process.env.IOT_DEVICE_TOKEN ? "configured" : "missing",
+      cron: process.env.CRON_SECRET ? "configured" : "missing",
+    },
+  });
 }

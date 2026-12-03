@@ -1,4 +1,5 @@
 import { chargeRequest } from "@/billing/charge";
+import { zinjanStep } from "@/security/zinjan";
 import type { Feature } from "@/billing/catalog";
 import { chatSystemPrompt, cleanAssistant, creatorMode, DEV_CRAFT_INSTRUCTIONS, DEV_TRIGGER, INSTALLER_INSTRUCTIONS, INSTALLER_TRIGGER } from "@/router/creator";
 import { isFilmStyleText, splitFilmStyle } from "@/films/films";
@@ -6,9 +7,24 @@ import { routeChat, type ChatMessage } from "@/router/engine";
 import { cleanMessages } from "@/router/messages";
 import { gatherWeb, linksIn } from "@/router/web";
 import { AGENT_COUNT_INTENT, retrieveChatKnowledge } from "@/router/chat-knowledge";
-import { AGENT_TRIGGER, runAgentPipeline, validateAnswer } from "@/router/chat-agent";
+import { AGENT_TRIGGER, executionReceipt, runAgentPipeline, validateAnswer, type AgentRun } from "@/router/chat-agent";
+import { guardrailRefusal, scanGuardrailInput, scanGuardrailOutput } from "@/security/guardrail";
+import { MATH_INSTRUCTIONS, MATH_NOTICE, MATH_TRIGGER } from "@/router/math-agent";
+import { MAINTENANCE_INTENT, formatMaintenanceReport } from "@/router/maintenance";
+import { FINANCE_INTENT, formatFinancialReport } from "@/router/finance-life";
+import { MEMORY_INTENT, formatMemoryReport } from "@/router/memory-reprogram";
+import { ROOTCAUSE_INTENT, formatRootCauseReport, rootCauseMayIntercept } from "@/router/root-cause";
+import { listAppliedLessons } from "@/router/chat-revisions";
+import type { AudioToneFeatures } from "@/router/chat-agent";
 import { AGENCY_INVITED_TOTAL, SPECIALISTS_TOTAL, STUDIO_TOTAL } from "@/router/chat-agents48";
-import { CORRECTION_INTENT, FORGET_INTENT, RECALL_INTENT, addMemory, clearMemories, learnFromMessage, listMemories, logQuality } from "@/router/chat-memory";
+import { CORRECTION_INTENT, FORGET_INTENT, PROJECT_RECALL_INTENT, RECALL_INTENT, addMemory, clearMemories, learnFromMessage, listMemories, logQuality, projectFromRecall, summarizeMemories } from "@/router/chat-memory";
+import { codeExecReply } from "@/router/code-exec";
+import { weatherReply } from "@/router/live-weather";
+import { selectSkill, skillById, skillInstructions } from "@/router/chat-skills";
+import { selectSiteTemplate, siteTemplateInstructions } from "@/router/site-templates";
+import { DESIGN_TRAINING_UNIVERSAL, designSpecInstructions, selectDesignSpec } from "@/router/site-design-prompts";
+import { PALETTE_INTENT, generatePalette } from "@/router/palette";
+import { NAME_INTENT, ICON_INTENT, generateNames, generateIcons } from "@/router/generators";
 
 /* Streaming chat for the /chat page (signed-in users; tokens are charged per message, plus a
    website's price when the answer builds or updates a page, refunded when nothing came back). Events are
@@ -23,7 +39,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
 export async function POST(request: Request) {
-  let body: { model?: unknown; messages?: unknown; temperature?: unknown; mode?: unknown; assistant?: unknown; web?: unknown };
+  let body: { model?: unknown; messages?: unknown; temperature?: unknown; mode?: unknown; assistant?: unknown; web?: unknown; audioTone?: unknown };
   try {
     body = await request.json();
   } catch {
@@ -32,6 +48,7 @@ export async function POST(request: Request) {
   let messages: ChatMessage[];
   let mode = creatorMode(body.mode);
   let customAssistant = false;
+  let assistantName = "";
   /* A film style prompt copied from the Films page and pasted into the chat is still a film
      request. Auto mode would answer it as a plain “video page” (no shot list, no film
      skeleton, nothing to record), so the film instructions are used for it too. */
@@ -40,6 +57,7 @@ export async function POST(request: Request) {
     // the page's chat can also build sites and make images, videos and diagrams (see creator.ts)
     const assistantProfile = cleanAssistant(body.assistant);
     customAssistant = Boolean(assistantProfile);
+    assistantName = assistantProfile?.name ?? "";
     messages = cleanMessages(body.messages, {
       addSystem: true,
       system: chatSystemPrompt(mode, assistantProfile),
@@ -71,6 +89,23 @@ export async function POST(request: Request) {
   } catch (error) {
     return Response.json({ error: error instanceof Error ? error.message : "Invalid messages" }, { status: 400 });
   }
+  /* ZINJAN (2026-11-23) : الباب السري ديال المالك — /JAN ← « شكون معايا؟ »
+     ← ZINJAN كيفتح أوامر SENTINEL + Kali. قبل الفوترة والمعرفة : جواب
+     فوري في نفس تيار SSE، بلا نموذج وبلا خصم. */
+  const zinjanReply = zinjanStep(messages as { role: string; content: string }[]);
+  if (zinjanReply) {
+    const enc = new TextEncoder();
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(enc.encode(`data: ${JSON.stringify({ type: "delta", text: zinjanReply })}\n\n`));
+        controller.close();
+      },
+    });
+    return new Response(stream, {
+      headers: { "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no" },
+    });
+  }
+
   /* Le chat des visiteurs apprend du même cerveau que l'assistant du coin :
      pour cette question, on récupère les passages pertinents de TOUTES les
      sources du studio (pages, prix catalogue, FAQ, équipe, les 48 agents,
@@ -93,10 +128,48 @@ export async function POST(request: Request) {
       }
     } catch { /* sources indisponibles : le chat répond sans elles, comme avant */ }
   }
+  /* Boucle d'amélioration fermée (pilier N4) : les leçons que le
+     propriétaire a appliquées depuis le journal de qualité entrent dans le
+     système de CE chat. Appliquer/rejeter une fiche change donc vraiment
+     les réponses suivantes — et c'est révocable depuis /chat-quality. */
+  if (mode === "auto" && !customAssistant && messages[0]?.role === "system") {
+    try {
+      const lessons = await listAppliedLessons(5);
+      if (lessons.length) {
+        messages = [
+          { ...messages[0], content: `${messages[0].content}\n\nLEÇONS APPLIQUÉES PAR LE PROPRIÉTAIRE (issues du journal de qualité — elles priment sur tes habitudes) :\n${lessons.map((l) => `- ${l}`).join("\n")}` },
+          ...messages.slice(1),
+        ];
+      }
+    } catch { /* aucune leçon : le chat répond comme avant */ }
+  }
   const model = typeof body.model === "string" ? body.model : "auto";
   const temperature = typeof body.temperature === "number" ? Math.min(Math.max(body.temperature, 0), 2) : undefined;
   const lastTurn = [...messages].reverse().find((message) => message.role === "user");
-  const lastUser = lastTurn?.content ?? "";
+  const lastUserRaw = lastTurn?.content ?? "";
+  /* 🛡️ AI Guardrail — Input Scan (2026-11-23) : injection / jailbreak /
+     exfiltration → arrêt AVANT le modèle et avant toute facturation ;
+     secrets collés par le visiteur → masqués dans la copie envoyée au
+     modèle. Règles déterminées (src/security/guardrail.ts). */
+  const inputScan = scanGuardrailInput(lastUserRaw);
+  if (inputScan.action === "block") {
+    const refusal = guardrailRefusal(inputScan.findings, /[؀-ۿ]/.test(lastUserRaw));
+    const enc = new TextEncoder();
+    const refusalStream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(enc.encode(`data: ${JSON.stringify({ type: "notice", text: "🛡️ AI Guardrail — Input Scan : demande arrêtée avant le modèle (règles écrites, journalisée)." })}\n\n`));
+        controller.enqueue(enc.encode(`data: ${JSON.stringify({ type: "delta", text: refusal })}\n\n`));
+        controller.close();
+      },
+    });
+    return new Response(refusalStream, {
+      headers: { "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no" },
+    });
+  }
+  const lastUser = inputScan.action === "redact" ? inputScan.redacted : lastUserRaw;
+  if (inputScan.action === "redact" && lastTurn) {
+    messages = messages.map((message) => (message === lastTurn ? { ...message, content: inputScan.redacted } : message));
+  }
   const links = linksIn(lastUser);
   /* Mode recherche du chat : quand le visiteur demande un بحث / une recherche /
      des sources / une technique documentée, le chat cherche tout seul (web +
@@ -115,6 +188,17 @@ export async function POST(request: Request) {
     ];
   }
 
+  /* 🧮 Mode Mathématicien (2026-11-23) : intention maths/preuve → la
+     méthode du math-agent (énoncé → définitions → preuve → vérification →
+     Lean 4/Mathlib), avec le dossier Riemann factuel quand le sujet vient. */
+  const mathWanted = mode === "auto" && !customAssistant && MATH_TRIGGER.test(lastUser);
+  if (mathWanted && messages[0]?.role === "system") {
+    messages = [
+      { ...messages[0], content: `${messages[0].content}\n\n${MATH_INSTRUCTIONS}` },
+      ...messages.slice(1),
+    ];
+  }
+
   /* 🛠️ Mode Création Pro : à chaque création site/app/présentation, le chat applique sa
      boucle d'auto-amélioration (plan → standards appris → auto-contrôle → livrable).
      Toujours en mode site explicite, ou par intention en mode auto. Voir creator.ts. */
@@ -122,6 +206,49 @@ export async function POST(request: Request) {
   if (devWanted && messages[0]?.role === "system") {
     messages = [
       { ...messages[0], content: `${messages[0].content}\n\n${DEV_CRAFT_INSTRUCTIONS}` },
+      ...messages.slice(1),
+    ];
+  }
+
+  /* 🎨 Modèles de départ sectoriels : une demande de site dans un secteur
+     connu part de la structure éprouvée du modèle (sections, palette,
+     composants), annoncée au visiteur. */
+  const siteTemplate = devWanted ? selectSiteTemplate(lastUser) : null;
+  if (siteTemplate && messages[0]?.role === "system") {
+    messages = [
+      { ...messages[0], content: `${messages[0].content}\n\n${siteTemplateInstructions(siteTemplate)}` },
+      ...messages.slice(1),
+    ];
+  }
+
+  /* 🎨 Entraînement design premium (2026-11-23, prompts du propriétaire
+     développés par le studio) : réflexes du template maître sur toute
+     construction, + la spécification sectorielle complète (portail label,
+     déchirure agence, carte vivante café, deck souk boutique, portes riad,
+     control room SaaS) quand le secteur est reconnu. Actif aussi avec
+     l'assistant Équipe Sites, pas seulement en mode site. */
+  const webAssistant = customAssistant && /sites/i.test(assistantName);
+  const designSpec = devWanted || webAssistant ? selectDesignSpec(lastUser) : null;
+  if ((devWanted || webAssistant) && messages[0]?.role === "system") {
+    const designText = designSpec ? designSpecInstructions(designSpec) : DESIGN_TRAINING_UNIVERSAL;
+    messages = [
+      { ...messages[0], content: `${messages[0].content}\n\n${designText}` },
+      ...messages.slice(1),
+    ];
+  }
+
+  /* 🧩 Compétences internes du chat : si la demande correspond à une
+     compétence (PDF, Excel, revue de plan, diagramme...), ses instructions
+     de méthode sont jointes au système et suivies pas à pas. L'avis public
+     ne nomme que la compétence — aucune provenance n'est exposée. */
+  /* L'agent « UX/UI Pro Max » reçoit TOUJOURS son skill source (UI/UX Pro Max —
+     Design Intelligence, fourni par le propriétaire), même en assistant
+     personnalisé : c'est sa base de connaissances, pas un bonus. */
+  const proMaxSkill = /pro max/i.test(assistantName) ? skillById("ui-ux-intelligence") : null;
+  const activeSkill = proMaxSkill ?? (!customAssistant && (mode === "auto" || mode === "site") ? selectSkill(lastUser) : null);
+  if (activeSkill && messages[0]?.role === "system") {
+    messages = [
+      { ...messages[0], content: `${messages[0].content}\n\n${skillInstructions(activeSkill)}` },
       ...messages.slice(1),
     ];
   }
@@ -141,11 +268,18 @@ export async function POST(request: Request) {
     async start(controller) {
       const send = (event: unknown) => controller.enqueue(encoder.encode(`data: ${JSON.stringify(event)}\n\n`));
       try {
+        if (inputScan.action === "redact")
+          send({
+            type: "notice",
+            text: `🛡️ AI Guardrail — Input Scan : ${inputScan.findings.map((f) => f.label).join(", ")} détecté(s) dans votre message et masqué(s) avant l'envoi au modèle. Ne collez jamais de vrais secrets dans un chat.`,
+          });
         if (filmDetected)
           send({
             type: "notice",
             text: "🎞️ That is a film style prompt, so Zin answers it as a film: a shot list, then one canvas film you can record with 🎥 (priced like a site).",
           });
+        if (mathWanted)
+          send({ type: "notice", text: MATH_NOTICE });
         if (installerWanted)
           send({
             type: "notice",
@@ -156,14 +290,39 @@ export async function POST(request: Request) {
             type: "notice",
             text: "🛠️ Mode Création Pro : je planifie, j'applique les standards pro de ma bibliothèque, je m'auto-contrôle, puis je livre (site / app / présentation).",
           });
+        if (activeSkill)
+          send({
+            type: "notice",
+            text: `🧩 Compétence du chat activée : ${activeSkill.label} — je l'applique à votre demande.`,
+          });
+        if (siteTemplate)
+          send({
+            type: "notice",
+            text: `🎨 Modèle de départ du studio : ${siteTemplate.name} — je pars de sa structure éprouvée (sections, palette, composants), adaptée à vos faits.`,
+          });
         /* « Yتحسّن مع الوقت » — mémoire du visiteur, les trois gestes :
            relire / oublier (réponses déterministes depuis chat_memories) et
            apprendre (un fait annoncé part en base, confirmé en public).
            Puis la mémoire existante est jointe au système : le chat retrouve
            le visiteur d'une session à l'autre au lieu de repartir de zéro. */
         const memoryUserId = charge.user.id;
-        if (RECALL_INTENT.test(lastUser) || FORGET_INTENT.test(lastUser)) {
-          if (FORGET_INTENT.test(lastUser)) {
+        if (RECALL_INTENT.test(lastUser) || FORGET_INTENT.test(lastUser) || PROJECT_RECALL_INTENT.test(lastUser)) {
+          if (PROJECT_RECALL_INTENT.test(lastUser) && !FORGET_INTENT.test(lastUser)) {
+            const project = projectFromRecall(lastUser);
+            const memories = await listMemories(memoryUserId);
+            const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+            const scoped = project
+              ? memories.filter((m) => norm(m.text).includes(norm(project)))
+              : memories.filter((m) => m.text.startsWith("Projet «"));
+            send({
+              type: "delta",
+              text: scoped.length
+                ? `Voici ce que je retiens ${project ? `pour le projet « ${project} »` : "de vos projets"} (${scoped.length}) :\n${scoped.map((m, i) => `${i + 1}. ${m.text}`).join("\n")}\n\nCes décisions vivent dans votre mémoire de visiteur : elles me suivent d'une session à l'autre, et « oublie tout » les efface.`
+                : project
+                  ? `Je n'ai encore aucune décision gardée pour le projet « ${project} ». Dites-moi par exemple « pour le projet ${project}, on a décidé… » et je la retiendrai pour nos prochaines sessions.`
+                  : "Je n'ai encore aucune décision de projet en mémoire. Dites-moi par exemple « pour le projet X, on a décidé… » et je la garderai, projet par projet.",
+            });
+          } else if (FORGET_INTENT.test(lastUser)) {
             const n = await clearMemories(memoryUserId);
             send({
               type: "delta",
@@ -190,7 +349,14 @@ export async function POST(request: Request) {
         } else if (CORRECTION_INTENT.test(lastUser)) {
           const previous = [...messages].reverse().find((m) => m.role === "assistant")?.content ?? "";
           void logQuality("correction", memoryUserId, lastUser, `Réponse corrigée par le visiteur : ${previous.slice(0, 400)}`);
-          send({ type: "notice", text: "📝 Merci — je note cette correction dans le journal de qualité du studio : c'est exactement ce qui sert à m'améliorer (fiche de révision du propriétaire)." });
+          /* Auto-évolution réelle (pas de weights touchés — impossible sur des
+             modèles hébergés) : la correction devient un souvenir du visiteur,
+             relu aux sessions suivantes, pour ne pas répéter la même erreur
+             avec lui. Le journal qualité, lui, sert la révision globale. */
+          if (previous.trim()) {
+            const savedCorrection = await addMemory(memoryUserId, `Correction du visiteur — ne pas répéter : l'affirmation suivante a été signalée fausse : « ${previous.replace(/\s+/g, " ").slice(0, 220)} »`);
+            if (savedCorrection) send({ type: "notice", text: "📝 Merci — correction notée dans le journal de qualité ET gardée dans votre mémoire : je ne répéterai pas cette affirmation avec vous. (Mes modèles, eux, ne se ré-entraînent pas tout seuls — c'est cette mémoire explicite qui me fait évoluer, et vous pouvez l'effacer avec « oublie tout ».)" });
+          }
         }
         try {
           const memories = await listMemories(memoryUserId);
@@ -198,7 +364,7 @@ export async function POST(request: Request) {
             messages = [
               {
                 ...messages[0],
-                content: `${messages[0].content}\n\nMÉMOIRE DE CE VISITEUR (ce qu'il t'a appris lors des sessions précédentes — sers-t'en naturellement : son nom, son projet, ses préférences ; ne récite la liste que s'il le demande) :\n${memories.map((m) => `- ${m.text}`).join("\n")}`,
+                content: `${messages[0].content}\n\nMÉMOIRE DE CE VISITEUR (résumé déterministe de ce qu'il t'a appris — sers-t'en naturellement : son nom, son projet, ses préférences ; ne récite la liste que s'il le demande) :\n${summarizeMemories(memories)}`,
               },
               ...messages.slice(1),
             ];
@@ -232,13 +398,142 @@ export async function POST(request: Request) {
           if (charge.balance !== null) send({ type: "tokens", balance: charge.balance });
           return;
         }
+        /* 🧪 Exécution de code du visiteur : un bloc ```js + « exécute » =
+           le bac à sable réel du studio répond (sortie mesurée ou erreur
+           exacte), zéro modèle. Même philosophie que le compte d'agents :
+           ce qui peut être calculé ne s'invente pas. */
+        {
+          const execText = await codeExecReply(lastUser);
+          if (execText) {
+            send({ type: "delta", text: execText });
+            if (charge.balance !== null) send({ type: "tokens", balance: charge.balance });
+            return;
+          }
+        }
+        /* 🌤️ Météo : chiffres Open-Meteo mesurés à l'instant (branche
+           déterministe du catalogue /apis). Si la source tombe, on rend la
+           main au modèle au lieu d'inventer un ciel. */
+        {
+          const meteo = await weatherReply(lastUser);
+          if (meteo) {
+            send({ type: "delta", text: meteo });
+            if (charge.balance !== null) send({ type: "tokens", balance: charge.balance });
+            return;
+          }
+        }
+        /* 🎯 Actions externes graduées (pilier N4 n°4) : « publie / envoie /
+           achète… » ne déclenche JAMAIS un acte — le chat enregistre une
+           proposition numérotée, classée L1/L2/L3, et la décision du
+           visiteur est tracée. L'exécution reste humaine ou outillée. */
+        {
+          const { ACTION_INTENT, PROPOSAL_DECIDE_INTENT, PROPOSAL_LIST_INTENT, createProposal, decideProposal, listProposals, riskLabel } = await import("@/router/action-proposals");
+          const decide = PROPOSAL_DECIDE_INTENT.exec(lastUser.trim());
+          if (decide) {
+            const ok = await decideProposal(memoryUserId, Number(decide[2]), decide[1].toLowerCase().startsWith("rejet") || decide[1].toLowerCase().startsWith("refus") ? "rejetée" : "approuvée");
+            send({
+              type: "delta",
+              text: ok
+                ? `C'est noté : la proposition #${decide[2]} est marquée « ${decide[1].toLowerCase().startsWith("rejet") || decide[1].toLowerCase().startsWith("refus") ? "rejetée" : "approuvée"} ». ${decide[1].toLowerCase().startsWith("rejet") || decide[1].toLowerCase().startsWith("refus") ? "Elle ne partira pas." : "Elle est prête — l'exécution elle-même reste un geste humain ou un outil validé du studio, jamais un envoi silencieux du chat."}`
+                : `Je n'ai pas trouvé de proposition #${decide[2]} en attente à votre nom. Dites « quelles actions en attente ? » pour voir la liste.`,
+            });
+            if (charge.balance !== null) send({ type: "tokens", balance: charge.balance });
+            return;
+          }
+          if (PROPOSAL_LIST_INTENT.test(lastUser)) {
+            const proposals = await listProposals(memoryUserId);
+            send({
+              type: "delta",
+              text: proposals.length
+                ? `Vos propositions d'actions (${proposals.length}) :\n${proposals.map((p) => `#${p.id} — ${p.kind} · risque ${p.risk} · **${p.status}** · « ${p.target} »`).join("\n")}\n\nPour décider : « approuve #id » ou « rejette #id ». Aucune ne s'exécute toute seule.`
+                : "Vous n'avez aucune proposition d'action en attente. Demandez-moi par exemple « prépare la publication de… » et je l'enregistrerai, classée par risque, sans rien envoyer.",
+            });
+            if (charge.balance !== null) send({ type: "tokens", balance: charge.balance });
+            return;
+          }
+          if (ACTION_INTENT.test(lastUser) && lastUser.length < 600 && !lastUser.includes("?")) {
+            const proposal = await createProposal(memoryUserId, lastUser);
+            if (proposal) {
+              send({
+                type: "delta",
+                text: `🎯 **Proposition d'action #${proposal.id} enregistrée** — je n'ai rien exécuté.\n\n- **Action** : ${proposal.kind}\n- **Demande** : « ${proposal.target} »\n- **Risque** : ${riskLabel(proposal.risk)}\n- **Statut** : en attente de votre décision\n\nRépondez « approuve #${proposal.id} » pour la valider (l'exécution restera un geste humain ou un outil validé du studio — jamais un acte silencieux), ou « rejette #${proposal.id} » pour l'annuler. Liste à tout moment : « quelles actions en attente ? ».`,
+              });
+              if (charge.balance !== null) send({ type: "tokens", balance: charge.balance });
+              return;
+            }
+          }
+        }
+        /* 🏷️ Générateur de noms + 🧩 icônes SVG : outils déterministes du
+           studio (combinaisons calculées / sprite dessiné), zéro modèle. */
+        if (NAME_INTENT.test(lastUser) && lastUser.length < 300 && !lastTurn?.images?.length && mode === "auto" && !customAssistant) {
+          send({ type: "notice", text: "🏷️ Outil du studio exécuté : Générateur de noms (generateNames) — combinaisons calculées par le code, pas par un modèle." });
+          send({ type: "delta", text: generateNames(lastUser) });
+          if (charge.balance !== null) send({ type: "tokens", balance: charge.balance });
+          return;
+        }
+        if (ICON_INTENT.test(lastUser) && lastUser.length < 300 && !lastTurn?.images?.length && mode === "auto" && !customAssistant) {
+          send({ type: "notice", text: "🧩 Outil du studio exécuté : Générateur d'icônes SVG (generateIcons) — sprite dessiné par le code, pas par un modèle." });
+          send({ type: "delta", text: generateIcons() });
+          if (charge.balance !== null) send({ type: "tokens", balance: charge.balance });
+          return;
+        }
+        /* 🎨 Générateur de palettes : outil déterministe (harmonies HSL
+           calculées par le code), même famille que le compte d'agents —
+           zéro modèle, zéro variance. Question courte, sans photo. */
+        if (PALETTE_INTENT.test(lastUser) && lastUser.length < 300 && !lastTurn?.images?.length && mode === "auto" && !customAssistant) {
+          send({ type: "notice", text: "🎨 Outil du studio exécuté : Générateur de palettes (generatePalette) — harmonies calculées par le code, pas par un modèle." });
+          send({ type: "delta", text: generatePalette(lastUser) });
+          if (charge.balance !== null) send({ type: "tokens", balance: charge.balance });
+          return;
+        }
+        /* 🧠 Agent Micro-Spaced Memory : calendrier de révision calculé
+           (SM-2 déterministe) depuis concept/difficulté/rappel déclarés. */
+        if (MEMORY_INTENT.test(lastUser) && lastUser.length < 600 && !lastTurn?.images?.length && mode === "auto" && !customAssistant) {
+          send({ type: "notice", text: "🧠 Agent Micro-Spaced Memory exécuté : planMemoryReview (répétition espacée type SM-2 calculée par le code depuis votre difficulté et votre dernier rappel — dates calculées, aucune mesure cérébrale)." });
+          send({ type: "delta", text: formatMemoryReport(lastUser) });
+          if (charge.balance !== null) send({ type: "tokens", balance: charge.balance });
+          return;
+        }
+        /* 🧩 Agent Root-Cause Fixer multi-domaines : 5 Pourquoi + causes
+           classées, correctif proposé — jamais d'action auto sur une machine. */
+        if (ROOTCAUSE_INTENT.test(lastUser) && rootCauseMayIntercept(lastUser) && lastUser.length < 700 && !lastTurn?.images?.length && mode === "auto" && !customAssistant) {
+          send({ type: "notice", text: "🧩 Agent Root-Cause Fixer exécuté : formatRootCauseReport (domaine détecté depuis le symptôme, causes classées par règles, chaîne des 5 Pourquoi, correctif PROPOSÉ à valider — aucun ordre automatique à une machine ou un serveur)." });
+          send({ type: "delta", text: formatRootCauseReport(lastUser) });
+          if (charge.balance !== null) send({ type: "tokens", balance: charge.balance });
+          return;
+        }
+        /* 🔧 Agent « Département Maintenance Industrielle » : diagnostic de
+           panne par règles déterministes (familles pondérées FR/AR/darija,
+           sévérité, procédure pas-à-pas, alerte équipe prête à envoyer).
+           Étiqueté règles, jamais modèle. Mode auto, question courte ou
+           signalement d'atelier, sans photo jointe. */
+        /* 💰 Agent Predictive Financial Life-Event : calculs déterministes
+           sur les chiffres donnés par le visiteur (aucune donnée bancaire). */
+        if (FINANCE_INTENT.test(lastUser) && lastUser.length < 900 && !lastTurn?.images?.length && mode === "auto" && !customAssistant) {
+          send({ type: "notice", text: "💰 Agent Predictive Financial Life-Event exécuté : predictFinancialLife (calculs déterministes sur vos chiffres — moyenne, tendance, piste d'épargne, scénarios d'inflation étiquetés hypothèses ; pas un modèle, aucune donnée bancaire)." });
+          send({ type: "delta", text: formatFinancialReport(lastUser) });
+          if (charge.balance !== null) send({ type: "tokens", balance: charge.balance });
+          return;
+        }
+        if (MAINTENANCE_INTENT.test(lastUser) && lastUser.length < 600 && !lastTurn?.images?.length && mode === "auto" && !customAssistant) {
+          send({ type: "notice", text: "🔧 Agent Département Maintenance Industrielle exécuté : diagnoseMaintenance (règles documentées FR/AR/darija — diagnostic par mots-clés pondérés, pas un modèle) : famille, sévérité, réparation étape par étape et alerte équipe." });
+          send({ type: "delta", text: formatMaintenanceReport(lastUser) });
+          if (charge.balance !== null) send({ type: "tokens", balance: charge.balance });
+          return;
+        }
         /* L'agent modulaire du chat (Planner → Tools → Worker → Critic) :
            seulement quand la question le mérite, sinon un seul appel. */
         const agentWanted = mode === "auto" && !customAssistant && AGENT_TRIGGER.test(lastUser);
         let agentGround = "";
+        let agentRun: AgentRun | null = null;
         if (agentWanted) {
           try {
-            const run = await runAgentPipeline(lastUser, request.signal, (text) => send({ type: "status", text }));
+            const historyText = messages.filter((m) => m.role === "user").slice(-4).map((m) => m.content).join("\n").slice(0, 1_500);
+            const rawTone = (body.audioTone ?? null) as Partial<AudioToneFeatures> | null;
+            const audioTone: AudioToneFeatures | undefined = rawTone && typeof rawTone.wpm === "number" && typeof rawTone.loudness === "number" && typeof rawTone.silenceRatio === "number" && typeof rawTone.durationSec === "number"
+              ? { wpm: Math.min(400, Math.max(0, rawTone.wpm)), loudness: Math.min(1, Math.max(0, rawTone.loudness)), silenceRatio: Math.min(1, Math.max(0, rawTone.silenceRatio)), durationSec: Math.min(300, Math.max(0, rawTone.durationSec)) }
+              : undefined;
+            const run = await runAgentPipeline(lastUser, request.signal, (text) => send({ type: "status", text }), historyText, audioTone);
+            agentRun = run;
             agentGround = run.ground;
             if (run.agents.length)
               send({
@@ -250,7 +545,9 @@ export async function POST(request: Request) {
               messages = [
                 {
                   ...messages[0],
-                  content: `${messages[0].content}\n\nMODE AGENT MODULAIRE — un Planner a découpé la tâche, des outils réels ont tourné, tu es le module WORKER :\nPLAN :\n${run.planText}\n\nRÉSULTATS DES OUTILS :\n${run.toolText}\n\nExécute le plan : réponds depuis ces résultats (et la connaissance du studio déjà ci-dessus), cite les sources avec leurs liens, nomme l'étape quand elle compte. Un Critic déterministe vérifiera ensuite tes prix et tes liens : tout montant en MAD et tout lien doit se trouver dans ces résultats — sinon il corrigera en public.`,
+                  content: `${messages[0].content}\n\nMODE AGENT MODULAIRE — un Planner a découpé la tâche, des outils réels ont tourné, tu es le module WORKER :\nPLAN :\n${run.planText}\n\nRÉSULTATS DES OUTILS :\n${run.toolText}\n\nADAPTATION DU TON (obligatoire, sauf si le visiteur demande un autre ton) : ${run.affect.directive}
+ANTICIPATION (Deep Insights — analyse de signaux, pas une prédiction) : intention détectée « ${run.insights.intent} », étape « ${run.insights.stage} », score de signaux ${run.insights.leadScore}/100. Termine ta réponse par UNE proposition courte et concrète du besoin probable suivant (${run.insights.anticipation.join(" ; ")}) — proposée comme une offre (« si vous voulez, je peux… »), jamais exécutée, jamais insistante, et seulement si elle découle de ce que le visiteur a réellement dit.${run.reasoning ? `\nRAISONNEMENT STRUCTURÉ (à suivre sans le réciter tel quel, sauf si le visiteur demande comment tu raisonnes) :\n${run.reasoning}\n` : ""}
+Avant toute action irréversible ou externe (envoi, paiement, publication, suppression) : STOP — présente un point de contrôle clair et attends la confirmation du visiteur ; tu ne prétends jamais l'avoir exécutée. Exécute le plan : réponds depuis ces résultats (et la connaissance du studio déjà ci-dessus), cite les sources avec leurs liens, nomme l'étape quand elle compte. Un Critic déterministe vérifiera ensuite tes prix et tes liens : tout montant en MAD et tout lien doit se trouver dans ces résultats — sinon il corrigera en public.`,
                 },
                 ...messages.slice(1),
               ];
@@ -268,13 +565,46 @@ export async function POST(request: Request) {
         }
         let answer = "";
         let failed = false;
-        for await (const event of routeChat(model, messages, { temperature, signal: request.signal, strong: builds, buffer: mode === "film" })) {
-          if (event.type === "delta") answer += event.text;
+        /* 🛡️ AI Guardrail — Output Scan : les deltas sont retenus 300
+           caractères en arrière, scannés, et tout secret/bancaire qui
+           fuirait est masqué AVANT affichage. */
+        let holdback = "";
+        const outputFindings: string[] = [];
+        const flushOutput = (final: boolean) => {
+          const cut = final ? holdback.length : Math.max(0, holdback.length - 300);
+          if (cut <= 0) return;
+          const chunk = holdback.slice(0, cut);
+          holdback = holdback.slice(cut);
+          const scanned = scanGuardrailOutput(chunk);
+          for (const f of scanned.findings) if (!outputFindings.includes(f.label)) outputFindings.push(f.label);
+          answer += scanned.redacted;
+          send({ type: "delta", text: scanned.redacted });
+        };
+        for await (const event of routeChat(model, messages, { temperature, signal: request.signal, strong: builds, buffer: builds })) {
+          if (event.type === "delta") { holdback += event.text; flushOutput(false); continue; }
           if (event.type === "error") failed = true;
           send(event);
         }
+        flushOutput(true);
+        /* 🧠 Apprentissage de l'équipe Sites : la section « Leçons
+           réutilisables » d'une analyse de site devient un souvenir du
+           visiteur (chat_memories), relu et réinjecté aux sessions
+           suivantes — l'équipe réutilise ce qu'elle a appris des sites
+           qu'on lui donne, au lieu de repartir de zéro. */
+        if (links.length && answer.trim()) {
+          const lessonMatch = /🧠[^\n]*\n([\s\S]{0,700})/.exec(answer);
+          if (lessonMatch) {
+            const lesson = `Leçon site (${links[0]}) : ${lessonMatch[1]!.replace(/\s+/g, " ").replace(/[#*_`>]/g, "").trim().slice(0, 380)}`;
+            const savedLesson = await addMemory(memoryUserId, lesson).catch(() => false);
+            if (savedLesson) send({ type: "notice", text: "🧠 Équipe Sites — leçon apprise et gardée en mémoire : elle sera réutilisée pour vos prochains sites (relisible avec « qu'est-ce que tu retiens de moi ? »)." });
+          }
+        }
+        if (outputFindings.length) {
+          void logQuality("guardrail", charge.user.id, lastUser, `Output Scan : ${outputFindings.join(" ; ")} masqué(s) dans la réponse`);
+          send({ type: "status", text: `🛡️ AI Guardrail — Output Scan : ${outputFindings.join(", ")} masqué(s) dans la réponse avant affichage.` });
+        }
         if (agentGround && answer.trim()) {
-          const issues = validateAnswer(answer, `${messages[0]?.content ?? ""}\n${agentGround}`);
+          const issues = validateAnswer(answer, `${messages[0]?.content ?? ""}\n${agentGround}`, lastUser);
           if (issues.length) {
             void logQuality("critic", charge.user.id, lastUser, issues.join(" ; "));
             send({ type: "status", text: "🛡️ Critic — correction nécessaire" });
@@ -283,6 +613,11 @@ export async function POST(request: Request) {
             send({ type: "delta", text: fix });
           } else {
             send({ type: "status", text: "🛡️ Critic — prix et liens recoupés avec les sources ✔️" });
+          }
+          if (agentRun) {
+            const receipt = executionReceipt(agentRun, issues);
+            answer += receipt;
+            send({ type: "delta", text: receipt });
           }
         }
         if (!answer.trim() && (failed || request.signal.aborted)) {

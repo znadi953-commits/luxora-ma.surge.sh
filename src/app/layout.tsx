@@ -12,6 +12,7 @@ import {
 } from "@/site";
 
 import { CrashGuard } from "@/app-shell/crash-guard";
+import { PwaRegister } from "@/app-shell/pwa-register";
 import { shellFont } from "@/app-shell/font";
 
 import "./base.css";
@@ -27,7 +28,9 @@ export const metadata: Metadata = {
   /* Nothing on the surface is a phone number, address, or email; leaving the
      heuristic on lets iOS Safari rewrite prompt text and model ids as links. */
   formatDetection: { telephone: false, address: false, email: false },
-  appleWebApp: { title: SITE_NAME },
+  manifest: "/manifest.webmanifest",
+  icons: { icon: "/icon-192.png", apple: "/icon-192.png" },
+  appleWebApp: { capable: true, title: SITE_NAME, statusBarStyle: "black-translucent" },
   openGraph: openGraphFor({ path: "/" }),
   twitter: twitterFor(),
   /* Browsers' page translators rewrite the DOM under React (they wrap text nodes in
@@ -51,6 +54,9 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   colorScheme: "dark",
   themeColor: STUDIO_BG,
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
 };
 
 /* What the site is, in the form search engines read. It says only what is true:
@@ -101,6 +107,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body className={shellFont.variable}>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(STRUCTURED_DATA) }} />
         <CrashGuard />
+        <PwaRegister />
         {children}
       </body>
     </html>

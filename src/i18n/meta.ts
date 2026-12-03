@@ -9,7 +9,7 @@ import type { Lang } from "./lang";
 
 type PageMeta = { title: string; description: string };
 
-export const PAGE_META: Record<Lang, Record<"home" | "services" | "inside" | "sequence" | "scope" | "deliverability" | "characters" | "automation" | "diagnostic" | "atlas" | "guide" | "architecture" | "guichet" | "atelier" | "convert" | "system" | "ceo" | "ladder" | "board" | "crew" | "bureau" | "travail", PageMeta>> = {
+export const PAGE_META: Record<Lang, Record<"home" | "services" | "inside" | "sequence" | "scope" | "deliverability" | "characters" | "automation" | "diagnostic" | "atlas" | "guide" | "architecture" | "guichet" | "atelier" | "convert" | "system" | "tier1" | "ceo" | "ladder" | "board" | "crew" | "bureau" | "travail", PageMeta>> = {
   fr: {
     home: {
       title: "Zin — votre site, votre contenu et vos audits, livrés en jours",
@@ -31,8 +31,12 @@ export const PAGE_META: Record<Lang, Record<"home" | "services" | "inside" | "se
       description: "Convertissez PNG, JPG, WEBP, SVG, PDF, DOCX, XLSX, PPTX, DOC, XLS, PPT, TXT, Markdown, CSV et JSON depuis une liste fermée. La fonction exécutée et les limites de fidélité sont affichées ; aucun modèle IA.",
     },
     system: {
-      title: "Système agentique — architecture réelle et contrôles d’exécution",
-      description: "La console commune du site : agents, routeur, mémoire, outils, MCP, RAG, approbation humaine, sécurité et métriques. Neuf contrôles déterministes s’exécutent sans modèle ni données privées, avec les limites de chaque couche.",
+      title: "Système agentique — architecture réelle et 14 contrôles d’exécution",
+      description: "La console commune du site : agents, routeur, mémoire, outils, MCP, A2A, RAG 768-d, SOP multi-clients, FinOps MAD et reçus SHA-256. Quatorze contrôles déterministes s’exécutent sans modèle ni données privées.",
+    },
+    tier1: {
+      title: "Gouvernance Tier 1 & FinOps — SOP multi-clients, HITL Telegram & reçus SHA-256",
+      description: "Testez en direct les cinq moteurs de gouvernance Luxora Studio : SOP multi-clients en Darija/AR/FR sans invention de prix, plafonds FinOps 99/199/299 MAD, boutons Telegram signés HMAC, pont ACP n8n et reçus SHA-256.",
     },
     ceo: {
       title: "Zin CEO — un objectif, cinq départements, 42 outils réels",
@@ -135,8 +139,12 @@ export const PAGE_META: Record<Lang, Record<"home" | "services" | "inside" | "se
       description: "Convert PNG, JPG, WEBP, SVG, PDF, DOCX, XLSX, PPTX, DOC, XLS, PPT, TXT, Markdown, CSV and JSON from a closed list. The executed function and fidelity limits are shown; no AI model.",
     },
     system: {
-      title: "Agentic system — real architecture and execution checks",
-      description: "One console for agents, routing, memory, tools, MCP, RAG, human approval, safety and metrics. Nine deterministic checks run without a model or private data, with the limits of every layer.",
+      title: "Agentic system — real architecture and 14 execution checks",
+      description: "One console for agents, routing, memory, tools, MCP, A2A, 768-d RAG, multi-tenant SOPs, MAD FinOps and SHA-256 receipts. Fourteen deterministic checks run without a model or private data.",
+    },
+    tier1: {
+      title: "Tier 1 Governance & FinOps — Multi-tenant SOPs, Telegram HITL & SHA-256 receipts",
+      description: "Interactive governance console for Darija/AR/FR multi-tenant SOP catalogs, 99/199/299 MAD FinOps quotas, constant-time HMAC Telegram callbacks, signed ACP/n8n dispatch, and cryptographic receipts.",
     },
     ceo: {
       title: "Zin CEO — one objective, five departments, 42 real tools",
@@ -244,8 +252,12 @@ export const PAGE_META: Record<Lang, Record<"home" | "services" | "inside" | "se
       description: "حوّل PNG وJPG وWEBP وSVG وPDF وDOCX وXLSX وPPTX وDOC وXLS وPPT وTXT وMarkdown وCSV وJSON من قائمة مغلقة. تظهر الدالة المنفذة وحدود الدقة؛ دون نموذج ذكاء اصطناعي.",
     },
     system: {
-      title: "النظام الوكيل — معمارية حقيقية وفحوص تنفيذ",
-      description: "وحدة تحكم مشتركة للوكلاء والتوجيه والذاكرة والأدوات وMCP والاسترجاع والموافقة البشرية والحماية والمقاييس. تعمل تسعة فحوص حتمية بلا نموذج أو بيانات خاصة، مع حدود كل طبقة.",
+      title: "النظام الوكيل — معمارية حقيقية و14 فحص تنفيذ",
+      description: "وحدة تحكم مشتركة للوكلاء والتوجيه والذاكرة والأدوات وMCP وA2A واسترجاع 768-d وقواعد SOP وسقوف FinOps وإيصالات SHA-256. تعمل 14 فحصاً حتمياً بلا نموذج أو بيانات خاصة.",
+    },
+    tier1: {
+      title: "حوكمة Tier 1 وFinOps — قواعد SOP متعددة العملاء وتلغرام وإيصالات SHA-256",
+      description: "مختبر تفاعلي لقوائم أسعار SOP بالدارجة والعربية والفرنسية، سقوف باقات 99/199/299 درهماً، موافقة تلغرام الموقعة بـ HMAC، جسر ACP n8n وإيصالات التنفيذ المشفّرة.",
     },
     ceo: {
       title: "Zin CEO — هدف واحد وخمسة أقسام و42 أداة حقيقية",

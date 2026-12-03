@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 
 import { useSession } from "@/app-shell/session-store";
@@ -8,6 +8,7 @@ import { ChatClient } from "@/router-ui/chat-client";
 
 import "@/router-ui/router-ui.css";
 import { AgentMenu } from "@/chat-simple/agent-menu";
+import { DarijaOnboarding } from "@/chat-simple/darija-onboarding";
 import { SiteMenu } from "@/chat-simple/site-menu";
 import { LogoutButton } from "@/chat-simple/logout-button";
 
@@ -35,8 +36,8 @@ export function SimpleChat() {
   if (me) {
     return (
       <div className="rt zcs-light">
+        <DarijaOnboarding />
         <ChatClient />
-        <AgentMenu />
         <SiteMenu />
         <LogoutButton />
       </div>
@@ -53,6 +54,12 @@ function TrialChat() {
   const [busy, setBusy] = useState(false);
   const [spent, setSpent] = useState(false);
   const history = useRef<{ role: "user" | "assistant"; content: string }[]>([]);
+
+  useEffect(() => {
+    const onQuick = (e: Event) => setText((e as CustomEvent<string>).detail ?? "");
+    window.addEventListener("luxora:quick-prompt", onQuick);
+    return () => window.removeEventListener("luxora:quick-prompt", onQuick);
+  }, []);
 
   async function send() {
     const question = text.trim();
@@ -100,6 +107,7 @@ function TrialChat() {
 
   return (
     <div className="zcs-simple">
+      <DarijaOnboarding />
       <header className="zcs-hero">
         <h1 className="zcs-title"><span className="zcs-star" aria-hidden>✺</span> Une conversation au clair de lune ?</h1>
 

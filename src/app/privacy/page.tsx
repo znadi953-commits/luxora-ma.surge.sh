@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Privacy Policy", alternates: { canon
 export default function PrivacyPage() {
   return (
     <div className={`zn ${shellFont.variable}`}>
-      <LegalPage title="Privacy Policy" updated="24 October 2026">
+      <LegalPage title="Privacy Policy" updated="20 November 2026">
         <p>This policy explains what personal data Zin collects, why, and the choices you have.</p>
         <h2>What we collect</h2>
         <ul>
@@ -24,9 +24,11 @@ export default function PrivacyPage() {
             <strong>Content:</strong> the prompts, pictures and files you send and the results you create, so the tools can work and you can find your results again.
           </li>
           <li>
-            <strong>Payment data:</strong> handled by our merchant of record (Lemon Squeezy or Paddle). We receive the purchase details (product, amount, status) but not your card number.
+            <strong>Payment data:</strong> online payments are not yet activated on this site. When they are, they will be handled by our payment partner (merchant of record), and we will receive the purchase details (product, amount, status) but not your card number. Pilot customers currently receive proforma documents only — no card is charged through this site today.
           </li>
         </ul>
+        <h2>Sign in with Google</h2>
+        <p>If you choose “Sign in with Google”, Google shares with us your name, e-mail address and profile picture so we can create and secure your account. We request only these basic profile data (OpenID, e-mail, profile) — never your Google password, your Gmail content, your Drive files or your contacts. We use this information solely to sign you in and operate your account, and we do not sell it. You can disconnect at any time by deleting your account.</p>
         <h2>How we use it</h2>
         <p>To run your account and the tools, count and bill tokens, prevent fraud and abuse, keep the Service secure, answer support requests, and improve the product. We do not sell your personal data.</p>
         <h2>AI and service providers</h2>

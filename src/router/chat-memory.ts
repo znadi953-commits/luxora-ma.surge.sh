@@ -70,6 +70,39 @@ export const FORGET_INTENT =
 const REMEMBER_TRIGGER =
   /(?:retiens(?:\s+bien)? que|retiens que|souviens-toi que|remember that|note que|تفكر بلي|تذكر أن|احفظ أن|حفظ بلي|fatker bli|tfker bli|ana كنسمى|اسمي|كنسمى)\s*[:：]?\s*(.+)/i;
 
+/* Mémoire de PROJET : les décisions prises sur un projet nommé survivent aux
+   sessions comme des souvenirs structurés (« Projet « X » — décision : … »),
+   relisibles par projet. C'est la différence entre « je retiens des faits »
+   et « je sais où en est chaque projet ». */
+const PROJECT_DECISION_PATTERNS: { re: RegExp; make: (m: RegExpExecArray) => string }[] = [
+  {
+    re: /(?:pour|sur)\s+(?:le\s+|mon\s+)?projet\s+([A-Za-zÀ-ÿ0-9' -]{2,50}?)\s*[:,—-]?\s*(?:on a décidé|nous avons décidé|décision\s*[:：]?|on a choisi|le choix est|on part sur)\s*(?:que\s+|de\s+|d')?(.{4,300})/i,
+    make: (m) => `Projet « ${m[1].trim()} » — décision : ${m[2].trim().replace(/\s*(retiens-le|retiens le|note-le|remember it)\.?$/i, "").slice(0, 260)}`,
+  },
+  {
+    re: /\bprojet\s+([A-Za-zÀ-ÿ0-9' -]{2,40}?)\s*[:：]\s*(?:décision|decision|choix|on part sur)\s*[:：]?\s*(.{4,300})/i,
+    make: (m) => `Projet « ${m[1].trim()} » — décision : ${m[2].trim().replace(/\s*(retiens-le|retiens le|note-le|remember it)\.?$/i, "").slice(0, 260)}`,
+  },
+  {
+    re: /(?:قررنا|رقرنا|r9rna)\s+(?:في|على|f)?\s*(?:مشروع|projet|machrou3)\s*([A-Za-zÀ-ÿ0-9' -]{2,40}?)\s*[:：]?\s*(?:بلي|أن|bli)?\s*(.{4,300})/i,
+    make: (m) => `Projet « ${m[1].trim()} » — décision : ${m[2].trim().replace(/\s*(retiens-le|retiens le|note-le|remember it)\.?$/i, "").slice(0, 260)}`,
+  },
+];
+
+export const PROJECT_RECALL_INTENT =
+  /(?:qu['’]?est-ce qu['’]?(?:on|nous) (?:a|avait|avons|avez) (?:décidé|choisi)|(?:les?\s+)?décisions?\s+(?:pour|sur|du|de)\s+(?:le\s+|mon\s+)?projet|quels?\s+choix\s+(?:pour|sur)\s+(?:le\s+)?projet|شنو قررنا\s+(?:في|على)\s*(?:مشروع|المشروع)|what did we decide\s+(?:for|on)\s+(?:the\s+)?project)\s*[:«"']?\s*([A-Za-zÀ-ÿ0-9' -]{0,50})/i;
+
+export function projectFromRecall(message: string): string | null {
+  const m = PROJECT_RECALL_INTENT.exec(message);
+  const name = (m?.[1] ?? "")
+    .trim()
+    .replace(/^(?:pour|sur|du|de)\s+(?:le\s+|mon\s+)?projet\s*[:«"']?\s*/i, "")
+    .replace(/^(?:le\s+|mon\s+)?projet\s*[:«"']?\s*/i, "")
+    .replace(/[?»"']+$/, "")
+    .trim();
+  return name.length >= 2 ? name : null;
+}
+
 const PROFILE_PATTERNS: { re: RegExp; make: (m: RegExpExecArray) => string }[] = [
   { re: /\bje m['’]appelle\s+([A-ZÀ-Ýa-zà-ÿ' -]{2,40})/i, make: (m) => `Le visiteur s'appelle ${m[1].trim()}.` },
   { re: /\bmy name is\s+([A-Za-z' -]{2,40})/i, make: (m) => `Le visiteur s'appelle ${m[1].trim()}.` },
@@ -82,6 +115,10 @@ const PROFILE_PATTERNS: { re: RegExp; make: (m: RegExpExecArray) => string }[] =
 /** Ce que ce message apprend au chat, ou null. Explicite d'abord, puis les
     deux annonces de profil (nom, projet) que personne ne dit par hasard. */
 export function learnFromMessage(message: string): string | null {
+  for (const { re, make } of PROJECT_DECISION_PATTERNS) {
+    const m = re.exec(message);
+    if (m) return make(m);
+  }
   const explicit = REMEMBER_TRIGGER.exec(message);
   if (explicit?.[1] && explicit[1].trim().length >= 3) return explicit[1].trim().slice(0, 400);
   for (const { re, make } of PROFILE_PATTERNS) {
@@ -95,7 +132,7 @@ export function learnFromMessage(message: string): string | null {
 export const CORRECTION_INTENT =
   /(c['’]est faux|ce n['’]est pas (vrai|correct|ça)|tu t['’]es trompé|wrong|incorrect|not correct|لا[،,\s]+(غلط|خطأ|ماشي صحيح)|هذا (غلط|خطأ)|machi s7i7|machي صحيح|ghalat|ghalt)/i;
 
-export async function logQuality(kind: "critic" | "correction", userId: string | null, question: string, detail: string): Promise<void> {
+export async function logQuality(kind: "critic" | "correction" | "guardrail", userId: string | null, question: string, detail: string): Promise<void> {
   try {
     await query(`insert into ${t("chat_quality_log")} (user_id, kind, question, detail) values ($1, $2, $3, $4)`, [
       userId,
@@ -119,4 +156,31 @@ export async function listQuality(limit = 50): Promise<QualityRow[]> {
   } catch {
     return [];
   }
+}
+
+/** Résumé déterministe de la mémoire (flèche « Summary » du schéma
+    Perception→Brain→Action) : la mémoire brute grandit sans borne, le
+    cerveau ne doit pas la relire en entier à chaque message. On déduplique
+    (même fait appris deux fois), on garde les faits les plus récents, et
+    on plafonne la taille injectée — les anciens faits restent en base et
+    ressortent à la demande explicite (« qu'est-ce que tu retiens ? »). */
+export function summarizeMemories(rows: MemoryRow[], maxFacts = 8, maxChars = 1_200): string {
+  const seen = new Set<string>();
+  const unique: string[] = [];
+  for (const r of [...rows].reverse()) {
+    const key = r.text.toLowerCase().replace(/\s+/g, " ").trim().slice(0, 60);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    unique.push(r.text);
+  }
+  /* Faits d'identité (nom, projet) épinglés en tête : ce sont eux que le
+     « Recall » du schéma sert en premier, même s'ils sont anciens. */
+  const pinned = unique.filter((t) => /s'appelle|nom est|projet/i.test(t)).slice(0, 2);
+  const rest = unique.filter((t) => !pinned.includes(t));
+  const facts = [...pinned, ...rest].slice(0, maxFacts);
+  let out = facts.map((t) => `- ${t}`).join("\n");
+  if (out.length > maxChars) out = out.slice(0, maxChars) + " […]";
+  const older = unique.length - facts.length;
+  if (older > 0) out += `\n- (+ ${older} souvenir(s) plus ancien(s), consultables à la demande)`;
+  return out;
 }

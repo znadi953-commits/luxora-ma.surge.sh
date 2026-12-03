@@ -31,24 +31,23 @@ export function SiteMenu() {
         className="zsm-btn"
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
-        aria-label="Tout le site"
+        aria-label="القائمة — كل صفحات الموقع"
         title="Tout le site"
       >
-        🗂️
-        <span className="zsm-count">{places.length}</span>
+        <span className="zsm-burger" aria-hidden>☰</span>
       </button>
 
       {open && (
-        <div className="zsm-overlay" role="dialog" aria-modal="true" aria-label="Tout le site" onClick={() => setOpen(false)}>
+        <div className="zsm-overlay" role="dialog" aria-modal="true" aria-label="القائمة — كل صفحات الموقع" onClick={() => setOpen(false)}>
           <aside className="zsm-panel" onClick={(e) => e.stopPropagation()}>
             <div className="zsm-head">
-              <h2>🗂️ Tout le site <span>{filtered.length}/{places.length} pages</span></h2>
+              <h2>🗂️ القائمة — كل الموقع <span>{filtered.length}/{places.length} صفحة</span></h2>
               <button type="button" className="zsm-x" onClick={() => setOpen(false)} aria-label="Fermer">✕</button>
             </div>
             <input
               className="zsm-search"
               type="search"
-              placeholder="Chercher une page… (ex : prix, vidéo, darija, sécurité)"
+              placeholder="قلب على صفحة… (ثمن، فيديو، دارجة، أمن، وكلاء…)"
               aria-label="Chercher une page"
               value={query}
               onChange={(e) => setQuery(e.target.value)}

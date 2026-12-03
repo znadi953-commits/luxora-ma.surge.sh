@@ -92,7 +92,7 @@ check("manual selection overrides keyword routing", manualRoute?.department === 
 const system = await guest.request("/api/system/check");
 const report = await system.json();
 const ceo = report.checks?.find((row) => row.id === "ceo");
-check("system report includes the real CEO probe", report.passed === 9 && report.total === 9 && ceo?.ok && ceo.evidence.includes("MAKE executed conversion_routes") && ceo.evidence.includes("web_search refused before execution"));
+check("system report includes the real CEO probe", report.passed === 14 && report.total === 14 && ceo?.ok && ceo.evidence.includes("MAKE executed conversion_routes") && ceo.evidence.includes("web_search refused before execution"));
 check("CEO probe covers closed LLM, dry and manual routing", ceo?.evidence.includes("closed LLM ID + dry keyword/manual controls"));
 
 const sitemap = await guest.request("/sitemap.xml");

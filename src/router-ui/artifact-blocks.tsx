@@ -40,6 +40,18 @@ const fail = (error) => { const box = document.getElementById("err"); box.style.
 const ERROR_STYLE =
   "#err{display:none;margin:14px;padding:12px 14px;border-radius:10px;background:#fff1f1;color:#a40000;font:13px/1.5 ui-monospace,Menlo,monospace;white-space:pre-wrap}";
 
+
+/** Repairs the mermaid mistake models make most: an UNQUOTED edge label with
+ *  parentheses ("E -->|Mesure (PV)| B") crashes the parser ("got 'PS'").
+ *  Quoting every unquoted |label| is always valid mermaid, so do it blindly. */
+export function sanitizeMermaid(code: string): string {
+  return code.replace(/\|([^"|\n]+)\|/g, (whole, label: string) => {
+    const text = label.trim();
+    if (!text || text.startsWith('"')) return whole;
+    return `|"${text.replace(/"/g, "'")}"|`;
+  });
+}
+
 export function artifactDoc(kind: ArtifactKind, code: string): string {
   const head = `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">`;
   if (kind === "mermaid") {
@@ -49,7 +61,7 @@ ${REPORT}
 try {
   const { default: mermaid } = await import(${scriptJson(MERMAID)});
   mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: "default", htmlLabels: false, flowchart: { htmlLabels: false }, fontFamily: "ui-sans-serif, system-ui, sans-serif" });
-  const { svg } = await mermaid.render("d" + Math.random().toString(36).slice(2), ${scriptJson(code)});
+  const { svg } = await mermaid.render("d" + Math.random().toString(36).slice(2), ${scriptJson(sanitizeMermaid(code))});
   document.getElementById("out").innerHTML = svg;
   report({ ok: true, svg });
 } catch (error) { fail("Diagram error — " + ((error && error.message) || error)); }
@@ -128,6 +140,15 @@ async function svgToPng(svg: string): Promise<Blob> {
   } finally {
     URL.revokeObjectURL(url);
   }
+}
+
+
+/** Opens the rendered diagram in a print window — the visitor saves it as PDF. */
+function savePdf(svg: string, name: string) {
+  const win = window.open("", "_blank", "width=1100,height=800");
+  if (!win) return;
+  win.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${name}</title><style>body{margin:24px;background:#fff}svg{max-width:100%;height:auto}@media print{body{margin:8px}}</style></head><body>${svg}<script>window.onload=()=>setTimeout(()=>window.print(),350)<\/script></body></html>`);
+  win.document.close();
 }
 
 export function ArtifactBlock({
@@ -313,6 +334,9 @@ export function ArtifactBlock({
               }}
             >
               {busy === "png" ? "…" : "⬇ PNG"}
+            </button>
+            <button type="button" className="rt-btn rt-btn--sm" disabled={!svg} onClick={() => savePdf(svg, `${name}.pdf`)}>
+              ⬇ PDF
             </button>
           </>
         ) : (

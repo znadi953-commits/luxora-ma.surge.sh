@@ -1,3 +1,5 @@
+import { withNavScrollFix } from "@/router-ui/site-tools";
+import { withInstallableApp } from "@/router/pwa";
 import { isSiteId, readSite, sitesOrigin, withStorageShim } from "@/router/sites";
 
 /* A published page (see src/router/sites.ts). Public: the password gate lets
@@ -23,8 +25,11 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     return Response.redirect(`${origin}/p/${id}`, 308);
   }
 
-  const html = await readSite(id);
-  if (html === null) return notFound();
+  const stored = await readSite(id);
+  if (stored === null) return notFound();
+  /* Toute page publiée est une app installable (Windows/Mac) : manifest,
+     icônes, service worker et bouton d'installation injectés à la volée. */
+  const html = withNavScrollFix(withInstallableApp(stored, id));
 
   const headers: Record<string, string> = {
     "content-type": "text/html; charset=utf-8",

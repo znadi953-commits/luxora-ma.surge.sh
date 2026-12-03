@@ -51,7 +51,7 @@ export const SERVICES: Service[] = [
     name: "Audit sécurité + SEO",
     line: "Ce que votre site répond vraiment, noté, avec la preuve ligne par ligne.",
     whoFor: "Un site déjà en ligne, et une question simple : est-ce qu'il est sûr, et est-ce que Google le voit ?",
-    price: 900,
+    price: 1900,
     priceNote: "à partir de",
     days: "2 jours",
     includes: [
@@ -75,7 +75,7 @@ export const SERVICES: Service[] = [
     name: "Contenu — 30 pièces",
     line: "Une idée, six agents, trente pièces prêtes à publier : angles, scripts, feuilles de tournage, couvertures, légendes, chiffres.",
     whoFor: "Un commerce, un artisan, une marque qui doit publier chaque semaine et n'a pas d'équipe.",
-    price: 1500,
+    price: 2900,
     priceNote: "par mois",
     days: "3 jours",
     includes: [
@@ -118,7 +118,7 @@ export const SERVICES: Service[] = [
     name: "Site + contenu du premier mois",
     line: "Le site, et les trente pièces pour le faire vivre dès la première semaine.",
     whoFor: "Quelqu'un qui ouvre ou relance : une adresse, et de quoi publier tout de suite.",
-    price: 6900,
+    price: 8900,
     priceNote: "forfait",
     days: "9 jours",
     includes: [
@@ -182,7 +182,7 @@ export const SERVICES: Service[] = [
     name: "Identité visuelle",
     line: "Le nom tient sur une couverture : mots, couleurs, composition, et le prompt pour la tirer.",
     whoFor: "Une marque qui n'a pas encore de visage cohérent sur ses images et ses couvertures.",
-    price: 1800,
+    price: 2900,
     priceNote: "à partir",
     days: "3 jours",
     includes: [
@@ -203,7 +203,7 @@ export const SERVICES: Service[] = [
     name: "Formation — 2 heures",
     line: "Votre équipe repart en sachant s'en servir, pas avec une vidéo de plus.",
     whoFor: "Une petite équipe qui veut écrire, auditer et publier sans dépendre de personne.",
-    price: 1200,
+    price: 1900,
     priceNote: "la séance",
     days: "1 séance",
     includes: [

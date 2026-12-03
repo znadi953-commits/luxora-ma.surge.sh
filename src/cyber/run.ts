@@ -36,11 +36,13 @@ export type CyberReport = {
   agents: AgentReport[];
   roadmap: { horizon: "24 h" | "7 jours" | "30 jours"; actions: string[] }[];
   forensics?: ForensicsResult;
+  doctrine: string[];
   text: string;
 };
 
 export type IocSet = { type: string; value: string; defanged: string; count: number };
-export type ForensicsResult = { total: number; sets: IocSet[]; note: string };
+export type SeSign = { label: string; evidence: string };
+export type ForensicsResult = { total: number; sets: IocSet[]; note: string; signs: SeSign[] };
 
 const SEV_ORDER: Record<Finding["severity"], number> = { critical: 0, high: 1, medium: 2, low: 3, info: 4 };
 
@@ -150,6 +152,30 @@ function cloudFindings(dnsResult: DnsResult): { findings: Finding[]; passed: str
 
 const DEFANG = (url: string) => url.replace(/^https?/i, (m) => (m.toLowerCase() === "https" ? "hxxps" : "hxxp")).replace(/\./g, "[.]");
 
+
+/* Sémiotique défensive : les signes d'ingénierie sociale dans un texte collé
+   (e-mail suspect, message) — urgence, autorité, menace, récompense, demande
+   d'identifiants. Déterministe : motifs FR/EN, preuve = extrait du texte. */
+const SE_PATTERNS: { label: string; re: RegExp }[] = [
+  { label: "Urgence artificielle", re: /\b(urgent|imm[ée]diatement|dans les 24\s?h|expire|expirera|aujourd['’]hui|act now|immediately|within 24 hours|final notice)\b/i },
+  { label: "Menace / peur", re: /\b(compte (sera )?(suspendu|bloqu[ée]|ferm[ée])|acc[èe]s restreint|suspendu|blocked|terminated|legal action|poursuites)\b/i },
+  { label: "Autorité invoquée", re: /\b(banque|administration|fisc|imp[ôo]ts|police|direction|service s[ée]curit[ée]|support technique|bank|irs|security team|it department)\b/i },
+  { label: "Demande d'identifiants / paiement", re: /\b(mot de passe|identifiants|code (sms|de v[ée]rification|otp)|num[ée]ro de carte|password|verify your (account|identity)|confirm your (password|details)|gift ?card|virement)\b/i },
+  { label: "Récompense / gain", re: /\b(vous avez gagn[ée]|gagnant|loterie|remboursement en attente|you (have )?won|prize|refund (is )?waiting|h[ée]ritage)\b/i },
+  { label: "Pression au lien / à la pièce jointe", re: /\b(cliquez (ici|sur)|ouvrez la pi[èe]ce jointe|t[ée]l[ée]chargez le document|click (here|the link)|open the attachment|download the (file|document))\b/i },
+];
+export function socialEngineeringSigns(text: string): SeSign[] {
+  const out: SeSign[] = [];
+  for (const { label, re } of SE_PATTERNS) {
+    const m = re.exec(text);
+    if (m) {
+      const at = Math.max(0, m.index - 30);
+      out.push({ label, evidence: text.slice(at, m.index + m[0].length + 30).replace(/\s+/g, " ").trim() });
+    }
+  }
+  return out;
+}
+
 export function extractIocs(text: string): ForensicsResult {
   const found = new Map<string, IocSet>();
   const add = (type: string, raw: string) => {
@@ -174,6 +200,7 @@ export function extractIocs(text: string): ForensicsResult {
   const sets = [...found.values()].sort((x, y) => y.count - x.count).slice(0, 120);
   return {
     total: sets.reduce((n, s) => n + s.count, 0),
+    signs: socialEngineeringSigns(text),
     sets,
     note: sets.length
       ? `${sets.length} indicateurs uniques extraits du texte fourni (défangués : hxxp et [.]). Extraction déterministe — aucun indicateur inventé, aucun enrichissement externe appelé.`
@@ -280,7 +307,7 @@ export async function runCyber(input: { url: string; forensicsText?: string }): 
         ? [{ id: "ioc-found", title: `${forensics.sets.length} indicateurs extraits du texte fourni`, severity: "info", phase: "client", evidence: forensics.note, fix: "Partagez-les sous forme défanguée, bloquez-les dans vos outils, et conservez le texte d'origine comme preuve (hash + date).", verified: true }]
         : [],
       forensics ? [forensics.note] : [],
-      forensics ? forensics.sets.slice(0, 30).map((s) => `${s.type} · ${s.defanged} ×${s.count}`) : ["Aucun texte forensique fourni dans ce lancement."],
+      forensics ? [...forensics.sets.slice(0, 30).map((s) => `${s.type} · ${s.defanged} ×${s.count}`), ...forensics.signs.map((x) => "Signe SE : " + x.label + " - " + x.evidence)] : ["Aucun texte forensique fourni dans ce lancement."],
       Boolean(forensics),
       forensics ? 100 : null,
     ),
@@ -305,6 +332,26 @@ export async function runCyber(input: { url: string; forensicsText?: string }): 
   arch.status = roadmap[0].actions.length ? "critique" : roadmap[1].actions.length ? "attention" : "ok";
   arch.score = a.score;
 
+
+  /* Doctrine d'analyse (tradecraft défensif) : décision froide, théorie des
+     jeux défenseur/attaquant, lecture des signes — calculée depuis les
+     constats réels, jamais récitée comme un slogan. */
+  const critHigh = all.filter((x) => x.f.severity === "critical" || x.f.severity === "high");
+  const exposed = a.probes.filter((pr) => pr.verdict === "exposed").length;
+  const doctrine: string[] = [
+    "Décision froide (réponse à incident) : PAUSE → faits d'abord, récits ensuite. L'émotion est une donnée (elle signale l'enjeu), pas un pilote : on nomme le déclencheur, on sépare faits vérifiés et hypothèses, on décide, on ferme la porte — puis on débriefe à froid.",
+    `Filtre d'objectif avant chaque action : l'action sert-elle l'objectif (contenir, prouver, restaurer) ? Quels risques, quelles issues de repli ? Constats critiques/élevés : ${critHigh.length}, chemins sensibles exposés : ${exposed}.`,
+    exposed
+      ? `Théorie des jeux (défense) : ${exposed} chemin(s) exposé(s) augmentent le gain de l'attaquant à coût nul — les fermer inverse la matrice des gains : son option la moins chère disparaît, la vôtre (corriger) coûte une règle serveur.`
+      : "Théorie des jeux (défense) : aucun chemin sensible exposé observé — l'option la moins chère de l'attaquant est fermée sur cette surface ; l'équilibre tient tant que les correctifs 7/30 jours sont appliqués.",
+    critHigh.length
+      ? `Séquence « froid » active : ${critHigh.length} constat(s) critique(s)/élevé(s) → contenir d'abord (24 h), analyser ensuite, communiquer en dernier. Aucune action irréversible sous pression.`
+      : "Séquence « froid » : aucun constat critique/élevé — rester en amélioration continue, pas en mode incident.",
+    ...(forensics?.signs.length
+      ? [`Lecture des signes (texte forensique) : ${forensics.signs.length} signe(s) d'ingénierie sociale détecté(s) — ${forensics.signs.map((x) => x.label).join(", ")}. Un signe hors contexte ne prouve rien : croisez avec les indicateurs extraits avant de conclure.`]
+      : []),
+  ];
+
   const lines: string[] = [
     `CYBERSECURITY — rapport du propriétaire · ${new Date().toISOString()}`,
     `Actif déclaré : ${a.finalUrl} · note globale ${a.grade} (${a.score}/100)`,
@@ -318,6 +365,9 @@ export async function runCyber(input: { url: string; forensicsText?: string }): 
     for (const p of r.passed) lines.push(`✔ ${p}`);
     lines.push(`Limite : ${r.cannot}`, "");
   }
+  lines.push("## Doctrine d'analyse (décision froide · jeux · signes)");
+  for (const d of doctrine) lines.push(`- ${d}`);
+  lines.push("");
   lines.push("## Feuille de route");
   for (const step of roadmap) {
     lines.push(`### ${step.horizon}`);
@@ -335,6 +385,7 @@ export async function runCyber(input: { url: string; forensicsText?: string }): 
     agents: agentReports,
     roadmap,
     forensics,
+    doctrine,
     text: lines.join("\n"),
   };
 }

@@ -22,10 +22,15 @@ import { download, fileSlug, parseImport, shareHtml, toBackup, toMarkdown, toTex
 import { childrenOf, migrateConversation, newestLeaf, pathTo, versionsOf, withoutBranch } from "@/chat-pro/tree";
 import type { Conversation, Message, Source } from "@/chat-pro/types";
 import { ChatMic } from "@/voice-ui/chat-mic";
+import { AgentMenu } from "@/chat-simple/agent-menu";
+import { MonthlyRecap } from "@/chat-simple/monthly-recap";
+import { MeetingAssistant } from "@/chat-simple/meeting-assistant";
 
 import { ArtifactBlock, artifactKind } from "./artifact-blocks";
+import { BoardBlock, ChartBlock, SheetBlock } from "./productivity-blocks";
 import { AssistantsDialog, DEFAULT_ASSISTANT, PromptFill, PromptsDialog, SlashMenu, type CatalogProvider } from "./chat-panels";
 import { MediaBlock, SiteBlock, type MediaKind, type MediaResult } from "./creator-blocks";
+import { BarcodeBlock } from "./barcode-block";
 import { CHAT_PREFILL_KEY, type ChatPrefill } from "./prefill";
 import { ToolBlock, ToolsDialog } from "./tool-blocks";
 import { matchToolIntent, type ChatTool } from "./tools-catalog";
@@ -369,6 +374,7 @@ function AssistantMessage({
   onPublished,
   onFix,
   onCode,
+  onSidePreview,
 }: {
   message: Message;
   version: { index: number; total: number };
@@ -382,6 +388,7 @@ function AssistantMessage({
   onPublished: (messageId: string, index: number, url: string) => void;
   onFix: (text: string) => void;
   onCode: (messageId: string, index: number, code: string) => void;
+  onSidePreview: (code: string) => void;
 }) {
   const [copied, setCopied] = useState(false);
   const [speaking, setSpeaking] = useState(false);
@@ -408,8 +415,21 @@ function AssistantMessage({
           onPublished={(url) => onPublished(message.id, index, url)}
           onFix={busy ? undefined : onFix}
           onCode={pending ? undefined : (next) => onCode(message.id, index, next)}
+          onSide={onSidePreview}
         />
       );
+    }
+    if (lang === "barcode") {
+      return <BarcodeBlock key={index} code={code} closed={closed} />;
+    }
+    if (lang === "sheet" || lang === "csv-sheet") {
+      return <SheetBlock key={index} code={code} />;
+    }
+    if (lang === "board" || lang === "whiteboard") {
+      return <BoardBlock key={index} code={code} />;
+    }
+    if (lang === "chart" || lang === "data-chart") {
+      return <ChartBlock key={index} code={code} />;
     }
     if (lang === "image" || lang === "video") {
       return (
@@ -543,6 +563,15 @@ function AssistantMessage({
   );
 }
 
+function extractHtml(content: string): string | null {
+  const m = content.match(/```html[^\n]*\n([\s\S]*?)(?:```|$)/i);
+  return m ? m[1] : null;
+}
+function previewTitle(html: string): string {
+  const t = html.match(/<title[^>]*>([^<]{1,80})<\/title>/i)?.[1]?.trim();
+  return t || "مشروع";
+}
+
 export function ChatClient() {
   const isAdmin = useSession().me?.role === "admin";
   const [conversations, setConversations] = useState<Conversation[]>([]);
@@ -557,12 +586,41 @@ export function ChatClient() {
   const [files, setFiles] = useState<Prepared[]>([]);
   const [fileError, setFileError] = useState("");
   const [busy, setBusy] = useState(false);
+  /* لوحة الجنب (2026-11-23، طلب المالك بصورة Arena) : المشروع المبني كيبان
+     جنب الشات في لوحة معاينة دائمة، ماشي غير وسط المحادثة. */
+  const [preview, setPreview] = useState<{ html: string; title: string } | null>(null);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [previewDevice, setPreviewDevice] = useState<"desktop" | "phone">("desktop");
+  const pendingSiteIds = useRef(new Set<string>());
+  const autoOpenedId = useRef<string | null>(null);
   const [sideOpen, setSideOpen] = useState(false);
+  const [sideCollapsed, setSideCollapsed] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem("zin-side-collapsed") === "1";
+    } catch {
+      return false;
+    }
+  });
+  const toggleSide = useCallback(() => {
+    if (typeof window !== "undefined" && window.innerWidth <= 820) {
+      setSideOpen((open) => !open);
+      return;
+    }
+    setSideCollapsed((collapsed) => {
+      try {
+        localStorage.setItem("zin-side-collapsed", collapsed ? "0" : "1");
+      } catch {
+        /* stockage indisponible */
+      }
+      return !collapsed;
+    });
+  }, []);
   const [search, setSearch] = useState("");
   const [customAssistants, setCustomAssistants] = useState<Assistant[]>([]);
   const [customPrompts, setCustomPrompts] = useState<SavedPrompt[]>([]);
   const [draftAssistantId, setDraftAssistantId] = useState(DEFAULT_ASSISTANT_ID);
-  const [dialog, setDialog] = useState<null | "assistants" | "prompts" | "tools">(null);
+  const [dialog, setDialog] = useState<null | "assistants" | "prompts" | "tools" | "recap">(null);
+  const [meetingOpen, setMeetingOpen] = useState(false);
   const [filling, setFilling] = useState<SavedPrompt | null>(null);
   const [slashIndex, setSlashIndex] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -674,10 +732,32 @@ export function ChatClient() {
   const current = useMemo(() => conversations.find((conversation) => conversation.id === currentId) ?? null, [conversations, currentId]);
   const children = useMemo(() => childrenOf(current?.messages ?? []), [current?.messages]);
   const path = useMemo(() => pathTo(current?.messages ?? [], current?.leafId), [current?.messages, current?.leafId]);
+  useEffect(() => {
+    const msgs = current?.messages ?? [];
+    for (const m of msgs) if (m.pending && /```html/i.test(m.content)) pendingSiteIds.current.add(m.id);
+    const latest = [...msgs].reverse().find((m) => m.role === "assistant" && !m.pending && /```html/i.test(m.content));
+    if (!latest || !pendingSiteIds.current.has(latest.id) || autoOpenedId.current === latest.id) return;
+    const code = extractHtml(latest.content);
+    if (!code) return;
+    autoOpenedId.current = latest.id;
+    pendingSiteIds.current.delete(latest.id);
+    setPreview({ html: code, title: previewTitle(code) });
+    setPreviewOpen(true);
+  }, [current?.messages]);
 
   const assistants = useMemo(() => [DEFAULT_ASSISTANT, ...customAssistants, ...BUILTIN_ASSISTANTS], [customAssistants]);
   const assistantId = current ? current.assistantId ?? DEFAULT_ASSISTANT_ID : draftAssistantId;
   const assistant = assistants.find((item) => item.id === assistantId) ?? DEFAULT_ASSISTANT;
+
+  /* QR d'agent (0cz158) : /chat?agent=<id> — le lien que chaque QR code ouvre.
+     Le scan d'un téléphone arrive ici et présélectionne CET agent, sans chercher
+     dans le menu. Un id inconnu est ignoré (l'assistant par défaut reste). */
+  useEffect(() => {
+    const wanted = new URLSearchParams(window.location.search).get("agent");
+    if (wanted && assistants.some((item) => item.id === wanted)) setDraftAssistantId(wanted);
+    // une seule fois au montage : le paramètre fait foi sur le choix mémorisé
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const prompts = useMemo(() => [...customPrompts, ...BUILTIN_PROMPTS], [customPrompts]);
 
   useEffect(() => {
@@ -703,6 +783,7 @@ export function ChatClient() {
     );
   }, []);
 
+  const audioToneRef = useRef<{ wpm: number; loudness: number; silenceRatio: number; durationSec: number } | null>(null);
   /** Asks for an answer under parentId (a user message) and streams it in. */
   const run = useCallback(
     async (conversation: Conversation, parentId: string, runMode: Mode) => {
@@ -741,6 +822,7 @@ export function ChatClient() {
             web,
             ...(assistant.temperature !== undefined ? { temperature: assistant.temperature } : {}),
             ...(assistant.instructions ? { assistant: { name: assistant.name, instructions: assistant.instructions, tools: assistant.tools } } : {}),
+            ...(audioToneRef.current ? { audioTone: audioToneRef.current } : {}),
           }),
           signal: controller.signal,
         });
@@ -1232,13 +1314,16 @@ export function ChatClient() {
   const lastId = path.length ? path[path.length - 1].id : "";
 
   return (
-    <div className="rt-chat">
+    <div className={`rt-chat${previewOpen && preview ? " rt-chat--preview" : ""}${sideCollapsed ? " rt-chat--side-closed" : ""}`}>
       {sideOpen ? <div className="rt-scrim" onClick={() => setSideOpen(false)} /> : null}
       <aside className="rt-side" data-open={sideOpen}>
         <div className="rt-side-brand">
           <span className="rt-side-logo" aria-hidden>✺</span>
           <span className="rt-side-name">Zin</span>
           <span className="rt-side-sub">Conversations</span>
+          <button type="button" className="rt-side-collapse" onClick={toggleSide} aria-label="Masquer les conversations" title="Masquer la barre latérale">
+            «
+          </button>
         </div>
         <button type="button" className="rt-btn rt-btn--primary" onClick={newChat} disabled={busy}>
           + New chat
@@ -1298,6 +1383,12 @@ export function ChatClient() {
           <button type="button" className="rt-btn rt-btn--ghost rt-btn--sm" onClick={() => void backupAll()}>
             ⬇ Backup
           </button>
+          <button type="button" className="rt-btn rt-btn--ghost rt-btn--sm" onClick={() => setDialog("recap")} title="Votre activité ce mois-ci, calculée sur cet appareil">
+            📊 Récap du mois
+          </button>
+          <button type="button" className="rt-btn rt-btn--ghost rt-btn--sm" onClick={() => setMeetingOpen(true)} title="Enregistrer une réunion : notes, décisions et actions automatiques">
+            🎙️ Réunion
+          </button>
         </div>
         {isAdmin ? (
           <Link href="/router" className="rt-btn rt-btn--ghost" style={{ justifyContent: "flex-start" }}>
@@ -1319,7 +1410,14 @@ export function ChatClient() {
 
       <section className="rt-main">
         <div className="rt-head">
-          <button type="button" className="rt-btn rt-btn--sm rt-mobile-only" onClick={() => setSideOpen(true)} aria-label="Chats">
+          <button
+            type="button"
+            className="rt-btn rt-btn--sm rt-side-toggle"
+            onClick={toggleSide}
+            aria-label={sideCollapsed ? "Afficher les conversations" : "Masquer les conversations"}
+            aria-expanded={!sideCollapsed}
+            title={sideCollapsed ? "Afficher la barre latérale" : "Masquer la barre latérale"}
+          >
             <MenuIcon />
           </button>
           <button type="button" className="rt-asst" onClick={() => setDialog("assistants")} title="Choose an assistant">
@@ -1396,7 +1494,8 @@ export function ChatClient() {
               <div className="rt-empty">
                 {assistant.id === DEFAULT_ASSISTANT_ID ? (
                   <>
-                    <h1>What can I help you make? ✨</h1>
+                    <p className="rt-empty-hi">Hi, I&apos;m Zin! ✦</p>
+                    <h1>How can I help you today?</h1>
                     <p className="rt-muted">
                       Ask anything, or ask for a <b>site / app</b>, an <b>image</b>, a <b>video</b> or a <b>diagram</b>. Attach <b>📎 pictures or PDFs</b> — send a screenshot and say “make one like this” — turn on{" "}
                       <b>🌐 Web</b> for the latest news, or type <b>/</b> for saved prompts. Any language.
@@ -1404,9 +1503,8 @@ export function ChatClient() {
                   </>
                 ) : (
                   <>
-                    <h1>
-                      {assistant.emoji} {assistant.name}
-                    </h1>
+                    <p className="rt-empty-hi">Hi, I&apos;m {assistant.name}! {assistant.emoji}</p>
+                    <h1>How can I help you today?</h1>
                     <p className="rt-muted">{assistant.instructions.slice(0, 220) + (assistant.instructions.length > 220 ? "…" : "")}</p>
                   </>
                 )}
@@ -1473,6 +1571,7 @@ export function ChatClient() {
                     onPublished={onPublished}
                     onFix={(text) => void send(text, "site")}
                     onCode={onCode}
+                    onSidePreview={(code) => { setPreview({ html: code, title: previewTitle(code) }); setPreviewOpen(true); }}
                   />
                 );
               })
@@ -1581,12 +1680,14 @@ export function ChatClient() {
               <button type="button" className="rt-tool" onClick={() => setDialog("tools")} title="Outils libres intégrés (montage vidéo, audio, schémas, PDF…) — gratuits, sans compte" aria-label="Tools">
                 🧰<span className="rt-tool-label">Tools</span>
               </button>
+              <AgentMenu variant="tool" />
               <ChatMic
                 disabled={busy}
                 onText={(text) => {
                   setInput((value) => (value.trim() ? `${value.trimEnd()} ${text}` : text));
                   setTimeout(() => textareaRef.current?.focus(), 0);
                 }}
+                onAudioTone={(tone) => { audioToneRef.current = tone; }}
               />
               {busy ? (
                 <button type="button" className="rt-btn rt-send" onClick={() => abortRef.current?.abort()} aria-label="Stop">
@@ -1663,6 +1764,58 @@ export function ChatClient() {
           }}
           onClose={() => setDialog(null)}
         />
+      ) : null}
+      {dialog === "recap" ? (
+        <MonthlyRecap conversations={conversations} assistants={assistants} onClose={() => setDialog(null)} />
+      ) : null}
+      {meetingOpen ? (
+        <MeetingAssistant
+          onTranscript={(text) => {
+            setInput(text);
+            setTimeout(() => textareaRef.current?.focus(), 0);
+          }}
+          onClose={() => setMeetingOpen(false)}
+        />
+      ) : null}
+      {previewOpen && preview ? (
+        <aside className="rt-preview" dir="rtl" aria-label="معاينة المشروع">
+          <div className="rt-preview-bar">
+            <b>🖥️ {preview.title}</b>
+            <span className="rt-preview-spacer" />
+            <button type="button" className="rt-btn rt-btn--sm" aria-pressed={previewDevice === "desktop"} onClick={() => setPreviewDevice("desktop")} title="حاسوب">🖥️</button>
+            <button type="button" className="rt-btn rt-btn--sm" aria-pressed={previewDevice === "phone"} onClick={() => setPreviewDevice("phone")} title="هاتف">📱</button>
+            <button type="button" className="rt-btn rt-btn--sm" onClick={() => {
+              const url = URL.createObjectURL(new Blob([preview.html], { type: "text/html" }));
+              window.open(url, "_blank", "noopener");
+            }} title="افتح في تبويب جديد">⛶</button>
+            <button type="button" className="rt-btn rt-btn--sm" title="نشر كمطبيق قابل للتثبيت على Windows / Mac" onClick={() => {
+              void (async () => {
+                try {
+                  const response = await fetch("/api/router/publish", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ html: preview.html }),
+                  });
+                  const data = (await response.json().catch(() => null)) as { url?: string; error?: string } | null;
+                  if (!response.ok || !data?.url) throw new Error(data?.error ?? `Publication impossible (${response.status})`);
+                  const url = new URL(data.url, window.location.origin).href;
+                  window.open(url, "_blank", "noopener");
+                  setToast({ text: "💻 App publiée — dans la page ouverte, cliquez « Installer sur PC / Mac » (en bas à droite) :", url });
+                } catch (error) {
+                  setToast({ text: `⚠ ${error instanceof Error ? error.message : String(error)}` });
+                }
+              })();
+            }}>💻 Installer</button>
+            <button type="button" className="rt-btn rt-btn--sm" onClick={() => setPreviewOpen(false)} title="سكّر اللوحة">✕</button>
+          </div>
+          <iframe
+            className={`rt-preview-frame${previewDevice === "phone" ? " rt-preview-frame--phone" : ""}`}
+            title={preview.title}
+            sandbox="allow-scripts allow-forms allow-popups"
+            srcDoc={preview.html}
+          />
+          <p className="rt-preview-note">هادي معاينة حية ديال آخر مشروع تبنى — كمّل الهضرة في الشات وغادي يتحدث هنا بوحدو.</p>
+        </aside>
       ) : null}
       {toast ? (
         <div className="rt-toast" role="status">

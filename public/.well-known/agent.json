@@ -1,0 +1,106 @@
+{
+  "schema_version": "a2a-1.0",
+  "name": "Luxora Studio — ZIN Agentic Hub",
+  "description": "Moroccan & global multi-agent studio (Darija, FR, AR, EN): deterministic closed tool registry (66 tools), checkpointed 8-node graph, ZIN CEO (5 departments, 42 tools), Multi-Tenant SOPs, FinOps MAD quotas, signed HMAC execution receipts, Lead Catcher, and Site Doctor / SENTINEL.",
+  "url": "https://luxora-studio-blush.vercel.app",
+  "provider": {
+    "organization": "Luxora Studio",
+    "country": "MA",
+    "url": "https://luxora-studio-blush.vercel.app"
+  },
+  "version": "2.2.0",
+  "protocolSupport": {
+    "mcp": {
+      "endpoint": "https://luxora-studio-blush.vercel.app/api/mcp",
+      "mode": "read-only-verified",
+      "tools_count": 9
+    },
+    "a2a": {
+      "card_url": "https://luxora-studio-blush.vercel.app/.well-known/agent.json",
+      "task_routing": "https://luxora-studio-blush.vercel.app/api/agent",
+      "tier1_console": "https://luxora-studio-blush.vercel.app/tier1"
+    },
+    "acp": {
+      "n8n_bridge": "closed-registry-hmac-sha256",
+      "workflows_count": 4
+    }
+  },
+  "languages": ["ary-MA", "fr", "ar", "en"],
+  "capabilities": {
+    "streaming": true,
+    "pushNotifications": true,
+    "stateTransitionHistory": true,
+    "humanInTheLoop": true,
+    "telegramHitlCallbacks": true,
+    "cryptographicReceipts": true,
+    "finopsPlanQuotasMad": true,
+    "multiTenantSopGuardrails": true
+  },
+  "agents": [
+    {
+      "id": "zin-core",
+      "name": "ZIN",
+      "endpoint": "/agent",
+      "description": "Closed-registry ReAct agent with 66 verified tools and human approval gates.",
+      "refuses": [
+        "Executing irreversible or paid actions without explicit human approval",
+        "Calling unregistered tool names or fabricating business numbers"
+      ]
+    },
+    {
+      "id": "zin-ceo",
+      "name": "ZIN CEO",
+      "endpoint": "/ceo",
+      "description": "Multi-department orchestrator across BUILD, DESIGN, GROW, MAKE, and RUN (42 verified tools).",
+      "refuses": [
+        "Cross-department unauthorized tool invocation",
+        "Inventing off-catalog prices"
+      ]
+    },
+    {
+      "id": "lead-catcher",
+      "name": "Lead Catcher",
+      "endpoint": "/lead-catcher",
+      "description": "Sub-60s inbound lead qualification (hot/warm/cold) in Moroccan Darija/FR/AR/EN with calendar booking and strict SOP price catalog.",
+      "refuses": [
+        "Inventing promotional discounts or unlisted prices (triggers human escalation)"
+      ]
+    },
+    {
+      "id": "site-doctor",
+      "name": "Site Doctor (SENTINEL)",
+      "endpoint": "/site-doctor",
+      "description": "Passive A-to-F security & configuration audit (Headers, SSL, .env exposure, DMARC) with remediation configs.",
+      "refuses": [
+        "Intrusive offensive pentesting or 100% invulnerability claims"
+      ]
+    },
+    {
+      "id": "contract-intelligence",
+      "name": "Contract Intelligence",
+      "endpoint": "/contract-intelligence",
+      "description": "Structured contract review with cited evidence, green/orange/red risk scoring, and deadline alerts.",
+      "refuses": [
+        "Replacing licensed legal counsel or claiming uncited clauses"
+      ]
+    },
+    {
+      "id": "gestion-locative",
+      "name": "Gestion Locative & Syndic",
+      "endpoint": "/gestion-locative",
+      "description": "Property & syndic operations agent in Darija/FR: maintenance tickets, rent reminders, check-in, and residence charges.",
+      "refuses": [
+        "Executing financial transfers without owner approval"
+      ]
+    },
+    {
+      "id": "receptionniste-whatsapp",
+      "name": "Réceptionniste WhatsApp",
+      "endpoint": "/receptionniste",
+      "description": "24/7 Darija/FR clinic, salon, and SMB receptionist with appointment booking and 24h/2h reminders.",
+      "refuses": [
+        "Medical diagnosis or off-catalog pricing"
+      ]
+    }
+  ]
+}

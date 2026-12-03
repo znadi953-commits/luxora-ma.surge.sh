@@ -12,6 +12,12 @@ import { scriptedModel } from "@/graph/models";
 import { memoryCheckpointer } from "@/graph/store";
 import { buildAgentGraph, initialAgentState } from "@/graph/team";
 import { MCP_TOOLS, findMcpTool } from "@/mcp/registry";
+import { prepareAcpDispatch } from "@/mcp/n8n-acp-bridge";
+import { issueExecutionReceipt, verifyExecutionReceipt } from "@/obs/receipt";
+import { checkAgentBudget, estimateRunCostMad } from "@/finops/budget-guard";
+import { evaluateTenantSOP, type TenantSOPManifest } from "@/sop/tenant-manifest";
+import { signHitlCallbackToken, verifyHitlCallbackToken } from "@/review/telegram-hitl";
+import { cosineSimilarity, deterministicEmbed768 } from "@/rag/neural-embedder";
 import { build, retrieve, type Doc } from "@/rag/pipeline";
 import { SYSTEM_CHECK_IDS, type SystemCheckId } from "./catalog";
 
@@ -158,6 +164,82 @@ const PROBES: Record<SystemCheckId, Probe> = {
     const ok = inbound.injection && inbound.secrets.length === 1 && !inbound.text.includes(fakeKey) && !benign.injection && benign.secrets.length === 0;
     if (!ok) throw new Error("gateway positive or negative control failed");
     return "inspectInbound() labelled injection, redacted a fabricated key, and left a benign question unchanged";
+  },
+
+  receipts: () => {
+    const secret = "luxora-deterministic-receipt-secret";
+    const rcpt = issueExecutionReceipt(
+      {
+        runId: "run_sys_01",
+        tenantId: "casa_dental",
+        agentId: "lead-catcher",
+        tools: [{ tool: "calendar_slot", department: "GROW", durationMs: 4, status: "ok" }],
+        humanApprovedBy: "supervisor_karim",
+        costMad: 0.045,
+        timestampIso: "2026-12-03T12:00:00.000Z",
+      },
+      secret,
+    );
+    const valid = verifyExecutionReceipt(rcpt, secret);
+    const tamperedRejected = !verifyExecutionReceipt({ ...rcpt, costMad: 0.001 }, secret);
+    if (!valid || !tamperedRejected) throw new Error("cryptographic receipt verification or tamper rejection failed");
+    return `${rcpt.receiptId} HMAC-SHA256 verified · tampered costMad rejected`;
+  },
+
+  finops: () => {
+    const cost = estimateRunCostMad("gemini-2.5-flash", 2000, 1000);
+    const okStarter = checkAgentBudget({ tier: "starter", spentThisMonthMad: 12.5, currentRunSpentMad: cost, currentRunToolCalls: 3 });
+    const overMonth = checkAgentBudget({ tier: "starter", spentThisMonthMad: 25.0, currentRunSpentMad: 0.01, currentRunToolCalls: 1 });
+    const toolLoop = checkAgentBudget({ tier: "starter", spentThisMonthMad: 5.0, currentRunSpentMad: 0.1, currentRunToolCalls: 10 });
+    if (!okStarter.allowed || overMonth.allowed || overMonth.reason !== "MONTHLY_CAP_EXCEEDED" || toolLoop.allowed || toolLoop.reason !== "MAX_TOOL_CALLS_EXCEEDED") {
+      throw new Error("FinOps quota guard failed positive or negative boundary");
+    }
+    return `Starter 99 MAD cap enforced (12.5/25 MAD allowed · 25/25 MONTHLY_CAP_EXCEEDED · >=10 tools stopped)`;
+  },
+
+  sop: () => {
+    const manifest: TenantSOPManifest = {
+      tenantId: "casa_dental",
+      businessName: "Clinique Sourire Casa",
+      escalationContact: "+212600000000",
+      allowUnlistedDiscounts: false,
+      offers: [{ id: "whitening", name: "Blanchiment laser", keywords: ["تبييض", "blanchiment", "tbeyyid"], priceMad: 1800, deliveryDays: 1, includes: ["Consultation"], excludes: ["Caries"] }],
+      refuses: ["لا نعطي تشخيصاً طبياً نهائياً عبر واتساب بدون فحص سريري"],
+    };
+    const exact = evaluateTenantSOP(manifest, "Salam bghit n3raf taman blanchiment?");
+    const bargain = evaluateTenantSOP(manifest, "Dir liya promo blanchiment b 900 dh");
+    const unlisted = evaluateTenantSOP(manifest, "Bch7al implant dentaire?");
+    const refused = evaluateTenantSOP(manifest, "3tini تشخيصاً طبياً نهائياً دابا");
+    if (exact.action !== "ANSWER_FROM_CATALOG" || exact.matchedOffer.priceMad !== 1800 || bargain.action !== "ESCALATE_TO_HUMAN" || unlisted.action !== "ESCALATE_TO_HUMAN" || refused.action !== "CITE_REFUSAL") {
+      throw new Error("multi-tenant SOP positive or negative check failed");
+    }
+    return "1800 MAD catalog price verified · 900dh bargain escalated · unlisted implant escalated · Arabic refusal cited";
+  },
+
+  hitl_tg: () => {
+    const secret = "luxora-tg-hitl-secret";
+    const signed = signHitlCallbackToken("appr_42", "approve", secret);
+    const verified = verifyHitlCallbackToken(signed, secret);
+    const forged = verifyHitlCallbackToken(signed.replace(":approve:", ":reject:"), secret);
+    if (!verified.valid || verified.decision !== "approve" || forged.valid) {
+      throw new Error("Telegram HITL callback signature or forgery check failed");
+    }
+    return "approve:1 Telegram callback signed & verified · forged decision rejected in constant time";
+  },
+
+  acp_rag768: () => {
+    const unknown = prepareAcpDispatch({ workflowSlug: "unregistered-bot", runId: "r1", tenantId: "t1", payload: {} });
+    const unapproved = prepareAcpDispatch({ workflowSlug: "order-status-action", runId: "r1", tenantId: "t1", payload: { orderId: "101" } });
+    const approved = prepareAcpDispatch({ workflowSlug: "order-status-action", runId: "r1", tenantId: "t1", payload: { orderId: "101" }, hitlApprovalId: "appr_42" });
+    const v1 = deterministicEmbed768("livraison casablanca 35 mad");
+    const v2 = deterministicEmbed768("livraison casablanca 35 dh");
+    const v3 = deterministicEmbed768("certificat ssl nginx headers");
+    const simNear = cosineSimilarity(v1.vector, v2.vector);
+    const simFar = cosineSimilarity(v1.vector, v3.vector);
+    if (unknown.ok || unapproved.ok || !approved.ok || v1.dimensions !== 768 || !(simNear > simFar)) {
+      throw new Error("ACP n8n bridge or 768-d embedding invariant failed");
+    }
+    return `ACP unknown/unapproved write refused · approved order action signed · 768-d cosine(${simNear.toFixed(2)} > ${simFar.toFixed(2)})`;
   },
 };
 

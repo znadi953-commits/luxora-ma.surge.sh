@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { CYBER_AGENTS, CYBER_PARENT } from "@/cyber/agents";
+import { CYBER_AGENTS, CYBER_ATTACK_TYPES, CYBER_LAB_BLUEPRINT, CYBER_PARENT } from "@/cyber/agents";
 import type { CyberReport } from "@/cyber/run";
 
 type Phase = "idle" | "running" | "done" | "error";
@@ -108,6 +108,13 @@ export function CyberClient() {
         </section>
       )}
 
+      {report && report.doctrine.length > 0 && (
+        <section className="cy-roadmap cy-doctrine">
+          <h2>🧊 Doctrine d'analyse — décision froide · théorie des jeux · lecture des signes</h2>
+          <ul>{report.doctrine.map((d, j) => <li key={j}>{d}</li>)}</ul>
+        </section>
+      )}
+
       <section className="cy-grid" aria-label="Les 8 agents">
         {(report?.agents ?? CYBER_AGENTS.map(() => null)).map((r, i) => {
           const def = CYBER_AGENTS[i];
@@ -160,7 +167,28 @@ export function CyberClient() {
         </section>
       )}
 
-      <p className="cy-foot">
+      <section className="cy-roadmap cy-lab">
+        <h2>🧪 Lab personnel isolé — entraînement légal</h2>
+        <p className="cy-note">Vos machines virtuelles, votre réseau coupé du monde : le seul terrain d'entraînement autorisé.</p>
+        {CYBER_LAB_BLUEPRINT.map((l) => (
+          <div key={l.step} className="cy-attack">
+            <strong>{l.step}</strong>
+            <p>{l.detail}</p>
+          </div>
+        ))}
+      </section>
+      <section className="cy-roadmap cy-attack-types">
+          <h2>🎯 Types d'attaques — les reconnaître (glossaire défensif)</h2>
+          {CYBER_ATTACK_TYPES.map((a) => (
+            <div key={a.name} className="cy-road-step">
+              <h3>{a.name} · {a.ar}</h3>
+              <p><strong>Signe :</strong> {a.sign}</p>
+              <p><strong>Défense :</strong> {a.defense}</p>
+            </div>
+          ))}
+        </section>
+
+            <p className="cy-foot">
         Foundational skills (carte du propriétaire) : Networking · Linux · Programming · Cloud · Security Fundamentals ·
         Communication — progression : Learn → Practice → Build → Specialize → Experience → Advance.
         Cet outil applique la partie mesurable depuis l'extérieur ; il ne remplace ni un SIEM, ni un pentest humain autorisé.

@@ -21,7 +21,8 @@ import {
   type RecordFormat,
   type RecordMessage,
 } from "./recorder";
-import { phoneFixRequest, stockPhotos, swapPhotos, withPhoneChecker, type PhoneIssue } from "./site-tools";
+import { auditSiteComplet, checkOwner, completenessFixRequest, observationFixRequest, phoneFixRequest, siteMap, stockPhotos, swapPhotos, variantRequest, withNavScrollFix, withPhoneChecker, type PhoneIssue } from "./site-tools";
+import { addSiteSection, applySiteTexts, detectAccent, listSiteImages, replaceSiteImage, siteTexts, swapAccent, type SectionKind } from "./site-visual-editor";
 
 /* What the chat makes, rendered in place of the model's fenced blocks:
    ```html   → SiteBlock: live sandboxed preview, code, download, publish
@@ -341,19 +342,25 @@ const SITE_PHOTOS: Record<string, string[]> = {
   cafe: ["photo-1509042239860-f550ce710b93", "photo-1442512595331-e89e73853f31", "photo-1495474472287-4d71bcdd2085", "photo-1554118811-1e0d58224f24", "photo-1501339847302-ac426a4a7cbb", "photo-1445116572660-236099ec97a0"],
   food: ["photo-1504674900247-0877df9cc836", "photo-1512621776951-a57141f2eefd"],
   business: ["photo-1497366216548-37526070297c", "photo-1522071820081-009f0129c71c", "photo-1498050108023-c5249f4df085", "photo-1519389950473-47ba0277781c"],
+  riad: ["photo-1566073771259-6a8506099945", "photo-1582719508461-905c673771fd", "photo-1571896349842-33c89424de2d", "photo-1520250497591-112f2f40a3f4", "photo-1590490360182-c33d57733427", "photo-1611892440504-42a792e24d32", "photo-1544161515-4ab6ce6db874", "photo-1540555700478-4be289fbecef", "photo-1414235077428-338989a2e8c0", "photo-1539020140153-e479b8c22e70"],
+  productivite: ["photo-1497032628192-86f99bcd76bc", "photo-1486312338219-ce68d2c6f44d", "photo-1519389950473-47ba0277781c", "photo-1499750310107-5fef28a66643", "photo-1454165804606-c3d57bc86b40", "photo-1484480974693-6ca0a78fb36b"],
   nature: ["photo-1441974231531-c6227db76b6e", "photo-1470071459604-3b5ec3a7fe05", "photo-1488646953014-85cb44e25828", "photo-1503220317375-aaad61436b1b"],
   fashion: ["photo-1483985988355-763728e1935b", "photo-1445205170230-053b83016050"],
   sport: ["photo-1534438327276-14e5300c3a48", "photo-1571019613454-1cb2f99b2d8b"],
   immo: ["photo-1567016432779-094069958ea5", "photo-1600585154340-be6161a56a0c"],
   beauty: ["photo-1560066984-138dadb4c035", "photo-1522337660859-02fbefca4702"],
+  fourniture: ["photo-1724582586529-62622e50c0b3", "photo-1600121848594-d8644e57abab", "photo-1602872029708-84d970d3382b", "photo-1634712282287-14ed57b9cc89", "photo-1599696848652-f0ff23bc911f", "photo-1606744824163-985d376605aa", "photo-1630585308572-f53438fc684f", "photo-1616137422495-1e9e46e2aa77"],
 };
 const PHOTO_THEMES: [RegExp, string][] = [
+  [/riad|h[ôo]tel|resort|auberge|hébergement|spa|hammam|marrakech|مراكش|رياض|فندق|نزل/i, "riad"],
+  [/meuble|mobilier|ameublement|furniture|canap[ée]|sofa|fauteuil|menuisier|ébéniste|ebeniste|d[ée]coration d'int[ée]rieur|أثاث|موبيليا|اثاث/i, "fourniture"],
   [/caf[ée]|coffee|restaurant|brunch|p[aâ]tisserie|boulangerie|مقهى|مطعم/i, "cafe"],
   [/salon|coiffure|beaut|spa|barber|حلاقة|تجميل/i, "beauty"],
   [/gym|sport|fitness|musculation|رياضة/i, "sport"],
   [/mode|fashion|boutique|v[êe]tement|ملابس|أزياء/i, "fashion"],
   [/immobilier|maison|villa|appartement|architecture|int[ée]rieur|عقار|منزل/i, "immo"],
-  [/voyage|travel|h[ôo]tel|tourisme|nature|سفر|فندق/i, "nature"],
+  [/voyage|travel|tourisme|nature|سفر/i, "nature"],
+  [/t[âa]che|todo|to-do|productivit|مهام|إدارة المهام|تنظيم يومي|agenda|planning|organisateur/i, "productivite"],
   [/agence|bureau|startup|entreprise|tech|saas|business|شركة/i, "business"],
   [/recette|cuisine|food|plat|أكل|طبخ/i, "food"],
 ];
@@ -363,15 +370,49 @@ export function withSitePhotos(doc: string): string {
   if (!/<html[\s>]/i.test(doc)) return doc;
   /* les films/pages canvas se dessinent eux-mêmes : ne jamais y injecter de galerie */
   if (/<canvas[\s>]/i.test(doc) || /zin-video/i.test(doc)) return doc;
-  const theme = PHOTO_THEMES.find(([re]) => re.test(doc))?.[1] ?? "cafe";
-  const pool = [...(SITE_PHOTOS[theme] ?? []), ...SITE_PHOTOS.cafe];
+  /* Le thème se lit dans le TEXTE VISIBLE (titre + contenu sans balises) :
+     chercher dans le HTML brut faisait matcher « spa » dans <span> ou « mode »
+     dans « Modern » — fausses détections qui donnaient des photos de salon
+     à une application de tâches. */
+  const docText = doc
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<[^>]+>/g, " ")
+    .slice(0, 6000);
+  /* Thème inconnu : on ne devine plus « café » (c'était la source des photos
+     sans rapport : une app de tâches recevait des photos de café/salon).
+     Sans thème reconnu, aucun remplacement thématique et aucune galerie
+     forcée — les photos du modèle restent, seuls les picsum sont neutralisés
+     par le pool bureau générique. */
+  const theme = PHOTO_THEMES.find(([re]) => re.test(docText))?.[1];
+  const pool = [...(SITE_PHOTOS[theme ?? "business"] ?? []), ...SITE_PHOTOS.business];
   let next = 0;
   const take = () => pool[next++ % pool.length];
   /* 1) picsum (injoignable) → Unsplash vérifié, en préservant l'ordre du document */
   let out = doc.replace(/https?:\/\/picsum\.photos\/[^\s"'<>)]+/gi, () => photoUrl(take()));
-  /* 2) compléter jusqu'à 5 photos Unsplash si le modèle en a mis moins */
+  /* 1bis) correction inter-thèmes : le modèle récite souvent des ID Unsplash
+     d'un autre sujet (un café pour un magasin de meubles). Si l'ID appartient
+     à un pool connu différent du thème détecté, on le remplace par une photo
+     du bon thème — le sujet de la photo suit enfin le sujet du site. */
+  const themeExplicit = PHOTO_THEMES.find(([re]) => re.test(docText))?.[1];
+  if (themeExplicit && themeExplicit !== "cafe") {
+    const owner = new Map<string, string>();
+    for (const [name, ids] of Object.entries(SITE_PHOTOS)) for (const id of ids) owner.set(id, name);
+    const themePool = SITE_PHOTOS[themeExplicit] ?? [];
+    let ti = 0;
+    out = out.replace(/images\.unsplash\.com\/(photo-[\w-]+)/gi, (whole, id: string) => {
+      const owned = owner.get(id.toLowerCase()) ?? owner.get(id);
+      if (!owned || owned === themeExplicit) return whole;
+      const replacement = themePool[ti++ % themePool.length];
+      return whole.replace(id, replacement);
+    });
+  }
+  /* 2) compléter jusqu'à 5 photos Unsplash si le modèle en a mis moins —
+     SEULEMENT pour un thème lieu/vitrine reconnu : une app-outil (tâches,
+     gestion, dashboard) ne reçoit pas de galerie décorative sans rapport. */
+  const GALLERY_THEMES = new Set(["cafe", "food", "beauty", "sport", "fashion", "immo", "nature", "fourniture", "riad"]);
   const present = new Set([...out.matchAll(/images\.unsplash\.com\/(photo-[\w-]+)/gi)].map((m) => m[1]));
-  if (present.size < 5) {
+  if (theme && GALLERY_THEMES.has(theme) && present.size < 5) {
     const missing = pool.filter((id) => !present.has(id)).slice(0, 5 - present.size);
     if (missing.length) {
       const figures = missing
@@ -387,7 +428,7 @@ export function withSitePhotos(doc: string): string {
 function SiteFrame({ doc, title, device }: { doc: string; title: string; device: "desktop" | "phone" }) {
   return (
     <div className="rt-site-stage" data-device={device}>
-      <iframe title={title} srcDoc={withSitePhotos(doc)} sandbox={SANDBOX} referrerPolicy="no-referrer" allow="fullscreen; clipboard-write" />
+      <iframe title={title} srcDoc={withNavScrollFix(withSitePhotos(doc))} sandbox={SANDBOX} referrerPolicy="no-referrer" allow="fullscreen; clipboard-write" />
     </div>
   );
 }
@@ -463,6 +504,99 @@ function PhoneCheck({ doc, onResult }: { doc: string; onResult: (issues: PhoneIs
 
 type PhotoJob = { done: number; total: number; failed: number };
 
+/* Panneau de personnalisation sans code : champs simples au-dessus d'un
+   aperçu en direct. Chaque modification réécrit le HTML via les fonctions
+   pures de site-visual-editor.ts, puis « Appliquer » remplace le code du
+   message (onCode) — le visiteur ne voit jamais le HTML. */
+function VisualPanel({
+  code, live, title, device, onChange, onApply, onCancel,
+}: {
+  code: string;
+  live: string;
+  title: string;
+  device: "desktop" | "phone";
+  onChange: (code: string) => void;
+  onApply: () => void;
+  onCancel: () => void;
+}) {
+  const texts = siteTexts(code);
+  const images = listSiteImages(code);
+  const accent = detectAccent(code) ?? "#93C572";
+  const [urlDrafts, setUrlDrafts] = useState<Record<string, string>>({});
+  const upload = (oldSrc: string, file: File | undefined) => {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => { if (typeof reader.result === "string") onChange(replaceSiteImage(code, oldSrc, reader.result)); };
+    reader.readAsDataURL(file);
+  };
+  const sections: { kind: SectionKind; label: string }[] = [
+    { kind: "texte", label: "📝 Section texte" },
+    { kind: "galerie", label: "🖼 Galerie photos" },
+    { kind: "produits", label: "🛍 Produits" },
+    { kind: "contact", label: "📞 Contact / WhatsApp" },
+    { kind: "avis", label: "⭐ Avis clients" },
+  ];
+  return (
+    <div className="rt-visual">
+      <div className="rt-visual-fields">
+        <b>🎨 Personnaliser — sans code</b>
+        <label>Nom du site (onglet)
+          <input value={texts.title} onChange={(e) => onChange(applySiteTexts(code, { ...texts, title: e.target.value }))} />
+        </label>
+        <label>Grand titre
+          <input value={texts.heading} onChange={(e) => onChange(applySiteTexts(code, { ...texts, heading: e.target.value }))} />
+        </label>
+        <label>Texte d'introduction
+          <textarea rows={3} value={texts.intro} onChange={(e) => onChange(applySiteTexts(code, { ...texts, intro: e.target.value }))} />
+        </label>
+        <label>Couleur principale
+          <span className="rt-visual-color">
+            <input type="color" value={accent} onChange={(e) => onChange(swapAccent(code, e.target.value))} />
+            <code>{accent}</code>
+          </span>
+        </label>
+        {images.length ? (
+          <div className="rt-visual-images">
+            <b>Images et logo ({images.length}) — remplacez par un lien ou votre fichier</b>
+            {images.map((img) => (
+              <div className="rt-visual-img" key={img.src}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={img.src} alt="" aria-hidden="true" loading="lazy" />
+                <span className="rt-visual-img-main">
+                  <span>{img.isLogo ? "⭐ Logo" : img.alt || "Image"}</span>
+                  <input
+                    placeholder="https://… (nouvelle image)"
+                    value={urlDrafts[img.src] ?? ""}
+                    onChange={(e) => setUrlDrafts((d) => ({ ...d, [img.src]: e.target.value }))}
+                  />
+                </span>
+                <button type="button" className="rt-btn rt-btn--sm" disabled={!urlDrafts[img.src]?.trim()} onClick={() => onChange(replaceSiteImage(code, img.src, urlDrafts[img.src].trim()))}>Lien ✔</button>
+                <label className="rt-btn rt-btn--sm rt-visual-upload">📁 Fichier<input type="file" accept="image/*" hidden onChange={(e) => upload(img.src, e.target.files?.[0])} /></label>
+              </div>
+            ))}
+          </div>
+        ) : null}
+        <div className="rt-visual-sections">
+          <b>Ajouter au site :</b>
+          <div>
+            {sections.map((s) => (
+              <button key={s.kind} type="button" className="rt-btn rt-btn--sm" onClick={() => onChange(addSiteSection(code, s.kind))}>{s.label}</button>
+            ))}
+          </div>
+        </div>
+        <div className="rt-editor-actions">
+          <button type="button" className="rt-btn rt-btn--sm rt-btn--primary" onClick={onApply}>▶ Appliquer et voir le résultat</button>
+          <button type="button" className="rt-btn rt-btn--sm rt-btn--ghost" onClick={onCancel}>✕ Annuler</button>
+        </div>
+      </div>
+      <div className="rt-editor-live">
+        <span className="rt-editor-live-label">Aperçu en direct</span>
+        <SiteFrame doc={live} title={title} device={device} />
+      </div>
+    </div>
+  );
+}
+
 export function SiteBlock({
   code: rawCode,
   closed,
@@ -471,12 +605,15 @@ export function SiteBlock({
   onPublished,
   onFix,
   onCode,
+  onSide,
 }: {
   code: string;
   closed: boolean;
   pending: boolean;
   published?: string;
   onPublished: (url: string) => void;
+  /** ouvre ce site dans le panneau latéral du chat (vue partagée façon Arena) */
+  onSide?: (code: string) => void;
   /** sends the phone check's findings to the model as the next message */
   onFix?: (text: string) => void;
   /** replaces this page's code in the message (after the photo swap) */
@@ -485,9 +622,28 @@ export function SiteBlock({
   /* a film that calls a skeleton helper it forgot to define still plays (film-runtime.ts) */
   const code = useMemo(() => repairFilm(rawCode), [rawCode]);
   const [view, setView] = useState<"preview" | "code">("preview");
+  /* Éditeur intégré : le visiteur modifie le HTML et voit le résultat en
+     direct, puis applique — le code du message est remplacé (onCode). */
+  const [draft, setDraft] = useState<string | null>(null);
+  const [liveDoc, setLiveDoc] = useState("");
+  /* Personnalisation sans code : même principe que l'éditeur, mais piloté
+     par des champs (textes, couleur, images, sections) au lieu du HTML. */
+  const [vdraft, setVdraft] = useState<string | null>(null);
+  const [vlive, setVlive] = useState("");
+  useEffect(() => {
+    if (vdraft === null) return;
+    const t = setTimeout(() => setVlive(withStorageShim(withSitePhotos(vdraft))), 450);
+    return () => clearTimeout(t);
+  }, [vdraft]);
+  useEffect(() => {
+    if (draft === null) return;
+    const t = setTimeout(() => setLiveDoc(withStorageShim(withSitePhotos(draft))), 450);
+    return () => clearTimeout(t);
+  }, [draft]);
   const [device, setDevice] = useState<"desktop" | "phone">("desktop");
   const [full, setFull] = useState(false);
   const [publishing, setPublishing] = useState(false);
+  const [approvePublish, setApprovePublish] = useState(false);
   const [publishError, setPublishError] = useState("");
   const [copied, setCopied] = useState("");
   const [reload, setReload] = useState(0);
@@ -722,7 +878,7 @@ export function SiteBlock({
   );
 
   const publishButton = published ? null : (
-    <button type="button" className="rt-btn rt-btn--sm rt-btn--primary" onClick={() => void publish()} disabled={publishing}>
+    <button type="button" className="rt-btn rt-btn--sm rt-btn--primary" onClick={() => setApprovePublish(true)} disabled={publishing}>
       {publishing ? "Publishing…" : "🔗 Publish"}
     </button>
   );
@@ -803,12 +959,52 @@ export function SiteBlock({
         <RecordStage key={rec.token} doc={recDoc} width={rec.width} height={rec.height} title={title} />
       ) : view === "preview" ? (
         <SiteFrame key={reload} doc={doc} title={title} device={device} />
+      ) : draft !== null ? (
+        <div className="rt-editor">
+          <textarea
+            className="rt-editor-input"
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+            spellCheck={false}
+            aria-label="HTML editor"
+          />
+          <div className="rt-editor-live">
+            <span className="rt-editor-live-label">Aperçu en direct</span>
+            <SiteFrame doc={liveDoc || withStorageShim(withSitePhotos(draft))} title={title} device={device} />
+          </div>
+          <div className="rt-editor-actions">
+            <button
+              type="button"
+              className="rt-btn rt-btn--sm rt-btn--primary"
+              onClick={() => {
+                if (onCode) onCode(draft);
+                setDraft(null);
+                setView("preview");
+                flash("applied");
+              }}
+            >
+              ▶ Appliquer et voir le résultat
+            </button>
+            <button type="button" className="rt-btn rt-btn--sm rt-btn--ghost" onClick={() => setDraft(code)}>
+              ↩ Réinitialiser
+            </button>
+            <button type="button" className="rt-btn rt-btn--sm rt-btn--ghost" onClick={() => setDraft(null)}>
+              ✕ Annuler
+            </button>
+            <span className="rt-faint">{draft.split("\n").length} lignes — l'aperçu se met à jour pendant que vous écrivez</span>
+          </div>
+        </div>
       ) : (
         <pre className="rt-site-code">
           <code>{code}</code>
         </pre>
       )}
       <div className="rt-site-actions">
+        {onSide ? (
+          <button type="button" className="rt-btn rt-btn--sm rt-btn--primary" onClick={() => onSide(code)} title="اعرض المشروع في لوحة جنب الشات">
+            🖥️ في الجنب
+          </button>
+        ) : null}
         {exportButton}
         {publishButton}
         <button
@@ -830,6 +1026,29 @@ export function SiteBlock({
         <button type="button" className="rt-btn rt-btn--ghost rt-btn--sm" onClick={() => void navigator.clipboard?.writeText(code).then(() => flash("code"))}>
           {copied === "code" ? "Copied" : "Copy code"}
         </button>
+        {onCode ? (
+          <button
+            type="button"
+            className="rt-btn rt-btn--sm"
+            onClick={() => {
+              setDraft(code);
+              setView("code");
+            }}
+            title="Modifier le HTML directement, avec aperçu en direct"
+          >
+            {copied === "applied" ? "✔ Appliqué" : "✏️ Modifier le code"}
+          </button>
+        ) : null}
+        {onCode ? (
+          <button
+            type="button"
+            className="rt-btn rt-btn--sm rt-btn--primary"
+            onClick={() => { setVdraft(code); setView("preview"); }}
+            title="Personnaliser le site sans code : textes, couleur, images et logo, sections"
+          >
+            🎨 Personnaliser (sans code)
+          </button>
+        ) : null}
         {photos.length && onCode ? (
           <button
             type="button"
@@ -860,6 +1079,17 @@ export function SiteBlock({
           </>
         ) : null}
       </div>
+      {vdraft !== null && onCode ? (
+        <VisualPanel
+          code={vdraft}
+          live={vlive || withStorageShim(withSitePhotos(vdraft))}
+          title={title}
+          device={device}
+          onChange={setVdraft}
+          onCancel={() => setVdraft(null)}
+          onApply={() => { onCode(vdraft); setVdraft(null); flash("applied"); }}
+        />
+      ) : null}
       {photoNote ? <p className="rt-faint rt-photo-note">{photoNote}</p> : null}
       {canRecord ? (
         <div className="rt-rec-row">
@@ -955,6 +1185,50 @@ export function SiteBlock({
           </div>
         </div>
       ) : null}
+      {done ? (() => {
+        const audit = auditSiteComplet(doc);
+        return (
+          <div className={audit.complete ? "rt-phone-row rt-phone-row--ok" : "rt-phone-row rt-phone-row--bad"}>
+            <details>
+              <summary>🧪 Contrôle de complétude — Score : {audit.score}/100 · {audit.passed}/{audit.total} critères — {audit.complete ? "page complète ✔ (critères critiques au vert)" : "pas encore complète"}</summary>
+              <ul>
+                {audit.checks.map((c) => (
+                  <li key={c.label}>{c.ok ? "✅" : c.critical ? "🛑" : "⚠️"} {c.label}{c.detail ? ` — ${c.detail}` : ""}{c.ok ? "" : ` · 🎫 ${checkOwner(c.label)}`}</li>
+                ))}
+              </ul>
+            </details>
+            {!audit.complete && onFix ? (
+              <button type="button" className="rt-btn rt-btn--sm rt-btn--primary" onClick={() => onFix(completenessFixRequest(doc))}>
+                🧩 Compléter la page
+              </button>
+            ) : null}
+            {onFix && (!audit.complete || (issues && issues.length > 0)) ? (
+              <button type="button" className="rt-btn rt-btn--sm" onClick={() => onFix(observationFixRequest(doc, issues ?? []))} title="Audit + contrôle téléphone fusionnés : une seule correction complète">
+                🔁 Tout corriger (observation complète{audit.score ? ` · score ${audit.score}/100` : ""})
+              </button>
+            ) : null}
+          </div>
+        );
+      })() : null}
+      {done && onFix ? (
+        <div className="rt-phone-row">
+          <button type="button" className="rt-btn rt-btn--sm" onClick={() => onFix(variantRequest(doc))} title="Même site, autre direction de design : comparer avant de choisir">
+            🅱️ Générer la variante B (autre direction)
+          </button>
+        </div>
+      ) : null}
+      {done && siteMap(doc).length > 1 ? (
+        <div className="rt-phone-row">
+          <details>
+            <summary>🗺️ Carte du site — {siteMap(doc).length} sections (demande un changement par section : « dans #tarifs, … »)</summary>
+            <ul>
+              {siteMap(doc).map((s) => (
+                <li key={s.id}><code>#{s.id}</code>{s.heading ? ` — ${s.heading}` : ""}</li>
+              ))}
+            </ul>
+          </details>
+        </div>
+      ) : null}
       {phoneRow}
       {issues === null ? <PhoneCheck key={`${checkRun}`} doc={doc} onResult={onChecked} /> : null}
       {published ? (
@@ -966,11 +1240,35 @@ export function SiteBlock({
           <button type="button" className="rt-btn rt-btn--sm" onClick={() => void navigator.clipboard?.writeText(published).then(() => flash("link"))}>
             {copied === "link" ? "Copied" : "Copy link"}
           </button>
-          <button type="button" className="rt-btn rt-btn--ghost rt-btn--sm" onClick={() => void publish()} disabled={publishing} title="Publish this version (new link)">
+          <button type="button" className="rt-btn rt-btn--ghost rt-btn--sm" onClick={() => setApprovePublish(true)} disabled={publishing} title="Publish this version (new link)">
             {publishing ? "…" : "🔄 Publish again"}
           </button>
         </div>
       ) : null}
+      {approvePublish && done ? (() => {
+        const audit = auditSiteComplet(doc);
+        const open = audit.checks.filter((c) => !c.ok);
+        return (
+          <div className="rt-phone-row rt-phone-row--bad" role="dialog" aria-label="Approbation avant publication">
+            <p style={{ margin: "0 0 6px" }}><b>🙋 Approbation avant publication</b> — rien ne part en ligne sans ton oui (façon OpenAgents).</p>
+            <ul style={{ margin: "0 0 8px" }}>
+              <li>📊 Score de complétude : <b>{audit.score}/100</b> ({audit.passed}/{audit.total} critères)</li>
+              <li>🗺️ {siteMap(doc).length} section(s) : {siteMap(doc).map((s) => `#${s.id}`).join(" · ") || "—"}</li>
+              {open.length
+                ? open.map((c) => <li key={c.label}>{c.critical ? "🛑" : "⚠️"} {c.label} · 🎫 {checkOwner(c.label)}</li>)
+                : <li>✅ Aucun ticket ouvert</li>}
+            </ul>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              <button type="button" className="rt-btn rt-btn--sm rt-btn--primary" disabled={publishing} onClick={() => { setApprovePublish(false); void publish(); }}>
+                {audit.complete ? "✔ Approuver et publier" : "✔ Publier quand même (je sais ce qui manque)"}
+              </button>
+              <button type="button" className="rt-btn rt-btn--sm rt-btn--ghost" onClick={() => setApprovePublish(false)}>
+                Annuler
+              </button>
+            </div>
+          </div>
+        );
+      })() : null}
       {publishError ? <p className="rt-error" style={{ margin: "6px 0 0" }}>⚠ {publishError}</p> : null}
       {overlay}
     </div>

@@ -69,7 +69,7 @@ export const NEXUS_COPY: Record<Lang, NexusCopy> = {
     closeLead: "Le hub ne remplace rien — il rassemble. Chaque carte renvoie à la page qui tourne vraiment, avec sa preuve.",
     closeCta: "Ouvrir le hub →",
     quickTitle: "Actions rapides",
-    badges: ["88 pages", "66 outils", "7 agents", "9 checks", "72 conversions", "3 langues · RTL"],
+    badges: ["89 pages", "66 outils", "8 agents", "14 checks", "72 conversions", "3 langues · RTL"],
     hintBar: "Tip: maintiens Shift pour survol 3D · Tape / pour chercher",
   },
   en: {
@@ -104,7 +104,7 @@ export const NEXUS_COPY: Record<Lang, NexusCopy> = {
     closeLead: "The hub replaces nothing — it gathers. Every card links to the page that really runs, with its proof.",
     closeCta: "Open the hub →",
     quickTitle: "Quick actions",
-    badges: ["88 pages", "66 tools", "7 agents", "9 checks", "72 conversions", "3 langs · RTL"],
+    badges: ["89 pages", "66 tools", "8 agents", "14 checks", "72 conversions", "3 langs · RTL"],
     hintBar: "Tip: hold Shift for 3D hover · Press / to search",
   },
   ar: {
@@ -139,7 +139,7 @@ export const NEXUS_COPY: Record<Lang, NexusCopy> = {
     closeLead: "الـ hub لا يستبدل شيئًا — يجمع. كل بطاقة تحيل للصفحة التي تعمل حقًا بدليلها.",
     closeCta: "افتح الـ hub →",
     quickTitle: "إجراءات سريعة",
-    badges: ["88 صفحة", "66 أداة", "7 وكلاء", "9 فحوص", "72 تحويل", "3 لغات · RTL"],
+    badges: ["89 صفحة", "66 أداة", "8 وكلاء", "14 فحصاً", "72 تحويل", "3 لغات · RTL"],
     hintBar: "نصيحة: اضغط Shift لتمرير ثلاثي · اضغط / للبحث",
   },
 };

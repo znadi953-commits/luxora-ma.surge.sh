@@ -1,0 +1,48 @@
+/* Onboarding darija M4 — mobile-first : cibles tactiles >= 44px, safe-area iOS. */
+.lux-onb {
+  position: relative;
+  margin: max(12px, env(safe-area-inset-top)) auto 12px;
+  max-width: 680px;
+  width: calc(100% - 24px);
+  box-sizing: border-box;
+  background: #0b0d12;
+  color: #f2f4f8;
+  border: 1px solid #262b36;
+  border-radius: 18px;
+  padding: 20px 18px calc(16px + env(safe-area-inset-bottom));
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+  z-index: 5;
+}
+.lux-onb-x {
+  position: absolute; top: 8px; inset-inline-end: 8px;
+  width: 44px; height: 44px; border: 0; border-radius: 12px;
+  background: transparent; color: #9aa3b2; font-size: 17px; cursor: pointer;
+}
+.lux-onb-title { font-size: 20px; margin: 0 36px 8px 0; line-height: 1.45; }
+.lux-onb-lat { font-size: 15px; color: #c8d0de; }
+.lux-onb-sub { margin: 0 0 14px; color: #c8d0de; line-height: 1.7; font-size: 15px; }
+.lux-onb-chips { display: grid; gap: 8px; margin-bottom: 14px; }
+.lux-onb-chip {
+  min-height: 48px; text-align: start; padding: 10px 14px;
+  border-radius: 12px; border: 1px solid #2e3542; background: #141822;
+  color: #eef1f6; font-size: 15px; line-height: 1.5; cursor: pointer;
+}
+.lux-onb-chip:active { background: #1c2230; }
+.lux-onb-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.lux-onb-install, .lux-onb-start {
+  min-height: 48px; padding: 10px 18px; border-radius: 12px; border: 0;
+  font-size: 15px; font-weight: 700; cursor: pointer;
+}
+.lux-onb-install { background: #2f6fed; color: #fff; }
+.lux-onb-start { background: #f2f4f8; color: #0b0d12; margin-inline-start: auto; }
+.lux-onb-share {
+  min-height: 48px; display: inline-flex; align-items: center; padding: 0 14px;
+  border-radius: 12px; border: 1px solid #2e3542; color: #c8d0de;
+  text-decoration: none; font-size: 14px; box-sizing: border-box;
+}
+.lux-onb-hint { color: #9aa3b2; font-size: 13px; }
+.lux-onb-ret { margin: 12px 0 0; color: #8fd0a0; font-size: 14px; }
+@media (max-width: 480px) {
+  .lux-onb-title { font-size: 18px; }
+  .lux-onb-start { margin-inline-start: 0; width: 100%; }
+}

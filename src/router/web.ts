@@ -21,7 +21,8 @@ export type WebSource = {
 type Found = WebSource & { text: string };
 
 const UA = "Mozilla/5.0 (compatible; LuxoraStudio/1.0; +https://luxora-studio-blush.vercel.app)";
-const PAGE_CHARS = 7_000;
+const PAGE_CHARS = 14_000;
+const SUBPAGE_CHARS = 6_000;
 const WIKI_CHARS = 1_400;
 
 const URL_IN_TEXT = /https?:\/\/[^\s<>()"'`]+[^\s<>()"'`.,;:!?]/g;
@@ -59,9 +60,14 @@ function htmlToText(html: string): { title: string; text: string } {
   const main = /<(main|article)[\s>][\s\S]*?<\/\1>/i.exec(html)?.[0] ?? html;
   const text = decode(
     main
-      .replace(/<(script|style|noscript|svg|template|iframe|nav|footer|header|form|aside)[\s>][\s\S]*?<\/\1>/gi, " ")
+      .replace(/<(script|style|noscript|svg|template|iframe|form)[\s>][\s\S]*?<\/\1>/gi, " ")
       .replace(/<!--[\s\S]*?-->/g, " ")
-      .replace(/<(br|\/p|\/div|\/li|\/h[1-6]|\/tr|\/section|\/article)[^>]*>/gi, "\n")
+      .replace(/<h1[^>]*>/gi, "\n# ")
+      .replace(/<h2[^>]*>/gi, "\n## ")
+      .replace(/<h[3-6][^>]*>/gi, "\n### ")
+      .replace(/<li[^>]*>/gi, "\n- ")
+      .replace(/<a\s[^>]*href="(https?:[^"]+)"[^>]*>([\s\S]*?)<\/a>/gi, " [$2]($1) ")
+      .replace(/<(br|\/p|\/div|\/li|\/h[1-6]|\/tr|\/section|\/article|\/header|\/footer|\/nav|\/aside)[^>]*>/gi, "\n")
       .replace(/<[^>]+>/g, " "),
   )
     .replace(/[ \t\f\v\u00a0]+/g, " ")
@@ -85,18 +91,145 @@ async function fetchText(url: string, ms: number, signal?: AbortSignal): Promise
   return { type, body };
 }
 
+/** 🐟 Lecture via TinyFish Fetch (navigateur réel → markdown propre) :
+    rend les pages JavaScript que la lecture directe et Jina ratent.
+    Gratuit avec une clé du propriétaire (TINYFISH_API_KEY, agent.tinyfish.ai) ;
+    sans clé, cette voie est simplement inactive. */
+async function readPageViaTinyFish(url: string, signal?: AbortSignal): Promise<{ title: string; text: string } | null> {
+  const key = process.env.TINYFISH_API_KEY;
+  if (!key) return null;
+  try {
+    const response = await fetch("https://api.fetch.tinyfish.ai", {
+      method: "POST",
+      headers: { "X-API-Key": key, "Content-Type": "application/json" },
+      body: JSON.stringify({ urls: [url], format: "markdown" }),
+      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(30_000)]) : AbortSignal.timeout(30_000),
+      cache: "no-store",
+    });
+    if (!response.ok) return null;
+    const data = (await response.json().catch(() => null)) as { results?: { title?: string; text?: string; markdown?: string; content?: string }[] } | null;
+    const first = data?.results?.[0];
+    const text = (first?.text ?? first?.markdown ?? first?.content ?? "").trim();
+    if (text.length < 80) return null;
+    return { title: first?.title ?? "", text: text.slice(0, PAGE_CHARS) };
+  } catch {
+    return null;
+  }
+}
+
 export async function readPage(url: string, signal?: AbortSignal): Promise<{ title: string; text: string } | null> {
   const direct = await fetchText(url, 8_000, signal);
   if (direct) {
     const page = /html|xml/i.test(direct.type) ? htmlToText(direct.body) : { title: "", text: direct.body.trim() };
     if (page.text.length >= 400) return { title: page.title, text: page.text.slice(0, PAGE_CHARS) };
   }
+  /* pages JavaScript : navigateur réel TinyFish si la clé est là, sinon Jina */
+  const viaTinyFish = await readPageViaTinyFish(url, signal);
+  if (viaTinyFish) return viaTinyFish;
   /* pages built with JavaScript (or that refuse servers): Jina's free reader renders them */
   const reader = await fetchText(`https://r.jina.ai/${url}`, 15_000, signal);
   if (!reader || reader.body.trim().length < 80) return null;
   const title = /^Title:\s*(.+)$/m.exec(reader.body)?.[1]?.trim() ?? "";
   const text = reader.body.replace(/^(Title|URL Source|Published Time|Markdown Content):.*$/gm, "").trim();
   return { title, text: text.slice(0, PAGE_CHARS) };
+}
+
+/** Liens internes prometteurs d'un site (produit, tarifs, à-propos…) pour
+    lire un site entier, pas seulement sa page d'accueil. */
+function internalLinks(html: string, baseUrl: string, limit = 3): string[] {
+  const base = new URL(baseUrl);
+  const found: { url: string; score: number }[] = [];
+  for (const match of html.matchAll(/<a\s[^>]*href="([^"#]+)"[^>]*>([\s\S]*?)<\/a>/gi)) {
+    try {
+      const url = new URL(match[1]!, baseUrl);
+      if (url.origin !== base.origin || url.href === base.href) continue;
+      const label = `${url.pathname} ${match[2]!.replace(/<[^>]+>/g, " ")}`.toLowerCase();
+      const score = /(pricing|tarif|price|produit|product|service|fonction|feature|about|propos|solution|offre|plan|shop|boutique)/i.test(label) ? 2 : 1;
+      if (!found.some((item) => item.url === url.href)) found.push({ url: url.href, score });
+    } catch {
+      /* lien illisible */
+    }
+  }
+  return found.sort((a, b) => b.score - a.score).slice(0, limit).map((item) => item.url);
+}
+
+/** 🗺️ Carte complète d'un site source (façon `map` de Firecrawl) : TOUTES
+    les pages internes repérées depuis la page d'accueil (chemin + texte du
+    lien), pas seulement les 3 lues en profondeur. L'équipe voit ainsi
+    l'architecture entière du site à étudier/miroiter avant de décider. */
+function siteMapOf(html: string, baseUrl: string, limit = 30): string[] {
+  const base = new URL(baseUrl);
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const match of html.matchAll(/<a\s[^>]*href="([^"#]+)"[^>]*>([\s\S]*?)<\/a>/gi)) {
+    try {
+      const url = new URL(match[1]!, baseUrl);
+      if (url.origin !== base.origin || url.href === base.href) continue;
+      const key = url.pathname.replace(/\/$/, "") || "/";
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const label = match[2]!.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 50);
+      out.push(`- ${key}${label ? ` — ${label}` : ""}`);
+      if (out.length >= limit) break;
+    } catch {
+      /* lien illisible */
+    }
+  }
+  return out;
+}
+
+/** 🧾 Données structurées extraites d'une page (façon `extract` des outils
+    web-agents : pas que du texte, des FAITS réutilisables tels quels) —
+    téléphones, e-mails, liens WhatsApp et réseaux, prix affichés. Ces
+    données sont citées telles qu'écrites sur le site ; jamais inventées. */
+export function extractStructured(html: string): string[] {
+  const out: string[] = [];
+  const uniq = (items: string[], cap: number) => [...new Set(items.map((s) => s.trim()).filter(Boolean))].slice(0, cap);
+  const emails = uniq([...html.matchAll(/[\w.+-]+@[\w-]+\.[\w.]{2,}/g)].map((m) => m[0]), 4);
+  if (emails.length) out.push(`E-mails : ${emails.join(" · ")}`);
+  const tels = uniq(
+    [...html.matchAll(/(?:tel:|\+?\d[\d\s().-]{7,}\d)/gi)].map((m) => m[0].replace(/^tel:/i, "").replace(/\s+/g, " ")),
+    5,
+  ).filter((t) => t.replace(/\D/g, "").length >= 8);
+  if (tels.length) out.push(`Téléphones : ${tels.join(" · ")}`);
+  const socials = uniq(
+    [...html.matchAll(/https?:\/\/(?:www\.)?(wa\.me|api\.whatsapp\.com|instagram\.com|facebook\.com|tiktok\.com|linkedin\.com|youtube\.com|x\.com|twitter\.com)\/[^\s"'<>)]*/gi)].map((m) => m[0].replace(/[.,;]+$/, "")),
+    8,
+  );
+  if (socials.length) out.push(`WhatsApp & réseaux : ${socials.join(" · ")}`);
+  const textOnly = html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " ");
+  const prices = uniq(
+    [...textOnly.matchAll(/\d[\d\s.,]{1,12}\s?(?:MAD|DH|د\.م\.|€|EUR|\$|USD)/gi)].map((m) => m[0].replace(/\s+/g, " ")),
+    10,
+  );
+  if (prices.length) out.push(`Prix affichés : ${prices.join(" · ")}`);
+  return out;
+}
+
+/** Lecture profonde d'un lien : la page + ses pages internes clés, pour
+    extraire TOUTES les idées d'un site (ou le reconstruire) en une fois. */
+export async function readPageDeep(url: string, signal?: AbortSignal): Promise<{ title: string; text: string } | null> {
+  const direct = await fetchText(url, 8_000, signal).catch(() => null);
+  if (!direct || !/html|xml/i.test(direct.type)) return readPage(url, signal);
+  const page = htmlToText(direct.body);
+  const subs = internalLinks(direct.body, url);
+  const parts = [page.text.slice(0, PAGE_CHARS)];
+  const siteMap = siteMapOf(direct.body, url);
+  if (siteMap.length > 2) {
+    parts.push(`\n--- CARTE DU SITE SOURCE (toutes les pages internes repérées — architecture complète, à miroiter si on reconstruit « un site comme celui-ci ») ---\n${siteMap.join("\n")}`);
+  }
+  const structured = extractStructured(direct.body);
+  if (structured.length) {
+    parts.push(`\n--- DONNÉES STRUCTURÉES EXTRAITES (contacts et prix tels qu'écrits sur le site — à réutiliser tels quels dans une reconstruction, jamais inventés ni « corrigés ») ---\n${structured.map((s) => `- ${s}`).join("\n")}`);
+  }
+  for (const sub of subs) {
+    const subFetched = await fetchText(sub, 6_000, signal).catch(() => null);
+    if (!subFetched) continue;
+    const subPage = /html|xml/i.test(subFetched.type) ? htmlToText(subFetched.body) : { title: "", text: subFetched.body.trim() };
+    if (subPage.text.length > 200) parts.push(`\n--- PAGE INTERNE : ${sub} ---\n${subPage.text.slice(0, SUBPAGE_CHARS)}`);
+  }
+  if (parts.join("").length >= 400) return { title: page.title, text: parts.join("\n") };
+  return readPage(url, signal);
 }
 
 function siteOf(url: string): string {
@@ -283,7 +416,7 @@ export async function gatherWeb(turns: ChatMessage[], options: { search: boolean
   const [pages, searched] = await Promise.all([
     Promise.all(
       links.map(async (url) => {
-        const page = await readPage(url, options.signal).catch(() => null);
+        const page = await readPageDeep(url, options.signal).catch(() => null);
         return { url, page };
       }),
     ),
@@ -326,6 +459,10 @@ export async function gatherWeb(turns: ChatMessage[], options: { search: boolean
       lines.push(`[${item.n}] ${item.title} — ${item.url}`);
       lines.push(item.text ? item.text : "(this page could not be opened — say so if it matters)");
     }
+    lines.push(
+      "HOW TO USE LINKED PAGES: the user gave you this link so you would OPEN it and extract EVERYTHING useful — ideas, sections, offers, features, prices, structure — not a vague summary. If they ask to extract: give the complete inventory (sections in order, every idea/feature, key wording of headlines), and tag EACH extracted idea with the page it came from, TradingAgents-style — « [source : /pricing] » — so the owner sees what came from where, and never present a number, price or claim without its source page (if it is your own estimate, label it « hypothèse »). If they ask for something « like it / a copy / un clone »: rebuild it as an ORIGINAL page that takes the same ideas, structure and strengths — same sections, same kind of offer — in one complete ```html block, with fresh wording and your own visuals (never paste long passages of their text or their images: ideas and layout are reusable, their copy is theirs). When a CARTE DU SITE SOURCE is included, mirror that whole architecture: every important page of the map becomes an anchored section or a JS view, in the same order, reachable from the menu — not just the homepage. If the page could not be opened, say so plainly and ask for a screenshot or the text." +
+        "\nLEARNING (the Sites team must get stronger from every site it studies): whenever you analyse or rebuild a linked site, END your answer with a section titled exactly « 🧠 Leçons réutilisables » holding 3-5 short bullets: the reusable patterns this site teaches (hero formula, proof, CTA placement, pricing presentation, trust signals, what to avoid). The studio saves that section into the visitor's memory and reuses it on the next sites — write lessons that are general enough to reuse, never the site's own copy.",
+    );
   }
   if (searched) {
     const results = found.filter((item) => item.kind !== "page");

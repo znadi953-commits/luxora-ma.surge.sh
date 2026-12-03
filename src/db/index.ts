@@ -54,7 +54,16 @@ export function t(
     | "chat_memories"
     | "chat_quality_log"
     | "chat_exam_runs"
-    | "events",
+    | "chat_revisions"
+    | "inbound_leads"
+    | "chat_action_proposals"
+    | "iot_readings"
+    | "chat_jobs"
+    | "events"
+    | "sentinel_events"
+    | "sentinel_blocks"
+    | "sentinel_clients"
+    | "sentinel_checks",
 ): string {
   return `"${SCHEMA}".${name}`;
 }
@@ -495,6 +504,125 @@ const MIGRATIONS = [
      created_at timestamptz not null default now()
    )`,
   `create index if not exists chat_exam_created on ${t("chat_exam_runs")} (created_at desc)`,
+  /* Boucle d'amélioration fermée (pilier N4) : les fiches de révision
+     générées depuis le journal de qualité. Une fiche « appliquée » par le
+     propriétaire devient une leçon injectée aux chats suivants — c'est
+     l'application réelle, traçable et révocable, pas une promesse. */
+  `create table if not exists ${t("chat_revisions")} (
+     id bigserial primary key,
+     fingerprint text not null unique,
+     theme text not null,
+     title text not null,
+     detail text not null,
+     examples jsonb not null default '[]'::jsonb,
+     lesson text not null,
+     status text not null default 'proposée',
+     created_at timestamptz not null default now(),
+     applied_at timestamptz
+   )`,
+  `create index if not exists chat_revisions_status on ${t("chat_revisions")} (status, created_at desc)`,
+  /* Leads entrants du site (2026-11-23) : formulaire public → classification
+     déterministe → alerte Telegram du propriétaire avec boutons de statut.
+     Aucun envoi automatique au client (porte humaine). */
+  `create table if not exists ${t("inbound_leads")} (
+     id bigserial primary key,
+     name text not null,
+     contact text not null,
+     service text not null default '',
+     message text not null,
+     source text not null default 'site',
+     score integer not null default 0,
+     band text not null default 'froid',
+     status text not null default 'nouveau',
+     created_at timestamptz not null default now()
+   )`,
+  `create index if not exists inbound_leads_created on ${t("inbound_leads")} (created_at desc)`,
+  /* Actions externes graduées (pilier N4 n°4) : propositions numérotées du
+     chat, classées L1/L2/L3, jamais exécutées seules — la décision du
+     visiteur est enregistrée, l'exécution reste humaine ou outillée. */
+  `create table if not exists ${t("chat_action_proposals")} (
+     id bigserial primary key,
+     user_id text not null references ${t("users")}(id) on delete cascade,
+     kind text not null,
+     target text not null default '',
+     detail text not null default '',
+     risk text not null default 'L1',
+     status text not null default 'en attente',
+     created_at timestamptz not null default now(),
+     decided_at timestamptz
+   )`,
+  `create index if not exists chat_action_proposals_user on ${t("chat_action_proposals")} (user_id, created_at desc)`,
+  /* IoT bridge (lot « 30 réels » n°5) : télémétrie reçue des appareils du
+     propriétaire (ESP32…), analysée à l'arrivée ; aucun actionneur n'est
+     commandé par cette table. */
+  `create table if not exists ${t("iot_readings")} (
+     id bigserial primary key,
+     device text not null,
+     payload jsonb not null default '{}'::jsonb,
+     status text not null default 'ok',
+     alerts text not null default '',
+     created_at timestamptz not null default now()
+   )`,
+  `create index if not exists iot_readings_device on ${t("iot_readings")} (device, created_at desc)`,
+  /* Background workers (n°6) : tâches longues déposées par l'utilisateur,
+     exécutées par le cron ou à la demande ; résultat stocké, jamais d'envoi
+     externe implicite. */
+  `create table if not exists ${t("chat_jobs")} (
+     id bigserial primary key,
+     user_id text not null references ${t("users")}(id) on delete cascade,
+     kind text not null,
+     payload text not null default '',
+     status text not null default 'en attente',
+     result text not null default '',
+     created_at timestamptz not null default now(),
+     done_at timestamptz
+   )`,
+  `create index if not exists chat_jobs_status on ${t("chat_jobs")} (status, created_at asc)`,
+  /* SENTINEL (2026-11-23) : سجل الهجمات المكتشفة على الموقع + قائمة الحظر.
+     الكشف نفسه يتم في الـ proxy (ذاكرة) ؛ هاد الجداول للمثابرة ولوحة المالك. */
+  `create table if not exists ${t("sentinel_events")} (
+     id bigserial primary key,
+     ip text not null default '',
+     kind text not null default '',
+     severity text not null default 'low',
+     score int not null default 0,
+     detail text not null default '',
+     path text not null default '',
+     user_agent text not null default '',
+     blocked boolean not null default false,
+     created_at timestamptz not null default now()
+   )`,
+  `create index if not exists sentinel_events_recent on ${t("sentinel_events")} (created_at desc)`,
+  `create table if not exists ${t("sentinel_blocks")} (
+     ip text primary key,
+     reason text not null default '',
+     until timestamptz not null,
+     created_at timestamptz not null default now()
+   )`,
+  /* SENTINEL كمنتج (2026-11-23) : عملاء بمفاتيح API + سجل فحوصاتهم.
+     المفتاح كامل كيبان مرة وحدة عند التسجيل/التدوير — في DB غير الـ hash. */
+  `create table if not exists ${t("sentinel_clients")} (
+     id text primary key,
+     name text not null default '',
+     email text not null default '',
+     site text not null default '',
+     plan text not null default 'site',
+     key_hash text not null unique,
+     key_prefix text not null default '',
+     active boolean not null default true,
+     created_at timestamptz not null default now()
+   )`,
+  `create table if not exists ${t("sentinel_checks")} (
+     id bigserial primary key,
+     client_id text not null,
+     action text not null default 'allow',
+     tool text not null default '',
+     score int not null default 0,
+     ip text not null default '',
+     path text not null default '',
+     created_at timestamptz not null default now()
+   )`,
+  `create index if not exists sentinel_checks_client on ${t("sentinel_checks")} (client_id, created_at desc)`,
 ];
 
 let ready: Promise<void> | null = null;

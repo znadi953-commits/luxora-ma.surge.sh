@@ -17,6 +17,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     /* la page de l'agent : la première qu'un visiteur doit pouvoir lire, avec ses limites écrites */
     { url: `${origin}/agent`, lastModified, changeFrequency: "weekly", priority: 0.95 },
     { url: `${origin}/services`, lastModified, changeFrequency: "weekly", priority: 0.9 },
+    /* /plans : les packs en MAD demandés par le propriétaire (2026-11-30) — la page qu'un client
+       ouvre quand il veut un prix clair avant le catalogue détaillé. */
+    { url: `${origin}/plans`, lastModified, changeFrequency: "weekly", priority: 0.9 },
+    { url: `${origin}/orchestration`, lastModified, changeFrequency: "weekly", priority: 0.9 },
+    { url: `${origin}/connecter`, lastModified, changeFrequency: "monthly", priority: 0.8 },
     { url: `${origin}/inside`, lastModified, changeFrequency: "monthly", priority: 0.7 },
     { url: `${origin}/sequence`, lastModified, changeFrequency: "monthly", priority: 0.8 },
     /* /guichet: the desk that answers from the price list. It is the page a client opens when he
@@ -53,6 +58,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${origin}/travail`, lastModified, changeFrequency: "weekly", priority: 0.8 },
     { url: `${origin}/lead-catcher`, lastModified, changeFrequency: "weekly", priority: 0.9 },
     { url: `${origin}/site-doctor`, lastModified, changeFrequency: "weekly", priority: 0.95 },
+    { url: `${origin}/system`, lastModified, changeFrequency: "weekly", priority: 0.9 },
+    { url: `${origin}/tier1`, lastModified, changeFrequency: "weekly", priority: 0.92 },
     { url: `${origin}/nexus`, lastModified, changeFrequency: "weekly", priority: 0.98 },
     { url: `${origin}/login`, lastModified, changeFrequency: "monthly", priority: 0.4 },
     { url: `${origin}/terms`, lastModified, changeFrequency: "yearly", priority: 0.2 },

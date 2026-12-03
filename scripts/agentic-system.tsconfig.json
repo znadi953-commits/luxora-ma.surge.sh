@@ -29,6 +29,17 @@
     "../src/app-shell/app-nav.tsx",
     "../src/nav/sitemap.ts",
     "../src/proxy.ts",
-    "../src/app/sitemap.ts"
+    "../src/app/sitemap.ts",
+    "../src/obs/receipt.ts",
+    "../src/finops/budget-guard.ts",
+    "../src/sop/tenant-manifest.ts",
+    "../src/rag/neural-embedder.ts",
+    "../src/review/telegram-hitl.ts",
+    "../src/mcp/n8n-acp-bridge.ts",
+    "../src/tier1/presets.ts",
+    "../src/tier1-ui/tier1-client.tsx",
+    "../src/app/tier1/page.tsx",
+    "../src/app/api/tier1/simulate/route.ts",
+    "../src/app/api/telegram/hitl/route.ts"
   ]
 }

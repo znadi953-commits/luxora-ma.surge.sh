@@ -6,6 +6,7 @@ import { StudioNav } from "@/app-shell/app-nav";
 
 import { VIEWS, VIEW_LABELS, type GalleryView } from "./data";
 import { GpuQuotaPill } from "./gpu-quota";
+import { PlatformKey } from "./platform-key";
 import { AssetsIcon, HeartIcon, ImageIcon, VideoIcon } from "./icons";
 
 const VIEW_ICONS: Record<GalleryView, () => React.ReactNode> = {
@@ -124,6 +125,7 @@ export function Topbar({
           studio's liveness, the one place accent moves. */}
       <div className="ohf-bar ohf-enter-1 ohf-gpu-bar">
         <GpuQuotaPill busy={busy} />
+        <PlatformKey />
       </div>
 
       {/* The app menu: logo, token balance and every other tool behind ☰. */}

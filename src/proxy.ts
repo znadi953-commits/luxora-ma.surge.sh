@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
 import { readSession, SESSION_COOKIE } from "./auth/session";
+import { analyzeRequest, clientIpFrom, isBlocked, isHoneypot, recordLoginAttempt, recordThreats } from "./security/sentinel";
 import { DEVICE_COOKIE, DEVICE_COOKIE_OPTIONS, resolveDeviceId } from "./generation/device";
 
 const SITES_HOST = (() => {
@@ -17,6 +18,24 @@ const PUBLIC_PAGES = new Set([
   "/",
   "/login",
   "/signup",
+  /* M5-M12 : pages vitrines publiques (tarifs, pack SMB, SLA, partenaires,
+     examen public, pilote IoT) — aucun contenu client, elles doivent être
+     lisibles avant inscription, comme /echelle. */
+  "/tarifs",
+  "/pack-smb",
+  "/sla",
+  "/partenaires",
+  "/examen-public",
+  "/iot-pilote",
+  "/agents-gallery",
+  /* SENTINEL : صفحة المالك الدفاعية — الحارس داخل الصفحة (admin فقط، والباقي باب) */
+  "/sentinel",
+  /* SENTINEL كخدمة مستقلة لأي موقع/شركة : صفحة عرض عمومية بأثمنة سوق موثقة */
+  "/sentinel-service",
+  /* SENTINEL كمنتج : تسجيل العملاء ولوحتهم (بمفتاح API، ماشي بحساب موقع) */
+  "/sentinel-register",
+  "/sentinel-dashboard",
+  "/reset-owner",
   "/terms",
   "/privacy",
   "/refunds",
@@ -169,6 +188,16 @@ const PUBLIC_PAGES = new Set([
      a demand without opening an account. The demand is rate-limited inside /api/quote (six an hour
      per address) and written to our own table — nothing of anybody's is read back out. */
   "/services",
+  /* /plans (0cz142) : LA page unique des prix — packs, services et abonnements en MAD au même
+     endroit. Un client doit pouvoir la lire AVANT de décider, donc avant tout compte : elle ne
+     lit que des constantes, n'écrit rien et n'appelle aucun modèle. */
+  "/plans",
+  /* /orchestration (2026-11-30) : la vitrine de l'équipe d'agents (CrewAI/LangGraph/n8n/RAG/Ollama).
+     Page de présentation publique, constantes uniquement — un prospect la lit avant tout compte. */
+  "/orchestration",
+  /* /connecter (0cz158) : les QR des 47 agents — page publique à montrer/imprimer,
+     aucun contenu client, elle ne fait que lier vers /chat?agent=<id>. */
+  "/connecter",
   /* /guichet: the desk that answers from the price list. It is the page a client opens BEFORE he
      decides, so it cannot ask for the account he does not have yet — and it has nothing to protect:
      it reads the same constant tables /services prints, writes nothing, calls no model and keeps no
@@ -185,7 +214,13 @@ const PUBLIC_PAGES = new Set([
      private prompts, files, metrics and production health are deliberately not exposed. */
   "/system",
   /* /ceo uses the existing public graph API; private account/device checkpoints stay owner-scoped. */
-  /* "/chat" retiré des pages publiques : le site s'ouvre sur le compte (login/création), puis le chat. */
+  /* Entrée directe (2026-11-20, demande du propriétaire) : /chat est public —
+     le visiteur entre tout de suite dans la conversation d'essai (3 questions
+     gratuites gardées par cookie signé, aucun compte, rien de personnel).
+     Le compte reste proposé DANS le chat pour les modes complets ; il n'est
+     plus un mur devant la porte. */
+  /* /chat لم يعد هنا (2026-11-23، طلب المالك) : التسجيل أولًا (Google أو
+     إيميل) ثم الدخول — الزائر بلا حساب يتحول إلى /login?next=/chat. */
   "/phone-guard",
   "/receptionniste",
   "/production",
@@ -220,6 +255,9 @@ const PUBLIC_PAGES = new Set([
      person it is written for is exactly the one who will not send a private recording to an account
      he has to create first. No model, no key, no quota: the page cannot cost us a cent. */
   "/verify",
+  /* /tier1: Multi-tenant SOP, FinOps MAD quota, signed Telegram HITL & SHA-256 execution receipt
+     governance console — deterministic, zero model cost, public sample. */
+  "/tier1",
 ]);
 
 /* API routes that do their own checks: sign-in/up, payment webhooks (signed by the payment
@@ -229,6 +267,16 @@ const PUBLIC_API = [
      gratuits, sans modèle et sans clé, donc un visiteur sans compte y a droit — la route pose
      elle-même une limite de dix plans par heure et par adresse. Le mode « exécuter » lance des
      outils qui coûtent : la route exige alors un compte et débite avant de lancer. */
+  /* SENTINEL : التقرير الداخلي (مفتاح CRON_SECRET) + API المالك (تتحقق بنفسها) */
+  "/api/sentinel",
+  /* وكيل Telegram : webhook محمي بالسر + chat_id ديال المالك داخل المسار */
+  "/api/telegram/webhook",
+  "/api/telegram/hitl",
+  "/api/tier1",
+  /* تقرير الاكتشافات الأسبوعي : Bearer CRON_SECRET أو المالك، داخل المسار */
+  "/api/cron/rapport",
+  /* Formulaire lead public de la landing : la route pose ses propres gardes (honeypot, rate limit, validation) */
+  "/api/intake/lead",
   "/api/atelier",
   /* deterministic multipart conversion; the route validates the closed target list, signatures,
      sizes and rate limit itself. No account data is read or written. */
@@ -252,6 +300,8 @@ const PUBLIC_API = [
   "/api/billing/webhook/",
   "/api/v1/",
   "/api/health",
+  "/api/pricing",
+  "/api/auth/owner-reset",
   /* the deliverability reader behind /delivrabilite: four public DNS lookups on a domain the visitor
      types. It stores nothing, it sends nothing, and it meters itself inside the route (forty an hour
      per address). The page cannot work signed out without it. */
@@ -403,7 +453,7 @@ function isPublic(pathname: string): boolean {
   return PUBLIC_API.some((prefix) => pathname.startsWith(prefix));
 }
 
-export async function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest, event?: { waitUntil: (p: Promise<unknown>) => void }) {
   const { pathname } = request.nextUrl;
 
   /* Pages published from the chat are public links. Their own domain
@@ -412,22 +462,69 @@ export async function proxy(request: NextRequest) {
   const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? "";
   if (SITES_HOST && host === SITES_HOST) return new NextResponse("Not found", { status: 404 });
 
+  /* SENTINEL (2026-11-23) — الوكيل الدفاعي : كشف الاختراق قبل أي شيء آخر.
+     يحظر الـ IP المتجاوز للعتبة، يصطاد المصيدة، ويرسل تقريرًا داخليًا
+     (حفظ في DB + تنبيه Telegram) بلا إبطاء الطلب. صفحات المالك مستثناة
+     حتى يقدر يفك الحظر. */
+  /* إخفاء ZINJAN (2026-11-23، طلب المالك) : صفحات SENTINEL ما بقاتش تبان
+     في الموقع الرئيسي « من الجدر » — العميل كيتحول للشات، والخدمة تعيش
+     في موقع zinjan المستقل + أوامر الشات السرية. الـ API كتبقى خدامة
+     (موقع zinjan والعملاء كيستعملوها). */
+  if (["/sentinel", "/sentinel-service", "/sentinel-register", "/sentinel-dashboard"].includes(pathname)) {
+    return NextResponse.redirect(new URL("/chat", request.url));
+  }
+
+  const sentinelExempt = pathname === "/sentinel" || pathname.startsWith("/api/sentinel");
+  if (!sentinelExempt) {
+    const ip = clientIpFrom(request.headers);
+    if (ip && isBlocked(ip)) {
+      return new NextResponse("Blocked by SENTINEL — contact the site owner if this is a mistake.", { status: 403 });
+    }
+    const userAgent = request.headers.get("user-agent") ?? "";
+    const threats = analyzeRequest({ method: request.method, pathname, search: request.nextUrl.search, userAgent });
+    if (request.method === "POST" && (pathname === "/api/auth/login" || pathname === "/api/auth/signup")) {
+      if (recordLoginAttempt(ip)) threats.push({ kind: "bruteforce", severity: "high", score: 12, detail: "Too many auth attempts (brute force)" });
+    }
+    if (threats.length > 0) {
+      const verdict = recordThreats(ip, threats);
+      const top = threats.reduce((a, b) => (b.score > a.score ? b : a), threats[0]);
+      const payload = { ip, kind: top.kind, severity: top.severity, score: verdict.total, detail: threats.map((t) => t.detail).join("; "), path: `${pathname}${request.nextUrl.search}`.slice(0, 300), userAgent, blocked: verdict.blocked };
+      const report = fetch(`${request.nextUrl.origin}/api/sentinel/report`, {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-sentinel-key": process.env.CRON_SECRET ?? "" },
+        body: JSON.stringify(payload),
+      }).catch(() => null);
+      if (event?.waitUntil) event.waitUntil(report); else void report;
+
+      if (isHoneypot(pathname)) {
+        /* المصيدة كتجاوب عادي باش ما يعرفش المهاجم أنه مكتشف — بيانات وهمية. */
+        return new NextResponse("APP_ENV=production\nAPP_DEBUG=false\nDB_HOST=localhost\n# nothing to see here\n", { status: 200, headers: { "content-type": "text/plain" } });
+      }
+      if (verdict.blocked || top.severity === "high") {
+        return new NextResponse("Forbidden — SENTINEL flagged this request.", { status: 403 });
+      }
+      /* « الضربة » الدفاعية الثانية : الإبطاء (tarpit). طلب مشبوه متوسط
+         كيتعطل ثواني — الماسح الآلي كيخسر الوقت والمال، والعميل الحقيقي
+         ما كيحس بوالو لأنه ما كيديرش طلبات مشبوهة. */
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+    }
+  }
+
   /* Le site s'ouvre directement sur le chat, comme ChatGPT/Claude : un client qui
      arrive sur la racine tombe sur la conversation (essai gratuit, puis compte),
      pas sur une page vitrine. L'ancienne page d'accueil reste dans le code
      (src/app/page.tsx) mais n'est plus servie à la racine. */
-  if (pathname === "/") {
-    const cookie = request.cookies.get(SESSION_COOKIE)?.value ?? "";
-    const session = cookie ? await readSession(cookie).catch(() => null) : null;
-    return NextResponse.redirect(new URL(session ? "/chat" : "/login?next=/chat", request.url));
-  }
+  /* Page d'entrée NEON (2026-11-23, demande du propriétaire) : le client voit
+     d'abord la landing (style FUTURA/Meteonets), puis le bouton principal le
+     mène droit au chat — aucun mur de connexion. Un visiteur déjà connecté
+     va, lui, directement au chat (bloc ci-dessous). */
 
   /* The landing page is cached for everyone; a visitor who is already signed in is sent to their
      dashboard here, in the proxy, where the cookie is read anyway — the page itself stays a static
      document that the edge can keep. */
   if (pathname === "/" && (request.cookies.get(SESSION_COOKIE)?.value ?? "")) {
     const session = await readSession(request.cookies.get(SESSION_COOKIE)?.value).catch(() => null);
-    if (session) return NextResponse.redirect(new URL("/home", request.url));
+    if (session) return NextResponse.redirect(new URL("/chat", request.url));
   }
 
   /* Un compte déjà connecté n'a rien à faire devant le formulaire. Même vérification que pour la
@@ -437,7 +534,7 @@ export async function proxy(request: NextRequest) {
      renverrait ici. C'est ce qui permet à /login et /signup de rester des pages en cache. */
   if ((pathname === "/login" || pathname === "/signup") && (request.cookies.get(SESSION_COOKIE)?.value ?? "")) {
     const session = await readSession(request.cookies.get(SESSION_COOKIE)?.value).catch(() => null);
-    if (session) return NextResponse.redirect(new URL("/home", request.url));
+    if (session) return NextResponse.redirect(new URL("/chat", request.url));
   }
 
   if (!isPublic(pathname)) {

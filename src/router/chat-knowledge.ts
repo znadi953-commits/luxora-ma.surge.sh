@@ -10,6 +10,8 @@ import { SOURCES as LEARN_SOURCES, library as learnLibrary } from "@/learn/sourc
 import { matchOpenStax, matchReferenceBooks, searchGutenberg, type OpenBook } from "@/assistant/open-books";
 import { USER_DOCS } from "@/assistant/user-docs";
 import { CHAT_DOCS } from "@/router/chat-docs";
+import { MATH_LIBRARY } from "@/router/math-library";
+import { PROMPT_LIBRARY } from "@/router/prompt-library";
 import { AGENCY_INVITED_TOTAL, SPECIALISTS_TOTAL, STUDIO_TOTAL } from "@/router/chat-agents48";
 import { graphContext } from "@/router/knowledge-graph";
 
@@ -105,6 +107,16 @@ function index(): Entry[] {
   for (const p of AGENT_PRODUCTS) {
     const text = `${p.name} (agent produit) — ${p.role}`;
     entries.push({ title: p.name, href: p.href, text, words: words(text) });
+  }
+  /* مكتبة الرياضيات ديال الاستوديو (2026-11-23) : وثائق بحثية كيقراها
+     الوكيل الرياضياتي عبر الاسترجاع — « يهز المعلومات من بيانات الموقع ». */
+  for (const doc of MATH_LIBRARY) {
+    entries.push({ title: doc.title, text: doc.text, words: words(`${doc.title} ${doc.topic} ${doc.text}`) });
+  }
+  /* مكتبة الـ Prompts (2026-11-23, مصادر المالك): مصادر الـ prompts المعتمدة
+     وطريقة الاستوديو لصناعة prompt/system prompt — كتسترجع ملي الزائر يطلب prompt. */
+  for (const doc of PROMPT_LIBRARY) {
+    entries.push({ title: doc.title, text: doc.text, words: words(`${doc.title} ${doc.topic} ${doc.text}`) });
   }
   const learnText = "Learn — la page d'apprentissage du site : on donne un objectif (ex. apprendre Python, le backend, le design), un niveau (débutant, intermédiaire, avancé) et des minutes par jour ; le site construit un parcours par étapes depuis sept sources libres lues en direct, avec des leçons et des cartes mentales. Aucun contenu copié : chaque étape renvoie à la ressource d'origine. Apprendre, cours, formation, parcours, roadmap, tutoriel, تعلم, دروس, دراسة, كورسات, بغيت نتعلم.";
   entries.push({ title: "Learn — parcours d'apprentissage", href: "/learn", text: learnText, words: words(learnText) });
@@ -216,6 +228,10 @@ export async function retrieveChatKnowledge(question: string, limit = 9): Promis
     hallucinations: ["hallucinations"], modeles: ["model", "models"], modele: ["model"], donnees: ["data"],
     reponses: ["responses", "answers"], reponse: ["response"], risques: ["risks"], risque: ["risk"],
     multimodal: ["multimodal"], avance: ["advanced"], avances: ["advanced"], introduction: ["introduction"],
+    gravitationnelles: ["gravitational", "gravity"], gravitationnelle: ["gravitational"], ondes: ["waves", "wave"],
+    proteines: ["protein", "proteins"], proteine: ["protein"], structures: ["structure"], structure: ["structure", "structures"],
+    prediction: ["prediction", "predicting"], predictions: ["prediction"], apprentissage: ["learning"], profond: ["deep"],
+    institutions: ["collaboration", "university", "institutions"], participent: ["collaboration"], participants: ["collaboration"],
     conclusion: ["conclusion"], alignement: ["alignment"], problemes: ["challenges", "issues"], cout: ["cost"],
     ameliorer: ["improve", "improvement"], precision: ["accuracy", "precision"], sources: ["sources", "source"],
   };
@@ -228,34 +244,66 @@ export async function retrieveChatKnowledge(question: string, limit = 9): Promis
      combiné au comptage lexical historique. Étiqueté honnêtement : des
      vecteurs TF-IDF du dépôt, pas des embeddings neuronaux d'un fournisseur. */
   const vectors = chunkVectors();
-  const qVec = new Map<string, number>();
-  for (const w of qDoc) qVec.set(w, (qVec.get(w) ?? 0) + 1);
-  for (const [w, n] of qVec) qVec.set(w, n * (vectors.idf.get(w) ?? 1));
-  const qNorm = Math.sqrt([...qVec.values()].reduce((sum, v) => sum + v * v, 0)) || 1;
-  let docBlock = "";
-  for (const d of [...USER_DOCS, ...CHAT_DOCS]) {
-    const chunks = d.chunks
-      .map((c, ci) => {
+  /* Étape « Agentic RAG » 1+3+5, en déterministe :
+     (1) la question est analysée et DÉJÀ réécrite par expansion
+         (pont FR→EN ci-dessus) avant toute recherche ;
+     (3) les passages candidats de TOUS les documents sont reclassés
+         globalement (rerank) — plus de top-3 par document qui noie les
+         meilleurs passages des gros documents ;
+     (5) si la recherche ne ramène rien, la requête est réécrite une
+         seconde fois (pont inverse EN→FR + termes longs seuls) et
+         relancée — la boucle du schéma, sans opinion de modèle. */
+  type Candidate = { title: string; page: number; text: string; score: number };
+  const scoreChunks = (terms: Set<string>): Candidate[] => {
+    const qv = new Map<string, number>();
+    for (const w of terms) qv.set(w, (qv.get(w) ?? 0) + 1);
+    for (const [w, n] of qv) qv.set(w, n * (vectors.idf.get(w) ?? 1));
+    const qn = Math.sqrt([...qv.values()].reduce((sum, v) => sum + v * v, 0)) || 1;
+    const all: Candidate[] = [];
+    for (const d of [...USER_DOCS, ...CHAT_DOCS]) {
+      d.chunks.forEach((c, ci) => {
         const cw = words(c.text);
         let lexical = 0;
-        for (const w of qDoc) if (cw.has(w)) lexical += 1;
+        for (const w of terms) if (cw.has(w)) lexical += 1;
         const v = vectors.byDoc.get(`${d.title}#${ci}`);
         let cosine = 0;
         if (v && v.norm) {
           let dot = 0;
-          for (const [w, qv] of qVec) {
-            const cv = v.vec.get(w);
-            if (cv) dot += qv * cv;
-          }
-          cosine = dot / (qNorm * v.norm);
+          for (const [w, val] of qv) { const cv = v.vec.get(w); if (cv) dot += val * cv; }
+          cosine = dot / (qn * v.norm);
         }
-        return { c, score: lexical + cosine * 8, lexical, cosine };
-      })
-      .filter((x) => x.lexical >= 2 || x.cosine >= 0.08)
-      .sort((a, b) => b.score - a.score)
-      .slice(0, 3);
-    for (const { c } of chunks) docBlock += `\n- [${d.title}, page ${c.page}] ${c.text}`;
+        if (lexical >= 2 || cosine >= 0.08) all.push({ title: d.title, page: c.page, text: c.text, score: lexical + cosine * 8 });
+      });
+    }
+    all.sort((a, b) => b.score - a.score);
+    /* Rerank global MAIS plafond de 3 passages par document : sans lui,
+       un document « carte générale » qui cite tous les sujets noie les
+       passages précis des documents spécialisés. */
+    const seen = new Set<string>();
+    const perDoc = new Map<string, number>();
+    return all.filter((c) => {
+      const k = `${c.title}#${c.page}`;
+      if (seen.has(k)) return false;
+      const n = perDoc.get(c.title) ?? 0;
+      if (n >= 3) return false;
+      seen.add(k); perDoc.set(c.title, n + 1);
+      return true;
+    }).slice(0, 10);
+  };
+  let candidates = scoreChunks(qDoc);
+  let rewriteNote = "";
+  if (!candidates.length) {
+    const terms2 = new Set(qDoc);
+    for (const [fr, ens] of Object.entries(DOC_BRIDGE)) for (const en of ens) if (qDoc.has(en)) terms2.add(fr);
+    for (const w of q) if (w.length >= 6) terms2.add(w);
+    if (terms2.size > qDoc.size) {
+      const retry = scoreChunks(terms2);
+      if (retry.length) { candidates = retry; rewriteNote = "\n(recherche documentaire élargie : première requête sans passage, requête réécrite puis relancée)"; }
+    }
   }
+  let docBlock = "";
+  for (const c of candidates) docBlock += `\n- [${c.title}, page ${c.page}] ${c.text}`;
+  if (docBlock && rewriteNote) docBlock = rewriteNote + docBlock;
   try {
     const graph = graphContext(question);
     if (graph) extra += graph;

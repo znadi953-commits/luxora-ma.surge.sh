@@ -1,0 +1,29 @@
+/* SENTINEL كخدمة — صفحة عرض عمومية ستايل NEON */
+.svc { background: radial-gradient(900px 520px at 85% 0%, rgba(123,63,242,.4), transparent 60%), #07070a; color: #f2f2f5; font-family: system-ui, sans-serif; min-height: 100dvh; padding: 56px clamp(16px,5vw,64px) 80px; box-sizing: border-box; }
+.svc-hero, .svc-sec { max-width: 1100px; margin: 0 auto; }
+.svc-kicker { color: #c6f52e; font-weight: 800; letter-spacing: .14em; }
+.svc-hero h1 { font-size: clamp(34px,5.5vw,62px); font-weight: 900; line-height: 1.15; text-transform: uppercase; margin: 12px 0 16px; }
+.svc-hero h1 span { color: #e14eda; }
+.svc-sub { color: #c9c9d6; font-size: 18px; line-height: 1.85; max-width: 760px; }
+.svc-cta { display: flex; gap: 12px; flex-wrap: wrap; margin: 24px 0 14px; }
+.svc-btn { background: #c6f52e; color: #0a0f00; font-weight: 900; border-radius: 999px; padding: 15px 28px; text-decoration: none; font-size: 17px; }
+.svc-btn-ghost { border: 1.5px solid #3a3a48; color: #eee; font-weight: 700; border-radius: 999px; padding: 14px 24px; text-decoration: none; }
+.svc-proof { color: #8f8fa3; } .svc-proof b { color: #fff; }
+.svc-sec { margin-top: 56px; }
+.svc-sec h2 { font-size: clamp(26px,4vw,40px); font-weight: 900; text-transform: uppercase; }
+.svc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-top: 20px; }
+.svc-card, .svc-plan { background: #101018; border: 1.5px dashed #2e2e40; border-radius: 24px; padding: 24px 22px; }
+.svc-card span { color: #c6f52e; font-weight: 900; }
+.svc-card h3, .svc-plan h3 { margin: 10px 0 8px; font-size: 21px; }
+.svc-card p, .svc-plan li { color: #b9b9ca; line-height: 1.7; }
+.svc-honest { background: #1a0f1e; border: 1px solid #e14eda; border-radius: 18px; padding: 16px 20px; line-height: 1.85; color: #f0d7f5; margin-top: 20px; }
+.svc-tools { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.svc-tool { background: #101018; border: 1px solid #2e2e40; border-radius: 14px; padding: 10px 14px; display: flex; flex-direction: column; }
+.svc-tool b { color: #fff; font-size: 14px; } .svc-tool small { color: #e14eda; font-weight: 700; }
+.svc-tool--more b { color: #c6f52e; }
+.svc-note { color: #8f8fa3; line-height: 1.85; margin-top: 16px; font-size: 14.5px; }
+.svc-note code { color: #c6f52e; }
+.svc-price { font-size: 38px; font-weight: 900; color: #c6f52e; margin: 6px 0; } .svc-price small { font-size: 14px; color: #aaa; }
+.svc-plan ul { list-style: none; padding: 0; margin: 12px 0; display: grid; gap: 6px; }
+.svc-market { color: #8f8fa3; font-size: 13.5px; line-height: 1.6; }
+.svc-plan a { color: #c6f52e; font-weight: 800; text-decoration: none; }

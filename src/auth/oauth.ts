@@ -92,7 +92,7 @@ export function readStateCookie(raw: string): { s: string; v: string; n: string 
   try {
     const parsed = JSON.parse(Buffer.from(raw, "base64url").toString("utf8")) as { s?: unknown; v?: unknown; n?: unknown };
     if (typeof parsed.s !== "string" || typeof parsed.v !== "string") return null;
-    return { s: parsed.s, v: parsed.v, n: typeof parsed.n === "string" ? parsed.n : "/home" };
+    return { s: parsed.s, v: parsed.v, n: typeof parsed.n === "string" ? parsed.n : "/chat" };
   } catch {
     return null;
   }
@@ -107,8 +107,8 @@ export function sameState(a: string, b: string): boolean {
 /** Where a login may land: a path on this site, never an address somewhere else. */
 export function safeNext(next: string): string {
   const value = (next ?? "").trim();
-  if (!value.startsWith("/") || value.startsWith("//")) return "/home";
-  if (value.includes("\\") || /^\/(login|signup)/.test(value)) return "/home";
+  if (!value.startsWith("/") || value.startsWith("//")) return "/chat";
+  if (value.includes("\\") || /^\/(login|signup)/.test(value)) return "/chat";
   return value.slice(0, 200);
 }
 

@@ -1,0 +1,63 @@
+# Checks the live site every day at 06:20 UTC: uptime, speed, the security headers, the
+# canonical host. When a check fails, an issue is opened with the evidence (GitHub emails the
+# owner) and it closes itself when the site is healthy again.
+name: Site health
+
+on:
+  schedule:
+    - cron: "20 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      SITE: ${{ vars.SITE_URL || 'https://luxora-studio-blush.vercel.app' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v8
+        with:
+          python-version: "3.13"
+      - name: Run the health check
+        id: check
+        run: |
+          set +e
+          python3 scripts/audit/audit_health.py --base "$SITE" --report health.md
+          echo "code=$?" >> "$GITHUB_OUTPUT"
+      - name: Keep the report
+        uses: actions/upload-artifact@v4
+        with:
+          name: site-health
+          path: health.md
+          if-no-files-found: ignore
+      - name: Open or close the issue
+        if: always()
+        uses: actions/github-script@v9
+        env:
+          CODE: ${{ steps.check.outputs.code }}
+        with:
+          script: |
+            const fs = require("fs");
+            const failed = process.env.CODE !== "0";
+            const report = fs.existsSync("health.md") ? fs.readFileSync("health.md", "utf8") : "no report";
+            const summary = report.split("\n").slice(0, 4).join("\n");
+            const title = "🔴 Site health needs attention";
+            const open = await github.paginate(github.rest.issues.listForRepo, { ...context.repo, state: "open", per_page: 100 });
+            const issue = open.find((item) => item.title === title && !item.pull_request);
+            if (failed) {
+              const body = `${summary}\n\n<details><summary>full report</summary>\n\n${report}\n\n</details>\n\nRun \`python3 scripts/audit/audit_health.py --base ${process.env.SITE}\` to see it again.`;
+              if (issue) await github.rest.issues.createComment({ ...context.repo, issue_number: issue.number, body });
+              else await github.rest.issues.create({ ...context.repo, title, body });
+              core.setFailed("health check failed");
+            } else {
+              core.info(summary);
+              if (issue) {
+                await github.rest.issues.createComment({ ...context.repo, issue_number: issue.number, body: `✅ Healthy again — ${summary}` });
+                await github.rest.issues.update({ ...context.repo, issue_number: issue.number, state: "closed" });
+              }
+            }

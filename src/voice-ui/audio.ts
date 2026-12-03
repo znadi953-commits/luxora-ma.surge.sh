@@ -183,7 +183,11 @@ export function useRecorder(maxSeconds = 600) {
   const start = useCallback(async () => {
     setError("");
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
-      setError("This browser cannot record — choose a file instead.");
+      setError(
+        window.isSecureContext
+          ? "Ce navigateur ne peut pas enregistrer — ouvrez le site directement dans Chrome ou Edge à jour."
+          : "Le micro exige une page sécurisée (HTTPS) ouverte directement dans le navigateur — pas dans un aperçu intégré.",
+      );
       return false;
     }
     try {
@@ -213,7 +217,16 @@ export function useRecorder(maxSeconds = 600) {
       return true;
     } catch (caught) {
       cleanup();
-      setError(caught instanceof Error && caught.name === "NotAllowedError" ? "Allow the microphone to record." : "Could not start the microphone.");
+      const name = caught instanceof Error ? caught.name : "";
+      if (name === "NotAllowedError" || name === "SecurityError") {
+        setError("Micro refusé — cliquez le cadenas dans la barre d'adresse et autorisez le microphone. Si vous êtes dans un aperçu intégré, ouvrez le site directement dans le navigateur.");
+      } else if (name === "NotFoundError" || name === "OverconstrainedError") {
+        setError("Aucun microphone trouvé sur cet appareil — branchez un micro ou un casque, puis réessayez.");
+      } else if (name === "NotReadableError" || name === "AbortError") {
+        setError("Le micro est déjà utilisé par une autre application — fermez-la, puis réessayez.");
+      } else {
+        setError("Impossible de démarrer le microphone sur ce navigateur — essayez Chrome ou Edge à jour.");
+      }
       return false;
     }
   }, [cleanup, maxSeconds, stop]);
