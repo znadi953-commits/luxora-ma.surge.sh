@@ -54,6 +54,11 @@
     "../src/handoff/human-handoff.tsx",
     "../src/app/api/handoff/route.ts",
     "../src/receptionniste/receptionniste-client.tsx",
-    "../src/lead-catcher-ui/lead-catcher-client.tsx"
+    "../src/lead-catcher-ui/lead-catcher-client.tsx",
+    "../src/rag/rag-anything.ts",
+    "../src/app/api/rag/anything/route.ts",
+    "../src/router/rag-anything-chat.ts",
+    "../src/rag-ui/rag-client.tsx",
+    "../src/app/rag/page.tsx"
   ]
 }

@@ -12,10 +12,10 @@ import "@/rag-ui/rag.css";
    printed with its scores. No model is called on this page, so nothing here can be a claim. */
 
 export const metadata: Metadata = {
-  title: "Retrieval — les quatre étages de la recherche",
+  title: "RAG-Anything & LightRAG — Recherche Multimodale, Tableaux, LaTeX, Images VLM & Graphe",
   description:
-    "Mots-clés, vecteur, fusion RRF et rerank : les quatre classements d'une recherche hybride, calculés ici, avec leurs scores, leurs sources et le banc d'essai qui mesure chaque étage.",
-  robots: { index: false, follow: false },
+    "Studio RAG-Anything natif : ingestion PDF, Word, Excel, PowerPoint, LaTeX et Images VLM, graphe de connaissances cross-modal LightRAG, triple fusion RRF (BM25 + Vecteur 768d + Graphe) et banc d'essai.",
+  robots: { index: true, follow: true },
 };
 
 export default function RagPage() {

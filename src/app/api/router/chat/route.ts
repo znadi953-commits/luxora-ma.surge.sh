@@ -26,6 +26,7 @@ import { DESIGN_TRAINING_UNIVERSAL, designSpecInstructions, selectDesignSpec } f
 import { PALETTE_INTENT, generatePalette } from "@/router/palette";
 import { NAME_INTENT, ICON_INTENT, generateNames, generateIcons } from "@/router/generators";
 import { REA_CHAT_TRIGGER, runReaForChat } from "@/router/rea-chat";
+import { RAG_ANYTHING_TRIGGER, runRagAnythingForChat } from "@/router/rag-anything-chat";
 
 /* Streaming chat for the /chat page (signed-in users; tokens are charged per message, plus a
    website's price when the answer builds or updates a page, refunded when nothing came back). Events are
@@ -203,11 +204,14 @@ export async function POST(request: Request) {
   /* 🔬 Mode REA Défensif (Architecture & Inspection Statique) : activé par
      l'assistant builtin-rea-analyst ou par une demande explicite en Darija/AR/FR/EN. */
   const reaWanted = /\brea\b|عكسية|audit statique/i.test(assistantName) || (mode === "auto" && REA_CHAT_TRIGGER.test(lastUser));
+  const ragAnythingWanted =
+    /rag[-\s]?anything|lightrag|متعدد الوسائط/i.test(assistantName) ||
+    (mode === "auto" && RAG_ANYTHING_TRIGGER.test(lastUser));
 
   /* 🛠️ Mode Création Pro : à chaque création site/app/présentation, le chat applique sa
      boucle d'auto-amélioration (plan → standards appris → auto-contrôle → livrable).
      Toujours en mode site explicite, ou par intention en mode auto. Voir creator.ts. */
-  const devWanted = !customAssistant && !installerWanted && !reaWanted && (mode === "site" || (mode === "auto" && DEV_TRIGGER.test(lastUser)));
+  const devWanted = !customAssistant && !installerWanted && !reaWanted && !ragAnythingWanted && (mode === "site" || (mode === "auto" && DEV_TRIGGER.test(lastUser)));
   if (devWanted && messages[0]?.role === "system") {
     messages = [
       { ...messages[0], content: `${messages[0].content}\n\n${DEV_CRAFT_INSTRUCTIONS}` },
@@ -545,6 +549,30 @@ export async function POST(request: Request) {
                 ...messages.slice(1),
               ];
             }
+          }
+        }
+        /* 🧠 Moteur RAG-Anything + LightRAG dans /chat : indexe tableaux, formules LaTeX,
+           images jointes et texte, traverse le graphe cross-modal et injecte les preuves citées. */
+        if (ragAnythingWanted) {
+          try {
+            const ragOutcome = await runRagAnythingForChat(
+              lastUser,
+              assistantName,
+              lastTurn?.images,
+              request.signal
+            );
+            if (ragOutcome.executed && ragOutcome.evidenceBlock) {
+              if (ragOutcome.statusLabel) send({ type: "status", text: ragOutcome.statusLabel });
+              if (ragOutcome.notice) send({ type: "notice", text: ragOutcome.notice });
+              if (messages[0]?.role === "system") {
+                messages = [
+                  { ...messages[0], content: `${messages[0].content}\n\n${ragOutcome.evidenceBlock}` },
+                  ...messages.slice(1),
+                ];
+              }
+            }
+          } catch {
+            /* en cas d'erreur d'indexation, le chat répond normalement */
           }
         }
         /* L'agent modulaire du chat (Planner → Tools → Worker → Critic) :

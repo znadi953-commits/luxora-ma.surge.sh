@@ -373,6 +373,8 @@ const PUBLIC_API = [
      and which is never stored), needs no key, and a stranger deciding whether this site can retrieve
      should be able to ask it a question. Rate-limited per address inside the route. */
   "/api/rag",
+  "/api/rag/anything",
+  "/rag",
   /* the deterministic system gate: synthetic fixtures only, no model, network, account or private
      telemetry. It rate-limits itself and never claims production/provider health. */
   "/api/system/check",

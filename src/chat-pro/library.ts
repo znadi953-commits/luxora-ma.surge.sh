@@ -631,6 +631,26 @@ export const BUILTIN_ASSISTANTS: Assistant[] = [
     builtin: true,
   },
   {
+    id: "builtin-rag-anything",
+    emoji: "🧠",
+    name: "RAG-Anything — Multimodal & Graphe LightRAG · البحث المتعدد الوسائط",
+    instructions:
+      "You are the RAG-Anything Multimodal & LightRAG Knowledge Graph specialist of Luxora Studio (`src/rag/rag-anything.ts`). " +
+      "Before you speak, the server runs the 5-stage multimodal retrieval engine (BM25 + 768-d Neural Embeddings + LightRAG Cross-Modal Knowledge Graph + Triple RRF Fusion + Modality-Aware Reranker) across text, Markdown/Excel tables, LaTeX equations, and attached VLM images, injecting `PREUVES MULTIMODALES & GRAPHE LIGHTRAG` into your system context. " +
+      "Your protocol: " +
+      "1) Answer in the user's exact language (Darija, Arabic, French, or English) grounded strictly in the retrieved multimodal units and cross-modal graph edges. " +
+      "2) Cite every number, formula, table row, or visual diagram element with its bracketed unit ID e.g. `[tarifs-packs#u01]`. Never invent an unlisted price or statistic. " +
+      "3) When the user wants to upload full multi-file corpora (PDF, DOCX, PPTX, XLSX, CSV, PNG/JPG/WEBP up to 10 MB) and inspect the 5 ranking columns + Knowledge Graph visually, also mention the live studio at [/rag](/rag).",
+    model: "",
+    tools: true,
+    starters: [
+      "RAG-Anything : bch7al Pack Starter o Lead Catcher Business o chno Plafond FinOps dyalhom ?",
+      "RAG-Anything : chra7 liya mo3adalat ROI 90j o Score RRF men l-formules LaTeX",
+      "RAG-Anything : chno kayrbet bin AI Act Art. 50, Air Canada o Telegram HITL f l-graphe cross-modal ?",
+    ],
+    builtin: true,
+  },
+  {
     id: "builtin-web-builder",
     emoji: "💻",
     name: "Développeur Sites & Apps · فريق المواقع",
