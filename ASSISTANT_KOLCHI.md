@@ -1299,3 +1299,8 @@ Demande du proprio : « Kaml akhdma » (finis le travail). FAIT :
 - تحقق prod (2026-12-04): / 200، /casablanca 200، /agents-live → 307 لـ /login?next=/agents-live (تصميم)، كل API جديدة بدون جلسة → 401 code auth ✓، /api/health 200. ملاحظة: لم يتسنَّ التحقق من المحادثة/الصوت/الـP2P بجلسة حقيقية (كازا بلا جلسة حيّة) — خاص المالك يجربها.
 - Rollback ديال rollback قبل باقي ساري: CityRT pack مازال حي (ربعي الافتراضي KH)، القائمة/الصور غايبين خدامة من prod، وحذفهم كان بطلب صريح.
 - TOKENS: توكنات GitHub+Vercel تحطو فالشيات للمرة الرابعة+. التوصية بقى هي: كدّورهم.
+
+## 2026-12-04 (ليل) — زر «Zin Live» داخل /chat + توثيق موت الدومين luxora-sites
+- المالك: «DIR CHI BOTON FI CHAT DKHLAK NI CHAN LPAGE». بنيت: زر ثابت جنب ☰ فـ /chat (authed فقط) — LiveButton (src/chat-simple/live-button.tsx + .zla-btn بجلد Zin lime #c6f52e، نقطة حمراء متابعة) → Link مباشر إلى /agents-live؛ نفس الصفحة زادها entry فالقائمة ☰ و/directory عبر src/nav/sitemap.ts (section live). tsc نظيف للملفات المتأثرة؛ Vercel build ✓ (2m)؛ commit + push (main).
+- luxora-sites.vercel.app: **ماشي خدام** — 404 على حتى مسار (/, /casablanca, /login, /agents-live) من كل مكان (حتى مع cache-bust)، و alias set نجح ولكن بقى 404 — العطل أعمق من alias (احتمالاً domain عالق فحالة broken على مستوى المشروع/الحساب). المالك مُعلَم: يستعمل **luxora-studio-blush.vercel.app** بكل حاجة. إزالة/إعادة إضافة الدومين تتطلب إذن صريح.
+- luxora-studio-blush.vercel.app (الوحيد الصحيح): / 200, /chat → 307 login (تصميم), /agents-live → 307 login (تصميم), /casablanca 200 (CityRT rollback). النشر الجديد حي (deployment nw5p6tpoc) — الزر ظاهر فالـ chat للمستخدم المسجل دخول.
