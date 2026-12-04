@@ -574,7 +574,7 @@ export async function askCompanyAgent(
       { role: "user", content: params.question.slice(0, 3000) },
     ],
     {
-      maxTokens: device === "watch" || device === "iot" ? 180 : 650,
+      maxTokens: device === "watch" || device === "iot" ? 520 : 900,
       temperature: 0.2,
       signal: params.signal,
     }
