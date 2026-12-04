@@ -24,6 +24,7 @@ import type { Conversation, Message, Source } from "@/chat-pro/types";
 import { ChatMic } from "@/voice-ui/chat-mic";
 import { AiTransparencyBar } from "@/handoff/human-handoff";
 import { AgentMenu } from "@/chat-simple/agent-menu";
+import { ChatAgentHub } from "@/chatagent/hub";
 import { MonthlyRecap } from "@/chat-simple/monthly-recap";
 import { MeetingAssistant } from "@/chat-simple/meeting-assistant";
 
@@ -1682,6 +1683,13 @@ export function ChatClient() {
                 🧰<span className="rt-tool-label">Tools</span>
               </button>
               <AgentMenu variant="tool" />
+              <ChatAgentHub
+                variant="tool"
+                onSendChatPrompt={(p) => {
+                  setInput(p);
+                  void send(p);
+                }}
+              />
               <ChatMic
                 disabled={busy}
                 onText={(text) => {

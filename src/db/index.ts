@@ -63,7 +63,9 @@ export function t(
     | "sentinel_events"
     | "sentinel_blocks"
     | "sentinel_clients"
-    | "sentinel_checks",
+    | "sentinel_checks"
+    | "company_agents"
+    | "company_agent_docs",
 ): string {
   return `"${SCHEMA}".${name}`;
 }
@@ -623,6 +625,36 @@ const MIGRATIONS = [
      created_at timestamptz not null default now()
    )`,
   `create index if not exists sentinel_checks_client on ${t("sentinel_checks")} (client_id, created_at desc)`,
+  /* ChatAgent Multi-Tenant Company Agents & Isolated RAG Data (0cz146) */
+  `create table if not exists ${t("company_agents")} (
+     id text primary key,
+     slug text not null unique,
+     owner_id text not null default '',
+     company_name text not null,
+     agent_name text not null,
+     emoji text not null default '🤖',
+     sector text not null default '',
+     welcome_msg text not null default '',
+     instructions text not null default '',
+     sop_rules text not null default '',
+     whatsapp_handoff text not null default '',
+     connectors_json text not null default '[]',
+     api_key_hash text not null default '',
+     api_key_prefix text not null default '',
+     queries_count int not null default 0,
+     created_at timestamptz not null default now()
+   )`,
+  `create index if not exists company_agents_owner on ${t("company_agents")} (owner_id, created_at desc)`,
+  `create table if not exists ${t("company_agent_docs")} (
+     id text primary key,
+     agent_id text not null,
+     source_name text not null,
+     heading text not null default '',
+     modality text not null default 'text',
+     content text not null,
+     created_at timestamptz not null default now()
+   )`,
+  `create index if not exists company_agent_docs_agent on ${t("company_agent_docs")} (agent_id, created_at desc)`,
 ];
 
 let ready: Promise<void> | null = null;

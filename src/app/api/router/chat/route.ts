@@ -27,6 +27,7 @@ import { PALETTE_INTENT, generatePalette } from "@/router/palette";
 import { NAME_INTENT, ICON_INTENT, generateNames, generateIcons } from "@/router/generators";
 import { REA_CHAT_TRIGGER, runReaForChat } from "@/router/rea-chat";
 import { RAG_ANYTHING_TRIGGER, runRagAnythingForChat } from "@/router/rag-anything-chat";
+import { AGENT_BUILDER_TRIGGER, runAgentBuilderInChat } from "@/chatagent/chat-builder";
 
 /* Streaming chat for the /chat page (signed-in users; tokens are charged per message, plus a
    website's price when the answer builds or updates a page, refunded when nothing came back). Events are
@@ -207,11 +208,14 @@ export async function POST(request: Request) {
   const ragAnythingWanted =
     /rag[-\s]?anything|lightrag|متعدد الوسائط/i.test(assistantName) ||
     (mode === "auto" && RAG_ANYTHING_TRIGGER.test(lastUser));
+  const agentBuilderWanted =
+    /usine d['’]agents|agent factory|مصنع الوكلاء/i.test(assistantName) ||
+    (mode === "auto" && AGENT_BUILDER_TRIGGER.test(lastUser));
 
   /* 🛠️ Mode Création Pro : à chaque création site/app/présentation, le chat applique sa
      boucle d'auto-amélioration (plan → standards appris → auto-contrôle → livrable).
      Toujours en mode site explicite, ou par intention en mode auto. Voir creator.ts. */
-  const devWanted = !customAssistant && !installerWanted && !reaWanted && !ragAnythingWanted && (mode === "site" || (mode === "auto" && DEV_TRIGGER.test(lastUser)));
+  const devWanted = !customAssistant && !installerWanted && !reaWanted && !ragAnythingWanted && !agentBuilderWanted && (mode === "site" || (mode === "auto" && DEV_TRIGGER.test(lastUser)));
   if (devWanted && messages[0]?.role === "system") {
     messages = [
       { ...messages[0], content: `${messages[0].content}\n\n${DEV_CRAFT_INSTRUCTIONS}` },
@@ -549,6 +553,32 @@ export async function POST(request: Request) {
                 ...messages.slice(1),
               ];
             }
+          }
+        }
+        /* 🏭 Usine d'Agents Conversationnelle dans /chat : crée réellement un agent
+           d'entreprise isolé (`company_agents`), l'entraîne sur les données initiales
+           et retourne son portail `/c/[slug]`, son Widget JS, son API WhatsApp/Web et son pont IoT/Watch. */
+        if (agentBuilderWanted) {
+          try {
+            const origin = new URL(request.url).origin;
+            const built = await runAgentBuilderInChat({
+              userMessage: lastUser,
+              assistantName,
+              origin,
+              signal: request.signal,
+            });
+            if (built.executed && built.evidenceBlock) {
+              if (built.statusLabel) send({ type: "status", text: built.statusLabel });
+              if (built.notice) send({ type: "notice", text: built.notice });
+              if (messages[0]?.role === "system") {
+                messages = [
+                  { ...messages[0], content: `${messages[0].content}\n\n${built.evidenceBlock}` },
+                  ...messages.slice(1),
+                ];
+              }
+            }
+          } catch {
+            /* laisse le modèle répondre normalement en cas d'erreur */
           }
         }
         /* 🧠 Moteur RAG-Anything + LightRAG dans /chat : indexe tableaux, formules LaTeX,

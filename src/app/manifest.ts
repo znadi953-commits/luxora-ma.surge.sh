@@ -1,26 +1,27 @@
 import type { MetadataRoute } from "next";
 
-import { SITE_DESCRIPTION, STUDIO_BG } from "@/site";
+import { STUDIO_BG } from "@/site";
 
-export default function manifest(): MetadataRoute.Manifest {
+export default function manifest(): MetadataRoute.Manifest & { display_override?: string[] } {
   return {
-    name: "Luxora Studio — Zin",
-    /* le nom de l'app installée : le nom du produit, pas la phrase du titre */
-    short_name: "Luxora",
-    description: SITE_DESCRIPTION,
+    name: "ChatAgent",
+    /* Application unique sur PC, Mac, Linux, Android, iOS et Montre Connectée : nommée strictement ChatAgent */
+    short_name: "ChatAgent",
+    description:
+      "ChatAgent — L'application tout-en-un qui construit vos agents IA, les entraîne sur les données de chaque entreprise et les connecte à toutes les plateformes et tous les appareils.",
     lang: "fr-MA",
     id: "/chat",
     start_url: "/chat",
     scope: "/",
     display: "standalone",
-    /* Installed, the app opens on the dashboard; both colors are the app's ground. */
+    display_override: ["window-controls-overlay", "standalone"],
     background_color: STUDIO_BG,
     theme_color: STUDIO_BG,
-    categories: ["productivity", "business", "graphics"],
+    categories: ["productivity", "business", "utilities"],
     shortcuts: [
-      { name: "Chat", short_name: "Chat", url: "/chat" },
-      { name: "Qualité du chat", short_name: "Qualité", url: "/chat-quality" },
-      { name: "APIs", short_name: "APIs", url: "/apis" },
+      { name: "ChatAgent", short_name: "ChatAgent", url: "/chat" },
+      { name: "Usine d'Agents & Data", short_name: "Agents", url: "/chat?hub=1" },
+      { name: "Mode Montre (Watch)", short_name: "Watch", url: "/chat?watch=1" },
     ],
     icons: [
       { src: "/icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any" },

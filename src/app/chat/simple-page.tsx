@@ -10,6 +10,7 @@ import { AiTransparencyBar } from "@/handoff/human-handoff";
 
 import "@/router-ui/router-ui.css";
 import { AgentMenu } from "@/chat-simple/agent-menu";
+import { ChatAgentHub } from "@/chatagent/hub";
 import { DarijaOnboarding } from "@/chat-simple/darija-onboarding";
 import { SiteMenu } from "@/chat-simple/site-menu";
 import { LogoutButton } from "@/chat-simple/logout-button";
@@ -161,6 +162,7 @@ function TrialChat() {
         )}
       </header>
       <AgentMenu />
+      <ChatAgentHub onSendChatPrompt={(p) => void send(p)} />
       <SiteMenu />
     </div>
   );

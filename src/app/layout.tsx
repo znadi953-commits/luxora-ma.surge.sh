@@ -21,7 +21,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: { default: SITE_TITLE, template: `%s — ${SITE_NAME}` },
   description: SITE_DESCRIPTION,
-  applicationName: SITE_NAME,
+  applicationName: "ChatAgent",
   creator: SITE_NAME,
   publisher: SITE_NAME,
   referrer: "origin-when-cross-origin",
@@ -30,7 +30,7 @@ export const metadata: Metadata = {
   formatDetection: { telephone: false, address: false, email: false },
   manifest: "/manifest.webmanifest",
   icons: { icon: "/icon-192.png", apple: "/icon-192.png" },
-  appleWebApp: { capable: true, title: SITE_NAME, statusBarStyle: "black-translucent" },
+  appleWebApp: { capable: true, title: "ChatAgent", statusBarStyle: "black-translucent" },
   openGraph: openGraphFor({ path: "/" }),
   twitter: twitterFor(),
   /* Browsers' page translators rewrite the DOM under React (they wrap text nodes in

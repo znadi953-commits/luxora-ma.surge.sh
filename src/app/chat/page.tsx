@@ -10,8 +10,9 @@ import { SimpleChat } from "@/app/chat/simple-page";
 const inter = Inter({ subsets: ["latin"], variable: "--font-ohf-inter", display: "swap" });
 
 export const metadata: Metadata = {
-  title: "Chat — Zin",
-  description: "Une conversation avec Zin : écrivez, il répond. Trois questions gratuites sans compte.",
+  title: "ChatAgent",
+  description:
+    "ChatAgent — Construisez des agents IA, entraînez-les sur les données de chaque entreprise et connectez-les à vos plateformes et appareils (PC, Mac, Android, iOS, Watch, IoT).",
   robots: { index: false, follow: false },
 };
 

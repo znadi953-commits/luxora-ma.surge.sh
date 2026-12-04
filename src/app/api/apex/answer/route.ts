@@ -6,6 +6,7 @@ import { inspectInbound, inspectOutbound } from "@/gateway/guard";
 
 import { apostropheFree } from "./text";
 import { zinjanStep } from "@/security/zinjan";
+import { AGENT_BUILDER_TRIGGER, runAgentBuilderInChat } from "@/chatagent/chat-builder";
 
 /* The face's fast lane.
  *
@@ -96,6 +97,37 @@ export async function POST(request: Request) {
   /* the gateway: a key pasted into the face never reaches the model or a free provider */
   const inbound = inspectInbound(question.content);
   let heard = inbound.text;
+
+  /* 🏭 Construction directe d'un Agent d'Entreprise depuis le Chat (même en essai invité) :
+     crée réellement l'agent sur `/c/[slug]` et renvoie immédiatement ses liens d'intégration. */
+  if (AGENT_BUILDER_TRIGGER.test(heard)) {
+    const origin = new URL(request.url).origin;
+    const built = await runAgentBuilderInChat({
+      userMessage: heard,
+      assistantName: "Usine d'Agents",
+      origin,
+      signal: request.signal,
+    }).catch(() => null);
+    if (built?.executed && built.evidenceBlock) {
+      const done = await routeChatComplete(
+        "auto",
+        [
+          {
+            role: "system",
+            content:
+              "Réponds dans la langue de l'utilisateur (Darija, Arabe, Français ou Anglais) de façon claire et chaleureuse. Présente tous les liens exacts de son nouvel agent qui vient d'être créé ci-dessous.\n\n" +
+              built.evidenceBlock,
+          },
+          { role: "user", content: heard },
+        ],
+        { maxTokens: 520, temperature: 0.25, signal: request.signal }
+      );
+      return Response.json(
+        { text: done.content.trim(), model: done.model, trial: trialLeft },
+        { headers: charge.headers }
+      );
+    }
+  }
   const gateNote = inbound.note;
   let transliterated = false;
   if (body.convert === true && /[\u0600-\u06FF]/.test(heard) && heard.length < 2_000) {

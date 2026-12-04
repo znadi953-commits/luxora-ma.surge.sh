@@ -440,6 +440,10 @@ const PUBLIC_API = [
   /* the site brain: three real readers over one address, merged. Capped per browser per day inside
      the route; a full report behind a login is a report nobody opens before signing up. */
   "/api/brain",
+  /* RAG-Anything Multimodal + ChatAgent Multi-Tenant Company Agents & Device Installers (0cz145/0cz146) */
+  "/api/rag/anything",
+  "/api/company-agents",
+  "/api/chatagent",
 ];
 
 /* Routes that take something other than JSON on purpose: audio and file uploads (multipart), the
@@ -447,10 +451,22 @@ const PUBLIC_API = [
    (raw bodies signed by the provider). */
 /* routes whose body is not JSON: a file (an upload, a voice to change) is not a document, and a
    page on another site still cannot use one to drive a write, because these routes store nothing */
-const NOT_JSON = ["/api/v1/", "/api/billing/webhook/", "/api/voice/transcribe", "/api/voice/shape", "/api/rea", "/api/file-agent/convert"];
+const NOT_JSON = [
+  "/api/v1/",
+  "/api/billing/webhook/",
+  "/api/voice/transcribe",
+  "/api/voice/shape",
+  "/api/rea",
+  "/api/file-agent/convert",
+  "/api/rag/anything",
+  "/api/company-agents",
+];
 
 function isPublic(pathname: string): boolean {
   if (PUBLIC_PAGES.has(pathname)) return true;
+  /* Portails publics d'agents d'entreprise créés dans ChatAgent (/c/[slug]) */
+  if (pathname.startsWith("/c/")) return true;
+  if (pathname === "/rag") return true;
   /* the files the download page hands out live under /download/: a zip behind a login is not a zip */
   if (pathname.startsWith("/download/")) return true;
   if (pathname === "/api/v1") return true;

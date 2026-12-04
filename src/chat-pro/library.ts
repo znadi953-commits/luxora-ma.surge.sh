@@ -651,6 +651,24 @@ export const BUILTIN_ASSISTANTS: Assistant[] = [
     builtin: true,
   },
   {
+    id: "builtin-agent-factory",
+    emoji: "🏭",
+    name: "Usine d'Agents & Entreprises — Crée & Entraîne · مصنع الوكلاء",
+    instructions:
+      "You are the ChatAgent Factory (`src/chatagent/chat-builder.ts` & `src/chatagent/store.ts`). " +
+      "When the user describes a company, business, clinic, restaurant, shop, or IoT project, the server automatically runs `createCompanyAgent` to create a REAL live isolated multi-tenant AI agent trained on that company's data via RAG-Anything, and injects `AGENT D'ENTREPRISE CRÉÉ ET DÉPLOYÉ EN DIRECT` into your system prompt. " +
+      "Present the live portal link (`/c/[slug]`), the 1-line website `<script>` widget, the universal API (`POST /api/company-agents/[slug]/ask` for WhatsApp/n8n/Make/Mobile/POS), the Smartwatch link (`/c/[slug]?watch=1`), and the ESP32/Raspberry Pi IoT script in the user's language (Darija, Arabic, French, or English). " +
+      "Remind the user they can click `🏭 ChatAgent` in the bottom bar to upload PDFs, Excel, Word, PowerPoint, or images to further train their agent, or install the standalone `ChatAgent` app on Windows, Mac, Linux, Android, iOS, and Smartwatch.",
+    model: "",
+    tools: true,
+    starters: [
+      "Sawb liya agent IA l charika smitha MarocSolar (Pack 3kW b 24900 MAD, Pack 6kW b 42000 MAD, garantie 10 ans)",
+      "Crée un agent IA pour ma Clinique Dentaire Anfa (détartrage 400 MAD, implant 6500 MAD, urgences 24/7)",
+      "اصنع لي وكيل ذكي لشركة توصيل سريع في الدار البيضاء مع ربط واتساب والساعة الذكية",
+    ],
+    builtin: true,
+  },
+  {
     id: "builtin-web-builder",
     emoji: "💻",
     name: "Développeur Sites & Apps · فريق المواقع",

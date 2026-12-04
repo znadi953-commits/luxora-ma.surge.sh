@@ -1,8 +1,8 @@
-/* Luxora PWA service worker — shell hors-ligne honnête :
+/* ChatAgent PWA service worker — shell hors-ligne honnête :
    - navigations : réseau d'abord, repli sur le shell caché (jamais de fausse réponse) ;
    - assets statiques (icônes, manifest, _next/static) : cache d'abord ;
    - API : JAMAIS interceptées (données, jetons, SSE doivent rester live). */
-const CACHE = "luxora-shell-v1";
+const CACHE = "chatagent-shell-v2";
 const SHELL = ["/chat", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png", "/icon-maskable-512.png"];
 
 self.addEventListener("install", (event) => {
