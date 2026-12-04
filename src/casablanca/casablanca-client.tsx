@@ -12,6 +12,46 @@ import { CasaScene } from "./casa-3d";
 const GRID_W = 26;
 const GRID_H = 18;
 const SAVE_KEY = "bni-casa-save-v1";
+const ACCOUNT_KEY = "bni-casa-account-v1";
+const SESSION_KEY = "bni-casa-session-v1";
+
+/* حساب محلي 100٪ على هاد الجهاز — كلمة السر كتنمسح بـ SHA-256 فالمتصفح، ما كيمشيوش السيرفر */
+async function sha256Hex(text: string): Promise<string> {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("bni-casa-local::" + text));
+  return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+type LocalAccount = { email: string; hash: string; createdAt: number };
+function loadAccount(): LocalAccount | null {
+  try {
+    const raw = window.localStorage.getItem(ACCOUNT_KEY);
+    return raw ? (JSON.parse(raw) as LocalAccount) : null;
+  } catch { return null; }
+}
+function loadSession(): string | null {
+  try { return window.localStorage.getItem(SESSION_KEY); } catch { return null; }
+}
+
+/* فئات أدوات البناء (filter tabs) */
+type ToolCat = "all" | "roads" | "housing" | "shops" | "services" | "industry" | "utilities" | "parks";
+const TOOL_CATEGORY: Record<string, ToolCat> = {
+  road: "roads", tram: "roads",
+  house: "housing", tower: "housing",
+  shop: "shops", cafe: "shops", hotel: "services",
+  mosque: "services", school: "services", hospital: "services",
+  factory: "industry", office: "industry",
+  power_plant: "utilities", wind_turbine: "utilities", water_tower: "utilities",
+  park: "parks",
+};
+const CATEGORY_TABS: { id: ToolCat; label: string }[] = [
+  { id: "all", label: "الكل" },
+  { id: "roads", label: "طرقات 🚆" },
+  { id: "housing", label: "إسكان 🏘️" },
+  { id: "shops", label: "دكاكين وقهاوي ☕" },
+  { id: "services", label: "خدمات 🕌" },
+  { id: "industry", label: "صناعة 🏭" },
+  { id: "utilities", label: "المرافق ⚡" },
+  { id: "parks", label: "حدائق 🌴" },
+];
 
 type TileType = "water" | "sand" | "grass";
 type BuildingId = "road" | "house" | "shop" | "cafe" | "park" | "mosque" | "school" | "tower" | "tram" | "hospital"
@@ -31,6 +71,22 @@ type Tool = {
   color: string;
   unlockPop: number;
   desc: string;
+};
+
+const TOOL_THUMB: Record<string, string> = {
+  road: "/casa-catalog/road.jpg",
+  house: "/casa-catalog/house.jpg",
+  shop: "/casa-catalog/shop.jpg",
+  cafe: "/casa-catalog/cafe.jpg",
+  park: "/casa-catalog/park.jpg",
+  mosque: "/casa-catalog/mosque.jpg",
+  school: "/casa-catalog/school.jpg",
+  tower: "/casa-catalog/tower.jpg",
+  tram: "/casa-catalog/tram.jpg",
+  hospital: "/casa-catalog/hospital.jpg",
+  factory: "/casa-catalog/factory.jpg",
+  hotel: "/casa-catalog/hotel.jpg",
+  office: "/casa-catalog/office.jpg",
 };
 
 const TOOLS: Tool[] = [
@@ -341,10 +397,19 @@ export function CasablancaClient() {
   const [toast, setToast] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [panelOpen, setPanelOpen] = useState(true);
+  const [screen, setScreen] = useState<"menu" | "game">("menu");
+  const [modal, setModal] = useState<"howto" | "account" | "maps" | null>(null);
+  const [cat, setCat] = useState<ToolCat>("all");
+  const [accountEmail, setAccountEmail] = useState<string | null>(null);
+  const [acctMode, setAcctMode] = useState<"in" | "up">("in");
+  const [acctEmail, setAcctEmail] = useState("");
+  const [acctPass, setAcctPass] = useState("");
+  const [acctMsg, setAcctMsg] = useState<string | null>(null);
 
   useEffect(() => {
     stateRef.current = loadGame() ?? createInitialState();
     setState({ ...stateRef.current });
+    try { setAccountEmail(loadSession()); } catch { /* noop */ }
   }, []);
 
   const applyState = useCallback((updater: (s: GameState) => void) => {
@@ -599,6 +664,8 @@ export function CasablancaClient() {
   const lastSpeedRef = useRef<0 | 1 | 2 | 4>(1);
   const panelRef = useRef(panelOpen);
   panelRef.current = panelOpen;
+  const modalRef = useRef(modal);
+  modalRef.current = modal;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -624,6 +691,7 @@ export function CasablancaClient() {
         return;
       }
       if (key === "escape") {
+        if (modalRef.current) { setModal(null); setToast(null); setErrorMsg(null); return; }
         setPanelOpen(!panelRef.current);
         setToast(null);
         setErrorMsg(null);
@@ -632,6 +700,47 @@ export function CasablancaClient() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [applyState, selectTool]);
+
+  const signOut = useCallback(() => {
+    try { window.localStorage.removeItem(SESSION_KEY); } catch { /* noop */ }
+    setAccountEmail(null);
+    setToast("تشافينا! 👋");
+  }, []);
+
+  const submitAccount = useCallback(async () => {
+    setAcctMsg(null);
+    const email = acctEmail.trim().toLowerCase();
+    const pass = acctPass;
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { setAcctMsg("الإيميل ما صالحش."); return; }
+    if (pass.length < 6) { setAcctMsg("كلمة السر خاصها 6 حروف على الأقل."); return; }
+    try {
+      const existing = loadAccount();
+      const hash = await sha256Hex(pass);
+      if (acctMode === "up") {
+        if (existing && existing.email === email) { setAcctMsg("هاد الإيميل عندو حساب — دخل من «تسجيل الدخول»."); return; }
+        window.localStorage.setItem(ACCOUNT_KEY, JSON.stringify({ email, hash, createdAt: Date.now() }));
+        window.localStorage.setItem(SESSION_KEY, email);
+        setAccountEmail(email);
+        setModal(null);
+        setAcctPass("");
+        setToast(`أهلاً بيك ${email.split("@")[0]}! 🎉`);
+      } else {
+        if (!existing || existing.email !== email || existing.hash !== hash) { setAcctMsg("الإيميل أو كلمة السر مغلوطين."); return; }
+        window.localStorage.setItem(SESSION_KEY, email);
+        setAccountEmail(email);
+        setModal(null);
+        setAcctPass("");
+        setToast(`مرحبا من جديد ${email.split("@")[0]}!`);
+      }
+    } catch { setAcctMsg("وقع شي غلط — حاول مرة أخرى."); }
+  }, [acctEmail, acctPass, acctMode]);
+
+  const startNewGame = useCallback(() => {
+    newGame();
+    setModal(null);
+    setScreen("game");
+    beep(523, 0.15, "triangle");
+  }, [newGame, beep]);
 
   const questProgress = useMemo(() => {
     if (!state) return { done: 0, total: QUESTS.length };
@@ -667,13 +776,95 @@ export function CasablancaClient() {
         .casa-quests h3 { margin: 0 0 8px; font-size: 12.5px; letter-spacing: .08em; color: #ffd166; display: flex; justify-content: space-between; }
         .casa-quest { display: flex; gap: 7px; padding: 5px 4px; border-radius: 8px; line-height: 1.45; color: #cbd5e1; }
         .casa-quest.done { color: #34d399; text-decoration: line-through; opacity: .75; }
-        .casa-toast { position: absolute; top: 64px; inset-inline-start: 50%; transform: translateX(-50%); background: rgba(15,23,42,.95); border: 1px solid rgba(255,209,102,.45); color: #fde68a; border-radius: 12px; padding: 10px 16px; font-size: 13px; font-weight: 700; max-width: 92vw; z-index: 40; box-shadow: 0 10px 40px rgba(0,0,0,.4); }
+        .casa-toast { position: absolute; top: 64px; inset-inline-start: 50%; transform: translateX(-50%); background: #f6ead2; border: 1px solid #d9c48f; border-bottom: 3px solid #d9a44a; color: #3a2a12; border-radius: 4px; padding: 10px 16px; font-size: 13px; font-weight: 800; max-width: 92vw; z-index: 85; box-shadow: 0 12px 40px rgba(0,0,0,.45); }
         .casa-error { position: absolute; bottom: 108px; inset-inline-start: 50%; transform: translateX(-50%); background: rgba(127,29,29,.95); border: 1px solid #ef4444; color: #fecaca; border-radius: 10px; padding: 8px 14px; font-size: 12px; font-weight: 700; z-index: 40; }
         .casa-win { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(7,10,30,.6); z-index: 50; }
         .casa-win-card { background: linear-gradient(160deg, #1e293b, #0f172a); border: 1px solid #ffd166; border-radius: 24px; padding: 34px 40px; text-align: center; box-shadow: 0 30px 80px rgba(0,0,0,.5); max-width: 440px; }
         .casa-win-card h2 { margin: 0 0 6px; font-size: 30px; color: #ffd166; }
         .casa-qbar { height: 6px; border-radius: 999px; background: rgba(255,255,255,.12); overflow: hidden; margin-top: 6px; }
         .casa-qbar > div { height: 100%; background: linear-gradient(90deg, #ffd166, #f59e0b); transition: width .4s; }
+        /* ============ قائمة BNI CASA (paper/CityRT-menu) ============ */
+        .casa-menu { position: absolute; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: flex-start; padding: 26px; background: radial-gradient(120% 90% at 12% 20%, rgba(24,14,6,.42) 0%, rgba(24,14,6,.08) 55%, rgba(24,14,6,0) 78%); }
+        .casa-menu-card { width: min(400px, 92vw); background: linear-gradient(175deg, #f7eeda 0%, #efe0c3 100%); border: 1px solid #cbb582; border-radius: 14px; box-shadow: 0 34px 90px rgba(0,0,0,.5), inset 0 0 70px rgba(126,92,36,.22); padding: 20px 18px 14px; position: relative; color: #3a2a12; }
+        .casa-menu-card::before, .casa-menu-card::after { content: ""; position: absolute; width: 92px; height: 26px; background: rgba(216,178,110,.82); top: -13px; border-radius: 3px; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
+        .casa-menu-card::before { left: 34px; transform: rotate(-6deg); }
+        .casa-menu-card::after { right: 34px; transform: rotate(5deg); }
+
+        .casa-logo { display: flex; align-items: center; gap: 13px; margin: 2px 0 14px; }
+        .casa-logo-tiles { display: grid; grid-template-columns: repeat(3, 21px); grid-auto-rows: 21px; gap: 3px; transform: rotate(-3deg); }
+        .casa-logo-tiles span { border-radius: 6px; box-shadow: inset -3px -4px 0 rgba(0,0,0,.28), inset 2px 3px 0 rgba(255,255,255,.35); }
+        .casa-logo-txt h1 { margin: 0; font-size: 33px; letter-spacing: .02em; color: #3a2a12; font-family: Georgia, "Times New Roman", serif; font-weight: 900; }
+        .casa-logo-txt p { margin: 2px 0 0; font-size: 11px; color: #6b5432; font-weight: 700; }
+
+        .casa-menu-continue { width: 100%; display: grid; gap: 3px; text-align: start; background: linear-gradient(180deg, #ef8a5a, #e06f42); border: none; border-radius: 10px; padding: 11px 14px; cursor: pointer; color: #fff; box-shadow: 0 6px 0 #b8552c, 0 12px 24px rgba(0,0,0,.18); margin-bottom: 12px; transition: transform .12s ease; }
+        .casa-menu-continue:hover { transform: translateY(-2px); }
+        .casa-menu-continue small { font-size: 11px; opacity: .95; font-weight: 700; }
+        .casa-menu-continue span { font-size: 19px; font-weight: 900; letter-spacing: .01em; }
+
+        .casa-menu-list { display: grid; gap: 6px; }
+        .casa-menu-list button { display: flex; align-items: center; gap: 10px; width: 100%; text-align: start; background: #f9f2e2; border: 1px solid #dccb9e; border-radius: 10px; padding: 10px 12px; font-size: 14.5px; font-weight: 800; color: #3a2a12; cursor: pointer; transition: transform .1s ease, box-shadow .1s ease; }
+        .casa-menu-list button:hover { transform: translateX(4px); box-shadow: 0 6px 14px rgba(58,42,18,.22); }
+        .casa-menu-list .casa-mi { width: 26px; text-align: center; font-size: 16px; }
+        .casa-menu-list .casa-soon { margin-inline-start: auto; font-style: normal; font-size: 10.5px; color: #8a6d3b; background: #e9dcbb; border-radius: 99px; padding: 2px 8px; border: 1px dashed #c8b478; }
+        .casa-menu-list .casa-soon-star { color: #6b4a00; background: #f5d878; border-color: #c8a038; }
+        .casa-menu-list .casa-menu-disabled { opacity: .62; }
+
+        .casa-menu-foot { margin-top: 14px; padding-top: 12px; border-top: 1px dashed #c8b478; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+        .casa-signin { background: #3a2a12; color: #f6ead2; border: none; border-radius: 8px; padding: 9px 13px; font-size: 12.5px; font-weight: 800; cursor: pointer; }
+        .casa-signin:hover { background: #55401d; }
+        .casa-acct { display: flex; align-items: center; gap: 8px; min-width: 0; }
+        .casa-avatar { width: 30px; height: 30px; border-radius: 50%; background: #e07856; color: #fff; font-weight: 900; display: grid; place-items: center; flex: 0 0 auto; }
+        .casa-acct-email { font-size: 11px; color: #55401d; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+        .casa-acct-out { background: none; border: 1px solid #c8b478; color: #6b5432; border-radius: 8px; padding: 5px 9px; font-size: 11px; font-weight: 800; cursor: pointer; }
+        .casa-ver { font-size: 10px; color: #8a6d3b; font-weight: 700; }
+
+        /* ============ مودالز الورق ============ */
+        .casa-modal { position: absolute; inset: 0; z-index: 70; display: grid; place-items: center; background: rgba(12,9,4,.55); backdrop-filter: blur(3px); padding: 18px; }
+        .casa-paper { position: relative; width: min(560px, 94vw); max-height: 88vh; overflow: auto; background: linear-gradient(175deg, #f8efdc, #eee0c4); color: #3a2a12; border: 1px solid #cbb582; border-radius: 14px; box-shadow: 0 40px 110px rgba(0,0,0,.55), inset 0 0 70px rgba(126,92,36,.2); padding: 20px 22px 16px; }
+        .casa-paper::before { content: ""; position: absolute; width: 110px; height: 26px; background: rgba(216,178,110,.82); top: -13px; left: 50%; transform: translateX(-50%) rotate(-2deg); border-radius: 3px; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
+        .casa-paper-narrow { width: min(440px, 94vw); }
+        .casa-paper-wide { width: min(880px, 96vw); }
+        .casa-paper-title { margin: 4px 0 14px; font-size: 20px; font-family: Georgia, serif; color: #3a2a12; }
+        .casa-modal-x { position: absolute; top: 10px; inset-inline-end: 12px; background: none; border: none; font-size: 18px; color: #6b5432; cursor: pointer; }
+        .casa-paper-cta { display: block; width: 100%; margin-top: 14px; background: linear-gradient(180deg, #ef8a5a, #e06f42); color: #fff; border: none; border-radius: 10px; padding: 13px; font-size: 16px; font-weight: 900; cursor: pointer; box-shadow: 0 5px 0 #b8552c; }
+        .casa-paper-cta:hover { transform: translateY(-1px); }
+
+        .casa-howto { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+        .casa-howto li { display: flex; gap: 12px; align-items: flex-start; }
+        .casa-step-n { flex: 0 0 30px; height: 30px; border-radius: 50%; background: #3a2a12; color: #f6ead2; display: grid; place-items: center; font-weight: 900; font-size: 14px; margin-top: 2px; }
+        .casa-howto strong { font-size: 14.5px; }
+        .casa-howto p { margin: 3px 0 0; font-size: 12.5px; color: #55401d; line-height: 1.6; }
+        .casa-howto kbd { background: #e9dcbb; border: 1px solid #c8b478; border-bottom-width: 2px; border-radius: 5px; padding: 0 6px; font-size: 11px; }
+
+        .casa-acct-tabs { display: flex; gap: 6px; margin-bottom: 12px; background: #e6d8b4; border-radius: 9px; padding: 4px; }
+        .casa-acct-tabs button { flex: 1; background: transparent; border: none; border-radius: 7px; padding: 8px; font-weight: 800; font-size: 13px; color: #55401d; cursor: pointer; }
+        .casa-acct-tabs button.on { background: #f9f2e2; box-shadow: 0 2px 5px rgba(0,0,0,.15); color: #3a2a12; }
+        .casa-field { display: grid; gap: 4px; margin-bottom: 10px; font-size: 12px; font-weight: 800; color: #55401d; }
+        .casa-field input { background: #fffdf4; border: 1px solid #cbb582; border-radius: 8px; padding: 11px 12px; font-size: 14px; color: #3a2a12; outline: none; }
+        .casa-field input:focus { border-color: #e07856; box-shadow: 0 0 0 2px rgba(224,120,86,.3); }
+        .casa-acct-msg { background: #f6d9c9; border: 1px solid #d99e7a; color: #7c2d12; border-radius: 8px; padding: 8px 10px; font-size: 12px; margin: 0 0 8px; }
+        .casa-acct-note { font-size: 10.5px; color: #8a6d3b; line-height: 1.55; margin: 10px 2px 0; }
+
+        .casa-maps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+        @media (max-width: 720px) { .casa-maps { grid-template-columns: 1fr; } }
+        .casa-map { text-align: start; background: #f9f2e2; border: 1px solid #dccb9e; border-radius: 12px; overflow: hidden; padding: 0; cursor: pointer; display: grid; transition: transform .12s ease, box-shadow .12s ease; }
+        .casa-map-live:hover { transform: translateY(-4px); box-shadow: 0 16px 34px rgba(58,42,18,.35); border-color: #e07856; }
+        .casa-map img { width: 100%; height: 132px; object-fit: cover; object-position: 50% 42%; display: block; border-bottom: 1px solid #dccb9e; }
+        .casa-map-locked { cursor: default; }
+        .casa-map-dim { filter: grayscale(1) brightness(.55); }
+        .casa-map-meta { display: grid; gap: 4px; padding: 10px 11px; }
+        .casa-map-meta strong { font-size: 15px; color: #3a2a12; }
+        .casa-map-meta small { font-size: 11px; color: #55401d; line-height: 1.55; }
+        .casa-map-tags { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 2px; }
+        .casa-map-tags i { font-style: normal; font-size: 9.5px; background: #e9dcbb; color: #6b5432; border-radius: 99px; padding: 2px 8px; font-weight: 800; }
+
+        .casa-cats { position: absolute; bottom: 118px; inset-inline-start: 0; inset-inline-end: 0; z-index: 6; display: flex; gap: 6px; padding: 0 12px; overflow-x: auto; pointer-events: auto; scrollbar-width: none; }
+        .casa-cats::-webkit-scrollbar { display: none; }
+        .casa-cat { flex: 0 0 auto; background: rgba(7,12,26,.78); border: 1px solid rgba(255,255,255,.14); color: #cbd5e1; border-radius: 99px; padding: 6px 13px; font-size: 11.5px; font-weight: 800; cursor: pointer; backdrop-filter: blur(6px); }
+        .casa-cat.on { background: #ffd166; color: #111827; border-color: #ffd166; }
+        .casa-thumb { width: 56px; height: 42px; object-fit: cover; object-position: 50% 42%; border-radius: 7px; pointer-events: none; box-shadow: 0 2px 6px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.18); }
+        .casa-tool.locked .casa-thumb { filter: grayscale(1) brightness(.6); }
+
         @media (max-width: 760px) {
           .casa-quests { display: ${"none"}; }
           .casa-pill { font-size: 11px; padding: 5px 8px; }
@@ -687,6 +878,7 @@ export function CasablancaClient() {
         aria-label="BNI CASA 3D — خريطة بناء كازا : اسحب للتنقل، عجلة الفأرة للتقريب، الزر الأيمن للدوران، انقر للبناء"
       />
 
+      {screen === "game" ? (<>
       {/* HUD haut */}
       <div className="casa-hud">
         <span className="casa-pill"><small>الميزانية</small> <strong>{state ? `${Math.round(state.budget).toLocaleString("fr-MA")} DH` : "…"}</strong></span>
@@ -697,6 +889,7 @@ export function CasablancaClient() {
         <span className="casa-pill" title="كلما زادت الخدمات والحدائق وقلّ الازدحام ارتفع الرضا"><small>الرضا</small> <strong style={{ color: (state?.approval ?? 100) < 35 ? "#f87171" : "#fde68a" }}>{state?.approval ?? "…"}٪</strong></span>
         {econ && econ.util.powerShort > 0 ? <span className="casa-pill" role="alert" title="المباني الصناعية والإدارية كتضيع الإنتاج بلاش كهرباء" style={{ borderColor: "rgba(250,204,21,.55)" }}><small>⚡ نقص كهرباء</small> <strong style={{ color: "#fde047" }}>−{Math.min(15, Math.ceil(econ.util.powerShort * 0.35))} رضا</strong></span> : null}
         {econ && econ.util.waterShort > 0 ? <span className="casa-pill" role="alert" title="النمو ديال المدينة غيوقف بلاش ماء كافي" style={{ borderColor: "rgba(56,189,248,.5)" }}><small>💧 نقص ماء</small> <strong style={{ color: "#7dd3fc" }}>نمو ×{econ.util.waterFactor.toFixed(2)}</strong></span> : null}
+        {econ && econ.jobs > 0 ? <span className="casa-pill" title="فرص الشغل فالمدينة (دكاكين/قهاوي/أبراج/صناعة/مكاتب/فنادق)"><small>👷 الشغل</small> <strong>{econ.jobs.toLocaleString("fr-MA")}</strong></span> : null}
         <span className="casa-pill"><small>اليوم {state?.day ?? 1}</small> <strong>{clock}</strong></span>
         <span className="casa-pill"><small>الحي</small> <strong>{quarter.name}</strong></span>
         <span className="casa-speed" role="group" aria-label="سرعة الزمن">
@@ -744,9 +937,17 @@ export function CasablancaClient() {
       {toast ? <div className="casa-toast" role="status">{toast}</div> : null}
       {errorMsg ? <div className="casa-error" role="alert">{errorMsg}</div> : null}
 
+      {screen === "game" ? (
+        <div className="casa-cats" role="tablist" aria-label="فئات البناء">
+          {CATEGORY_TABS.map((c) => (
+            <button key={c.id} type="button" role="tab" aria-selected={cat === c.id} className={`casa-cat${cat === c.id ? " on" : ""}`} onClick={() => setCat(c.id)}>{c.label}</button>
+          ))}
+        </div>
+      ) : null}
+
       {/* شريط البناء */}
       <div className="casa-buildbar" role="toolbar" aria-label="أدوات البناء">
-        {TOOLS.map((t) => {
+        {TOOLS.filter((t) => cat === "all" || TOOL_CATEGORY[t.id as string] === cat).map((t) => {
           const locked = (state?.population ?? 0) < t.unlockPop;
           return (
             <button
@@ -757,7 +958,11 @@ export function CasablancaClient() {
               className={`casa-tool${tool === t.id ? " active" : ""}${locked ? " locked" : ""}`}
               onClick={() => (locked ? setErrorMsg(`🔒 ${t.name} تتفتح عند ${t.unlockPop.toLocaleString("fr-MA")} نسمة`) : setTool(t.id))}
             >
-              <span className="dot" style={{ background: t.color }} aria-hidden />
+              {TOOL_THUMB[t.id as string] ? (
+                <img className="casa-thumb" src={TOOL_THUMB[t.id as string]} alt="" aria-hidden loading="lazy" />
+              ) : (
+                <span className="dot" style={{ background: t.color }} aria-hidden />
+              )}
               <span>{locked ? "🔒 " : ""}{t.name}</span>
               <small>{(t.cost / 1000).toLocaleString("fr-MA")}k DH</small>
             </button>
@@ -771,6 +976,127 @@ export function CasablancaClient() {
       </div>
 
       <Link href="/" className="casa-back">← Zin — العودة للستوديو</Link>
+      </>) : null}
+
+      {/* ============ قائمة BNI CASA (style CityRT-menu) ============ */}
+      {screen === "menu" ? (
+        <div className="casa-menu" role="dialog" aria-modal="true" aria-label="قائمة BNI CASA">
+          <div className="casa-menu-card">
+            <div className="casa-logo">
+              <div className="casa-logo-tiles" aria-hidden>
+                {["#c4574a", "#e11d48", "#a16207", "#15803d", "#0f766e", "#1d4ed8", "#0369a1", "#7c3aed", "#be123d"].map((c, i) => (
+                  <span key={i} style={{ background: c }} />
+                ))}
+              </div>
+              <div className="casa-logo-txt">
+                <h1>BNI CASA</h1>
+                <p>Bni la ville de Casablanca — مدينة كازا فالمتصفح</p>
+              </div>
+            </div>
+
+            {state ? (
+              <button type="button" className="casa-menu-continue" onClick={() => setScreen("game")}>
+                <small>واصل لعبتك — اليوم {state.day} · {state.population.toLocaleString("fr-MA")} نسمة</small>
+                <span>▶ مواصلة اللعب</span>
+              </button>
+            ) : null}
+
+            <nav className="casa-menu-list" aria-label="القائمة">
+              <button type="button" onClick={() => setModal("maps")}><span className="casa-mi">＋</span> لعبة جديدة</button>
+              <button type="button" onClick={() => setModal("howto")}><span className="casa-mi">📖</span> كيفاش كتلعب</button>
+              <button type="button" onClick={() => setToast("قريباً ⏳ — التحديات مع جوائز DH")}><span className="casa-mi">🏆</span> التحديات <em className="casa-soon">قريباً</em></button>
+              <button type="button" onClick={() => setToast("قريباً ⏳ — المسار المهني وBNI Pass")}><span className="casa-mi">💼</span> المسار المهني <em className="casa-soon casa-soon-star">⭐ قريباً</em></button>
+              <button type="button" onClick={() => setToast("قريباً ⏳ — إلعب مع الأصحاب (multiplayer)")}><span className="casa-mi">👥</span> أونلاين <em className="casa-soon">قريباً</em></button>
+              <button type="button" className="casa-menu-disabled" onClick={() => setToast("هاد النسخة بدون حفظ سيرفر — الحفظ تلقائي فهاد الجهاز")}><span className="casa-mi">💾</span> حمّل لعبة</button>
+            </nav>
+
+            <div className="casa-menu-foot">
+              {accountEmail ? (
+                <span className="casa-acct">
+                  <span className="casa-avatar" aria-hidden>{accountEmail[0].toUpperCase()}</span>
+                  <span className="casa-acct-email">{accountEmail}</span>
+                  <button type="button" className="casa-acct-out" onClick={signOut}>خروج</button>
+                </span>
+              ) : (
+                <button type="button" className="casa-signin" onClick={() => { setAcctMode("in"); setAcctMsg(null); setModal("account"); }}>
+                  👤 تسجيل الدخول / حساب محلي
+                </button>
+              )}
+              <span className="casa-ver">BNI CASA v0.2 · الدارجة ✓</span>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {/* ============ مودال: كيفاش كتلعب ============ */}
+      {modal === "howto" ? (
+        <div className="casa-modal" role="dialog" aria-modal="true" aria-label="كيفاش كتلعب">
+          <div className="casa-paper">
+            <button type="button" className="casa-modal-x" onClick={() => setModal(null)} aria-label="سدّ">✕</button>
+            <h2 className="casa-paper-title">📖 كيفاش كتلعب — أول 5 دقايق ديالك</h2>
+            <ol className="casa-howto">
+              <li><span className="casa-step-n">1</span><div><strong>مدّ طريق 🛣️</strong><p>زر «طريق» هو الافتراضي (15 000 DH) — انقر فالطرقات. كل بناية خاصها تكون حدا طريق ولا ترامواي.</p></div></li>
+              <li><span className="casa-step-n">2</span><div><strong>عمّر الحي 🏘️</strong><p>ديور سكنية (2 · 35 000 DH) كل وحدة +40 نسمة. الدكاكين والقهاوي كيجلبوا مداخيل، والجامع والمدرسة والسبيطار كيرفعو الرضا.</p></div></li>
+              <li><span className="casa-step-n">3</span><div><strong>خلي الزمن يمشي ⏩</strong><p><kbd>1×</kbd> <kbd>2×</kbd> <kbd>4×</kbd> فالطالع، و<kbd>Space</kbd> توقف/تشغل. فالليل النوافذ كتضوّي والأعواد كيطفيو.</p></div></li>
+              <li><span className="casa-step-n">4</span><div><strong>وفّر الكهرباء والماء ⚡💧</strong><p>إلا فات الطلب العرض، غادي تشوف تحذير ⚡/💧 فالـHUD: الصناعة والمكاتب غادي تضعف و النمو ديال النسمة غادي يبطأ — ابنِ محطة، توربينات، وخزان ماء.</p></div></li>
+              <li><span className="casa-step-n">5</span><div><strong>وصل لـ 50 000 نسمة 🏆</strong><p>الحي كيترقى: درب السلطان → المعارف → عين دياب → كازا فويياجور → سيدي معروف → <strong>العاصمة الاقتصادية</strong> (+500 000 DH).</p></div></li>
+            </ol>
+            <button type="button" className="casa-paper-cta" onClick={() => setModal(null)}>فهمت، خليني نبني →</button>
+          </div>
+        </div>
+      ) : null}
+
+      {/* ============ مودال: حساب محلي ============ */}
+      {modal === "account" ? (
+        <div className="casa-modal" role="dialog" aria-modal="true" aria-label="الحساب">
+          <div className="casa-paper casa-paper-narrow">
+            <button type="button" className="casa-modal-x" onClick={() => setModal(null)} aria-label="سدّ">✕</button>
+            <h2 className="casa-paper-title">👤 حسابك فـ BNI CASA</h2>
+            <div className="casa-acct-tabs" role="tablist">
+              <button type="button" role="tab" aria-selected={acctMode === "in"} className={acctMode === "in" ? "on" : ""} onClick={() => { setAcctMode("in"); setAcctMsg(null); }}>تسجيل الدخول</button>
+              <button type="button" role="tab" aria-selected={acctMode === "up"} className={acctMode === "up" ? "on" : ""} onClick={() => { setAcctMode("up"); setAcctMsg(null); }}>حساب جديد</button>
+            </div>
+            <label className="casa-field"><span>الإيميل</span>
+              <input type="email" value={acctEmail} onChange={(e) => setAcctEmail(e.target.value)} placeholder="you@example.com" autoComplete="email" />
+            </label>
+            <label className="casa-field"><span>كلمة السر</span>
+              <input type="password" value={acctPass} onChange={(e) => setAcctPass(e.target.value)} placeholder="6 حروف على الأقل" autoComplete={acctMode === "up" ? "new-password" : "current-password"} onKeyDown={(e) => { if (e.key === "Enter") void submitAccount(); }} />
+            </label>
+            {acctMsg ? <p className="casa-acct-msg" role="alert">{acctMsg}</p> : null}
+            <button type="button" className="casa-paper-cta" onClick={() => void submitAccount()}>{acctMode === "in" ? "دخل" : "سجّل حساب"}</button>
+            <p className="casa-acct-note">⚠️ الحساب محلي 100٪ على هاد الجهاز — كلمة السر محفوظة مشفرة SHA-256 فالمتصفح ديالك، وما كيمشيوش السيرفر. الحفظ ديال المدينة كذلك محلي.</p>
+          </div>
+        </div>
+      ) : null}
+
+      {/* ============ مودال: اختار الخريطة ============ */}
+      {modal === "maps" ? (
+        <div className="casa-modal" role="dialog" aria-modal="true" aria-label="اختار الخريطة">
+          <div className="casa-paper casa-paper-wide">
+            <button type="button" className="casa-modal-x" onClick={() => setModal(null)} aria-label="سدّ">✕</button>
+            <h2 className="casa-paper-title">🗺️ لعبة جديدة — Step 1 of 2 : اختار مدينة</h2>
+            <div className="casa-maps">
+              <button type="button" className="casa-map casa-map-live" onClick={startNewGame}>
+                <img src="/casa-map-corniche.png" alt="كازا الكورنيش — الخريطة" />
+                <span className="casa-map-meta">
+                  <strong>كازا الكورنيش</strong>
+                  <small>Atlantic فالجنب، درب السلطان كبداية، جامع الحسن التاني وphare d'El Hank — ابنِ على بحر علىطول.</small>
+                  <span className="casa-map-tags"><i>بحر</i><i>كورنيش</i><i>مدينة حرة</i></span>
+                </span>
+              </button>
+              <div className="casa-map casa-map-locked" aria-hidden>
+                <img src="/casa-map-corniche.png" alt="" className="casa-map-dim" />
+                <span className="casa-map-meta"><strong>المدينة القديمة</strong><small>شوارع ضيقة + أسوار + أسواق. غادية تكون فـ v0.3.</small><span className="casa-map-tags"><i>⭐ قريباً</i></span></span>
+              </div>
+              <div className="casa-map casa-map-locked" aria-hidden>
+                <img src="/casa-map-corniche.png" alt="" className="casa-map-dim" />
+                <span className="casa-map-meta"><strong>الميناء الجديد</strong><small>كران المدينة، مقاعد صناعية، نسيم البحر. غادية تكون فـ v0.3.</small><span className="casa-map-tags"><i>⭐ قريباً</i></span></span>
+              </div>
+            </div>
+            <button type="button" className="casa-paper-cta" onClick={startNewGame}>ابنِ هنا →</button>
+          </div>
+        </div>
+      ) : null}
 
       {/* شاشة الفوز */}
       {state?.finished ? (
