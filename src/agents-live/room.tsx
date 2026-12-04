@@ -316,12 +316,12 @@ export function AgentsLiveRoom({ agents = LIVE_AGENTS }: { agents?: LiveAgent[] 
         if (signal.kind === "join" && sideRef.current === "caller") {
           const offer = await pc.createOffer();
           await pc.setLocalDescription(offer);
-          await signalSend("offer", offer.toJSON ? offer.toJSON() : offer);
+          await signalSend("offer", offer);
         } else if (signal.kind === "offer" && sideRef.current === "callee") {
           await pc.setRemoteDescription(new RTCSessionDescription(payload as unknown as RTCSessionDescriptionInit));
           const answer = await pc.createAnswer();
           await pc.setLocalDescription(answer);
-          await signalSend("answer", answer.toJSON ? answer.toJSON() : answer);
+          await signalSend("answer", answer);
         } else if (signal.kind === "answer" && sideRef.current === "caller") {
           await pc.setRemoteDescription(new RTCSessionDescription(payload as unknown as RTCSessionDescriptionInit));
         } else if (signal.kind === "ice") {
