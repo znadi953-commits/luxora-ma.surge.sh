@@ -1226,3 +1226,26 @@ Demande du proprio : « Kaml akhdma » (finis le travail). FAIT :
 - **الحي ديناميا**: سيارات كتمشي فالزفتية (dir + phase deterministic، تتحرك مع s.speed)، نورس (5 طيور) فوق البحر، ضو لسيارة أمامي + بريق نوافد الدور + بركة ضوء الأعواد + شعاع phare d'El Hank الدائر (inverse square) + هلال الجامع الباقد — كلها ترسم فـ **glow pass** بعد overlay الليل (composite "lighter") باش تبان واقعية.
 - **vignette سينمائية** + overlay الليل منقص لـ 0.34 كحد أقصى.
 - **تحقق**: tsc نظيف، Playwright: 0 أخطاء (day/night/sunset)، screenshots محفوظة فـ /home/user/scratch/ (casa-day/night/sunset.png).
+
+
+## 0cz154+ — BNI CASA : محرك Three.js 3D حقيقي (remplacاصمة journal restauré après écrasement accidentel)
+
+المستخدم عرض 4 صور مرجعية (Bergen Bryggen / Ikebukuro / Manhattan aerial / كورنيش كازا) وطلب : «Bghit mdina tban 8k hd 3d bhal hado bi dabt». خيّرته بين (آ) photo backdrops، (ب) 3D-lite hybrid، (ج) 2D canvas polish، (د) **Three.js real 3D rewrite** → اختار (د)، مع الإبقاء على اللعبة كاملة الفعالية.
+
+ما درتوش هادي «نسخة CityRT» ولا نسخ أي asset — كلشي procedural مولد بالكود، بلا copyrights، وبدون ادعاء 8K photoreal (صراحة تقنية : stylized low-poly 3D، قريب فالروح من المراجع، ماشي identical photo match).
+
+- **جديد : `src/casablanca/casa-3d.ts`** (~1360 سطر) — مشهد Three.js كامل :
+  - قبة سماء ShaderMaterial (top/mid/bottom gradient حسب time-of-day + warm dusk band)، 7 غيوم Sprite ناعمة كتسافر فالأفق، نجوم Points فالليل، شمس/قمر Sprites.
+  - بحر PlaneGeometry (320×320) Phong + **seaGradientTexture** (deep→light عمودي) + موج متحرك (vertex sin waves فـ animate) + color #ffffff بالنهار / tint ليلي.
+  - الجزيرة : تلتين (grass / sand) InstancedMesh بأوجه cliff (**cliffTexture** strata) + أسطح عشب/رمل textures، رغوة بيضاء على حد الساحل (foamTexture + pulse opacity).
+  - مباني procedural (facades ± emissive windows الليل، awnings قهاوي/دكاكين، glassTower برج، roof لكل مدرسة/مستشفى)، landmarks : **phare d'El Hank بشعاع دائري**، جامع الحسن التاني، كرين الميناء، ترامواي كتمشي فالقضبان.
+  - إضاءة نهارية حقيقية : DirectionalLight (shadows PCFSoft) + Hemisphere + Ambient، exposure/colors يتبدلان حسب minutes؛ غروب/شروق برتقالي (warm lerp على السماء والضباب)، 18:15+ يدخل الليل تدريجياً.
+  - OrbitControls : الزر الأيمن يدور، الأيسر pan، wheel zoom (min/max distance + polar clamp **1.38 rad** — كان 1.12، كيمنع الكاميرا من البقاء فوق الأفق).
+  - raycast picking → `onCellPick(i,j)` يربط بنفس tryPlace ديال اللعبة (DH economy/quests/save `bni-casa-save-v1` كلشي باقي identical).
+- **casablanca-client.tsx**: canvas 2D pipeline تمسح كلياً؛ `<div ref={mountRef}>` → `new CasaScene(...)`؛ effects ديال المزامنة (grid/timeOfDay/tool) تتحط **قبل** questProgress؛ HUD كامل (budget/نسمة/الرضا/السرعة، مهام، win screen) بحال ما هو.
+- **renderer color management**: `outputColorSpace = SRGB` + ACESFilmic exposure 1.0–1.25 حسب النهار، وكل CanvasTexture كتاخد `colorSpace = SRGBColorSpace` عبر helper `colorTex()` (كانو كلهم NoColorSpace → السماء/النسيج كانوا يبانو غامقين — هادي كانت البق ديال «السماء سودة بالنهار»).
+- **bugs كبار تلقاو وتصححو**: (1) 3D glue كان متحطط بعد `</main>` → انتقل جوا الـ component. (2) السماء/البحر ما كانوش باينين — **OrbitControls maxPolarAngle=1.12 كان كايقيد الكاميرا لـ 26° فوق الأفق** → ولا 1.38. (3) tonemapping chunks كانوا ناقصين من sky ShaderMaterial → كاملة. (4) night floor/ambient/stars تعززوا. (5) حزمة tokens : renderer/scene/lights كلهم كانوا صحيحين، البلاء كان فالـ camera clamp فقط.
+- **التحقق** (untracked): tsc scoped نظيف (`scripts/casablanca.tsconfig.json`)، dev :3000، Playwright chromium : **0 pageerror + 0 console error** (day/night/sunset)، screenshots فـ /home/user/scratch/3d-*.png (سماء متدرجة + بحر gradient + أفق + غيوم + نوافذ مضوية + phare beam + lamp pools فالليل)، نقر النقر → طريق تبنى (620.000→605.000 DH صحيح، save persisted).
+- **ملاحظات**: chunk `.tsbuildinfo` محذوف بعد كل scoped tsc. casa3d-test.mjs / casa3d-game.mjs ماشي للـ commit. package.json رجع لـ `three@^0.187.0` (ماشي downgrade).
+- **ملاحظة عملية**: ASSISTANT_KOLCHI.md تعرض للكتابة فوق (write_file بـ entry جديدة فقط) → رجعت الملف من HEAD وزدت هاد entry Append فقط. خاصنا نديرو Append دايماً مولا overwrite.
+- **الإنتاج لساو فيه 2D HD (`6e45854`)** — هاد الـ 3D يتمشي publish مع هاد الـ commit + deploy بموافقة المالك.

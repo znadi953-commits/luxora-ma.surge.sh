@@ -5,6 +5,7 @@
   "files": [
     "../src/app/casablanca/page.tsx",
     "../src/casablanca/casablanca-client.tsx",
+    "../src/casablanca/casa-3d.ts",
     "../src/nav/sitemap.ts"
   ]
 }
