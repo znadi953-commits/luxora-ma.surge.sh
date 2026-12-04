@@ -1170,3 +1170,12 @@ Demande du proprio : « وسائل الأداء المباشر (CMI / Stripe Liv
 
 
 
+
+## 2026-12-04 — Audit & Corrections (0cz148-fix, commit 572398b)
+Demande du proprio : « 9ALAB LA TKON CHI TAGHRA » (vérifie les erreurs). 5 défauts réels trouvés et corrigés :
+1. 🔴 Compte payé inaccessible : l'activation auto-provisionnait un compte avec un mot de passe aléatoire jamais transmis — le client payant ne pouvait JAMAIS se connecter (intervention manuelle requise). CORRIGÉ : le visiteur choisit son mot de passe sur /paiement ; POST /api/billing/checkout crée le compte immédiatement (bonus 0) quand l'e-mail est libre ; si l'e-mail est déjà enregistré, paiement refusé avec demande de connexion (bloque aussi le "squat d'e-mail") ; création différée après le pre-flight de la passerelle (pas de comptes orphelins si Stripe/CMI non configurés).
+2. 🟠 Stripe : une session `checkout.session.completed` était activée même en `payment_status: "unpaid"` (méthodes asynchrones SEPA/ACH) → activation gratuite possible. CORRIGÉ (verify + webhook) : activation uniquement si `payment_status === "paid" || "no_payment_required"`.
+3. 🟠 CMI : une transaction refusée par la banque (hash valide, ProcReturnCode ≠ 00) renvoyait `APPROVED` → capturée sans activation. CORRIGÉ : renvoi `FAILURE` (refus de capture).
+4. 🟠 Stripe `charge.refunded` cherchait `stripe_<payment_intent>` alors que les paiements sont enregistrés `stripe_<session.id>` / `stripe_inv_<invoice>` → remboursements jamais enregistrés. CORRIGÉ : mapping par invoice (renouvellements) + fallback payment_intent + commentaire honnête pour les achats uniques.
+5. 🟡 CMI ver3 : tri des clés via ICU localeCompare (non déterministe sur ponctuation) → tri ASCII explicite + exclusion défensive de `storekey`. Hash SHA-512/Base64 re-vérifié par roundtrip timingSafeEqual.
+Note : les flux LS/Paddle sans compte pré-créé conservent un provisionnement avec mot de passe temporaire (le propriétaire est notifié via Telegram) — marge résiduelle documentée.
