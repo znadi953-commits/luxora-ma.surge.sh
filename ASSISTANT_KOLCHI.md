@@ -1277,3 +1277,18 @@ Demande du proprio : « Kaml akhdma » (finis le travail). FAIT :
 - PLAYWRIGHT: menu flows (signup → howto → maps → game) previously verified with 0 console/page errors (only /home/user/scratch test images, now removed).
 - TOKENS: GITHUB_TOKEN + VERCEL_TOKEN pasted inline in chat AGAIN this turn (third exposure) — user MUST rotate/revoke both at github.com/settings/tokens and vercel.com/account/tokens.
 - Pending: 4 thumbnails not yet generated (power_plant, wind_turbine, water_tower, demolish) — image-generation cap of 10/turn reached; build bar falls back to color dots for those. Generate next turn, add to TOOL_THUMB, rebuild + redeploy.
+
+## 2026-12-04 (ليل) — Production ROLLBACK: إزالة قائمة/كاتالوج BNI من السيت بطلب المالك
+- المالك (بالدارجة): «matdiroch fi sit zin agent khalih bohdo tan raj3i lih» ثم «(CityRT pack ghir) haydha mn sit kamla btbçach fi sit». الفهم المنفَّذ: إزالة **الحزمة الجديدة فقط** (menu + local account + maps picker + 13 كاتالوج thumbnails) من prod، و**إبقاء CityRT pack حي** — هذا بالضبط أقصى ما يتيحه Vercel Hobby (rollback واحد خطوة واحدة فقط: طلب f0cd275 أعطى 402 "To rollback further than the previous production deployment, upgrade to pro").
+- النتيجة (مثبتة بـ curl): luxora-studio-blush.vercel.app/casablanca = 200 مع باقي نصوص CityRT (ترامواي/محطة كهربائية/مصنع التوريد)； /casa-catalog/*.jpg و /casa-map-corniche.png = 404؛ «كيفاش كتلعب»/«حساب محلي» غايبين؛ luxora-sites.vercel.app/casablanca = 404 (الهدف غير موثوق أصلاً). /api/health = 200.
+- النسخة الحيّة الآن: deployment dpl_GYaVR82g2k (مبنية على cca6633). كود القائمة/الصور يبقى فـ git (76398ab + journal c2c8897) ويرجع متى بغاو المالك (git revert or redeploy).
+- إذا أراد المالك إزالة CityRT pack هو أيضاً من السيت: مطلوب إما خطة Pro (rollback لخطوتين)، أو git revert للـ commits cca6633 ثم deploy جديد كـ prod (ماشي instant rollback) — لم يُنفَّذ بعد، بانتظار تأكيد صريح.
+- TOKENS: توكني GitHub و Vercel تدخلو فالشات للمرة الرابعة. يجب إعادة تدويرهما فوراً.
+
+## 2026-12-04 (ليلاً) — Zin Live «Agents de conduite d'activité technique» — منشور على prod
+- المالك صرّح (بالدارجة/فرانساوية): بغيت agents لكل واحد الدور، كاينصلهم بمكالمة أو مساج، يبانوا معاه لايف بحال TikTok، واحد «كبير الموقع»، ومكالمات الفيديو بأحسن من تقنية Claude — ومختار «كلشي» (KAMLIN) + deploy على نفس سيت Zin (yes_zin).
+- بنيت (commit a2ede5e، deploy READY): صفحة جديدة /agents-live (محمية بـ /login كي باقي الصفحات الداخلية — هادشي بالتصميم، ماشي bug) + /api/live-agent (router الحر، rate-limit 30/دقيقة/IP، بلا tokens مدفوعة) + manifest (7 agents كـ data): كبير الموقع (Le Grand Chef، voice Orus، boss) · DevOps Deployer (Charon) · Le Guard sécurité (Algenib) · La Réceptionniste (Aoede) · Qualité & Audit (Despina) · Metrics Analyst (Kore) · Content Factory (Puck) — أصوات Gemini TTS، جوابات قصيرة (2–5 جمل).
+- الصوت: STT عبر /api/voice/transcribe الموجود (Groq Whisper، language "darija"، يتطلب حساب) + TTS عبر /api/voice/speak (Gemini، يتطلب حساب) + avatar حي متحرك أثناء الرد. VLM «شوف شاشتي» (getDisplayMedia) ما تبنش — يحتاجمسار image-messages فالـ router ديالنا؛ بلا ما نتظاهر بأنو خدام.
+- Supabase متصل ولكن فارغ (0 projects) — قررت ما نخلقش مشروع جديد بلا إذن (region/plan/كلمة سر قاعدة بيانات). الـ roster دابا code-manifest؛ الربط لـ DB منتظر قرار.
+- تحقق prod: / 200، /api/health 200، /casablanca 200 (CityRT rollback ما زال محترم)، /agents-live → 307 لـ /login?next=/agents-live (التصميم)، POST /api/live-agent بدون جلسة → {"error":"Sign in to continue."} (الحماية الموقعية، مايشي كسر). esbuild نظيف؛ React لا يمكن التحقق منه بدون جلسة حيّة.
+- TOKENS: توكنات GitHub+Vercel تعاودو دخلو الشات هاد الجلسة للمرة الرابعة/الخامسة — خطر حقيقي، خاصهم يتدوّرو دابا.
