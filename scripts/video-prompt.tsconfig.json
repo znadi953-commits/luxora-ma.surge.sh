@@ -1,0 +1,15 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": { "noEmit": true, "skipLibCheck": true },
+  "include": [],
+  "files": [
+    "../src/app/api/video-prompt/route.ts",
+    "../src/app/video-prompt/page.tsx",
+    "../src/video-prompt-ui/video-prompt-client.tsx",
+    "../src/router/engine.ts",
+    "../src/billing/charge.ts",
+    "../src/router/chat-skills.ts",
+    "../src/router/chat-skills.generated.ts",
+    "../src/nav/sitemap.ts"
+  ]
+}

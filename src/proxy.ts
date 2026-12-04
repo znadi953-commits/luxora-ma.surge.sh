@@ -261,6 +261,7 @@ const PUBLIC_PAGES = new Set([
   "/hyperstack",
   "/mascot",
   "/paiement",
+  "/video-prompt",
 ]);
 
 /* API routes that do their own checks: sign-in/up, payment webhooks (signed by the payment
