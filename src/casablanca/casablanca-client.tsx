@@ -14,7 +14,8 @@ const GRID_H = 18;
 const SAVE_KEY = "bni-casa-save-v1";
 
 type TileType = "water" | "sand" | "grass";
-type BuildingId = "road" | "house" | "shop" | "cafe" | "park" | "mosque" | "school" | "tower" | "tram" | "hospital";
+type BuildingId = "road" | "house" | "shop" | "cafe" | "park" | "mosque" | "school" | "tower" | "tram" | "hospital"
+  | "factory" | "hotel" | "office" | "power_plant" | "wind_turbine" | "water_tower";
 
 type Cell = {
   t: TileType;
@@ -43,6 +44,12 @@ const TOOLS: Tool[] = [
   { id: "tower", name: "بُرْج أبراج", cost: 420_000, color: "#0369a1", unlockPop: 10_000, desc: "+150 emplois, +12 000 DH/jour." },
   { id: "tram", name: "ترامواي", cost: 110_000, color: "#7c3aed", unlockPop: 20_000, desc: "+الرضا, réduit la pression routière." },
   { id: "hospital", name: "سبيطار", cost: 240_000, color: "#be123d", unlockPop: 35_000, desc: "+الرضا fort. Nécessaire au-delà de 35 000 habitants." },
+  { id: "factory", name: "مصنع التوريد", cost: 300_000, color: "#b45309", unlockPop: 8_000, desc: "+8 000 DH/jour, +30 emplois. كياكل كهرباء بزاف — بدون كهرباء ما كيخدم والو." },
+  { id: "hotel", name: "فندق الكورنيش", cost: 350_000, color: "#c4b5fd", unlockPop: 15_000, desc: "+7 500 DH/jour, +40 emplois, الرضا ▲." },
+  { id: "office", name: "برج المكاتب", cost: 380_000, color: "#7dd3fc", unlockPop: 12_000, desc: "+6 500 DH/jour, +60 emplois." },
+  { id: "power_plant", name: "محطة كهربائية", cost: 250_000, color: "#facc15", unlockPop: 3_000, desc: "كتغطي 60 وحدة كهرباء للمدينة." },
+  { id: "wind_turbine", name: "توربين ريح", cost: 80_000, color: "#e2e8f0", unlockPop: 3_000, desc: "كتغطي 15 وحدة كهرباء. الرضا +1." },
+  { id: "water_tower", name: "خزان الماء", cost: 150_000, color: "#38bdf8", unlockPop: 2_000, desc: "كيغطي 60 وحدة ماء للمدينة." },
 ];
 
 const QUARTERS = [
@@ -55,8 +62,14 @@ const QUARTERS = [
 ];
 
 const WIN_POP = 50_000;
+const MILESTONES = QUARTERS.filter((q) => q.pop > 0 && q.pop < WIN_POP);
+const KEY_HINT: Partial<Record<Tool["id"], string>> = {
+  road: "1", house: "2", shop: "3", cafe: "4", park: "5",
+  mosque: "6", school: "7", tower: "8", tram: "9", hospital: "0",
+  factory: "F", hotel: "H", office: "O", power_plant: "P", water_tower: "E", wind_turbine: "W", demolish: "D",
+};
 
-type QuestDef = { id: string; label: string; target: number; metric: "roads" | "houses" | "shops" | "cafes" | "mosques" | "schools" | "trams" | "pop"; reward: number };
+type QuestDef = { id: string; label: string; target: number; metric: "roads" | "houses" | "shops" | "cafes" | "mosques" | "schools" | "trams" | "pop" | "factories" | "hotels"; reward: number };
 const QUESTS: QuestDef[] = [
   { id: "roads", label: "وسّع الشبكة — 60 طرقات", target: 60, metric: "roads", reward: 60_000 },
   { id: "houses", label: "سْكنْ العمال — 5 دور", target: 5, metric: "houses", reward: 80_000 },
@@ -66,6 +79,8 @@ const QUESTS: QuestDef[] = [
   { id: "pop10k", label: "نسمة 10 000", target: 10_000, metric: "pop", reward: 150_000 },
   { id: "schools", label: "مدرسة الحي — 1 مدرسة", target: 1, metric: "schools", reward: 80_000 },
   { id: "trams", label: "الترامواي — 3 مقاطع", target: 3, metric: "trams", reward: 180_000 },
+  { id: "factory", label: "المصنع الصناعي — 1 مصنع", target: 1, metric: "factories", reward: 120_000 },
+  { id: "hotel", label: "فندق الكورنيش — 1 فندق", target: 1, metric: "hotels", reward: 150_000 },
   { id: "win", label: "العاصمة الاقتصادية — 50 000 نسمة", target: WIN_POP, metric: "pop", reward: 500_000 },
 ];
 
@@ -91,6 +106,7 @@ type GameState = {
   questsDone: string[];
   muted: boolean;
   finished: boolean;
+  seenMilestonePop?: number; // آخر رتبة تم الاحتفال بيها (دروتيس)
 };
 
 function mulberry32(seed: number) {
@@ -156,6 +172,7 @@ function createInitialState(): GameState {
     questsDone: [],
     muted: false,
     finished: false,
+    seenMilestonePop: 0,
   };
 }
 
@@ -171,12 +188,54 @@ function countMetric(grid: Cell[][], metric: QuestDef["metric"], pop: number): n
       else if (metric === "mosques" && cell.b === "mosque") n += 1;
       else if (metric === "schools" && cell.b === "school") n += 1;
       else if (metric === "trams" && cell.b === "tram") n += 1;
+      else if (metric === "factories" && cell.b === "factory") n += 1;
+      else if (metric === "hotels" && cell.b === "hotel") n += 1;
     }
   return n;
 }
 
+const UTIL_DEMAND: Record<BuildingId, [number, number]> = {
+  road: [0, 0],
+  park: [0, 0],
+  house: [1, 1],
+  shop: [2, 1],
+  cafe: [2, 1],
+  mosque: [2, 2],
+  school: [3, 2],
+  hospital: [5, 5],
+  tower: [8, 4],
+  tram: [4, 0],
+  factory: [10, 4],
+  hotel: [6, 4],
+  office: [6, 3],
+  power_plant: [0, 0],
+  wind_turbine: [0, 0],
+  water_tower: [0, 0],
+};
+function utilities(grid: Cell[][]) {
+  let powerSupply = 0, powerDemand = 0, waterSupply = 0, waterDemand = 0;
+  let plants = 0, turbines = 0, towersWater = 0;
+  for (const row of grid)
+    for (const cell of row) {
+      if (!cell.b) continue;
+      const b = cell.b;
+      const [p, w] = UTIL_DEMAND[b] ?? [0, 0];
+      powerDemand += p;
+      waterDemand += w;
+      if (b === "power_plant") { powerSupply += 60; plants += 1; }
+      else if (b === "wind_turbine") { powerSupply += 15; turbines += 1; }
+      else if (b === "water_tower") { waterSupply += 60; towersWater += 1; }
+    }
+  const powerShort = Math.max(0, powerDemand - powerSupply);
+  const waterShort = Math.max(0, waterDemand - waterSupply);
+  const powerFactor = powerDemand <= powerSupply ? 1 : Math.max(0.25, powerSupply / Math.max(1, powerDemand));
+  const waterFactor = waterDemand <= waterSupply ? 1 : Math.max(0.35, waterSupply / Math.max(1, waterDemand));
+  return { powerSupply, powerDemand, waterSupply, waterDemand, powerShort, waterShort, powerFactor, waterFactor, plants, turbines, towersWater };
+}
+
 function serviceStats(grid: Cell[][]) {
   let houses = 0, shops = 0, cafes = 0, mosques = 0, schools = 0, hospitals = 0, parks = 0, trams = 0, towers = 0;
+  let factories = 0, hotels = 0, offices = 0;
   for (const row of grid)
     for (const cell of row) {
       if (cell.b === "house") houses += 1;
@@ -188,21 +247,43 @@ function serviceStats(grid: Cell[][]) {
       else if (cell.b === "park") parks += 1;
       else if (cell.b === "tram") trams += 1;
       else if (cell.b === "tower") towers += 1;
+      else if (cell.b === "factory") factories += 1;
+      else if (cell.b === "hotel") hotels += 1;
+      else if (cell.b === "office") offices += 1;
     }
   const capacity = houses * 40;
-  const jobs = shops * 18 + cafes * 8 + towers * 150;
-  return { houses, shops, cafes, mosques, schools, hospitals, parks, trams, towers, capacity, jobs };
+  const jobs = shops * 18 + cafes * 8 + towers * 150 + factories * 30 + offices * 60 + hotels * 40;
+  return { houses, shops, cafes, mosques, schools, hospitals, parks, trams, towers, factories, hotels, offices, capacity, jobs };
 }
 
 function dailyEconomy(grid: Cell[][]) {
   const s = serviceStats(grid);
-  const income = s.shops * 1_600 + s.cafes * 2_500 + s.towers * 12_000 + s.capacity * 4; // taxes
-  const upkeep = s.schools * 1_800 + s.hospitals * 2_600 + s.mosques * 900 + s.parks * 300 + s.trams * 1_500;
-  return { income, upkeep, net: income - upkeep, ...s };
+  const util = utilities(grid);
+  /* الصناعة والمكاتب غير كإنتاج كامل بلاش كهرباء */
+  const income =
+    s.shops * 1_600 +
+    s.cafes * 2_500 +
+    s.towers * 12_000 +
+    (s.factories * 8_000 + s.offices * 6_500) * util.powerFactor +
+    s.hotels * 7_500 +
+    s.capacity * 4; // taxes
+  const upkeep =
+    s.schools * 1_800 +
+    s.hospitals * 2_600 +
+    s.mosques * 900 +
+    s.parks * 300 +
+    s.trams * 1_500 +
+    util.plants * 2_500 +
+    util.turbines * 150 +
+    util.towersWater * 800 +
+    s.factories * 1_200 +
+    s.hotels * 1_500 +
+    s.offices * 900;
+  return { income, upkeep, net: income - upkeep, ...s, util };
 }
 
 function computeApproval(s: GameState): number {
-  const { mosques, schools, hospitals, parks, trams, cafes, capacity, jobs } = dailyEconomy(s.grid);
+  const { mosques, schools, hospitals, parks, trams, cafes, capacity, jobs, factories, hotels, util } = dailyEconomy(s.grid);
   let a = 52;
   a += Math.min(12, mosques * 6);
   a += Math.min(12, Math.floor(parks / 3) * 3 + Math.min(3, parks));
@@ -210,6 +291,11 @@ function computeApproval(s: GameState): number {
   a += s.population >= 35_000 ? (hospitals > 0 ? 8 : -8) : 0;
   a += Math.min(5, trams * 2);
   a += Math.min(5, cafes);
+  a += Math.min(6, hotels * 2); // سياحة = رضا
+  a += Math.min(3, util.turbines); // هواء نظيف
+  a -= Math.min(8, factories * 2); // تلوث
+  if (util.powerShort > 0) a -= Math.min(15, Math.ceil(util.powerShort * 0.35));
+  if (util.waterShort > 0) a -= Math.min(15, Math.ceil(util.waterShort * 0.35));
   if (capacity > 0 && s.population > capacity * 0.92) a -= 12;
   if (jobs < s.population * 0.35) a -= 6;
   return Math.max(5, Math.min(100, Math.round(a)));
@@ -221,8 +307,8 @@ function growthPerDay(s: GameState): number {
   if (room <= 0) return 0;
   const attract = Math.max(0.05, s.approval / 100);
   const jobs = econ.jobs;
-  const demand = 30 + attract * 70 + s.population * 0.01 + Math.min(jobs * 0.08, 40);
-  return Math.min(room, Math.max(2, Math.round(demand)));
+  const demand = (30 + attract * 70 + s.population * 0.01 + Math.min(jobs * 0.08, 40)) * econ.util.waterFactor;
+  return Math.min(room, Math.max(0, Math.round(demand)));
 }
 
 function saveGame(state: GameState) {
@@ -237,7 +323,7 @@ function loadGame(): GameState | null {
     if (!raw) return null;
     const parsed = JSON.parse(raw) as GameState;
     if (!Array.isArray(parsed.grid) || parsed.grid.length !== GRID_H) return null;
-    return { ...createInitialState(), ...parsed, speed: 1 };
+    return { ...createInitialState(), ...parsed, speed: 1, seenMilestonePop: typeof parsed.seenMilestonePop === "number" ? parsed.seenMilestonePop : 0 };
   } catch {
     return null;
   }
@@ -371,6 +457,17 @@ export function CasablancaClient() {
           s.budget += econ.net;
           s.population = Math.min(econ.capacity > 0 ? econ.capacity + 200 : 50_000, s.population + growthPerDay(s));
           s.approval = computeApproval(s);
+          /* 🚩 الاحتفال بالرتب (milestone) */
+          const seen = s.seenMilestonePop ?? 0;
+          for (const q of MILESTONES) {
+            if (s.population >= q.pop && q.pop > seen) {
+              s.seenMilestonePop = q.pop;
+              s.budget += 25_000;
+              setToast(`🚩 وصلتي لـ${q.name}! +25 000 DH`);
+              beep(880, 0.18, "triangle");
+              break;
+            }
+          }
         }
         timeRef.current.eventIn -= s.speed;
         if (timeRef.current.eventIn <= 0) {
@@ -475,9 +572,10 @@ export function CasablancaClient() {
   }, []);
 
   /* امزج grid فالمشهد مع كل تغيير */
+  /* sigOf جوا الـمشهد كايقطع اللي ما تبدّل والو — آمن إنه يعاد فكل render */
   useEffect(() => {
     sceneRef.current?.syncGrid(state?.grid ?? null);
-  }, [state?.grid]);
+  });
   useEffect(() => {
     if (state) sceneRef.current?.setTimeOfDay(state.minutes);
   }, [state?.minutes]);
@@ -485,6 +583,55 @@ export function CasablancaClient() {
     sceneRef.current?.setTool(tool);
   }, [tool]);
 
+
+  /* =========== اختصارات لوحة المفاتيح =========== */
+  const selectTool = useCallback((id: Tool["id"]) => {
+    if (id === "demolish") { setTool("demolish"); return; }
+    const def = TOOLS.find((t) => t.id === id);
+    if (!def) return;
+    const pop = stateRef.current?.population ?? 0;
+    if (pop < def.unlockPop) {
+      setErrorMsg(`🔒 ${def.name} تتفتح عند ${def.unlockPop.toLocaleString("fr-MA")} نسمة`);
+      return;
+    }
+    setTool(def.id);
+  }, []);
+  const lastSpeedRef = useRef<0 | 1 | 2 | 4>(1);
+  const panelRef = useRef(panelOpen);
+  panelRef.current = panelOpen;
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      const key = e.key.toLowerCase();
+      const digitTool: Record<string, Tool["id"]> = {
+        "1": "road", "2": "house", "3": "shop", "4": "cafe", "5": "park",
+        "6": "mosque", "7": "school", "8": "tower", "9": "tram", "0": "hospital",
+      };
+      const letterTool: Record<string, Tool["id"]> = {
+        f: "factory", h: "hotel", o: "office", p: "power_plant", e: "water_tower", w: "wind_turbine", d: "demolish",
+      };
+      if (digitTool[key]) { e.preventDefault(); selectTool(digitTool[key]); return; }
+      if (letterTool[key]) { e.preventDefault(); selectTool(letterTool[key]); return; }
+      if (key === " ") {
+        e.preventDefault();
+        applyState((s2) => {
+          if (s2.speed === 0) { s2.speed = lastSpeedRef.current || 1; }
+          else { lastSpeedRef.current = s2.speed; s2.speed = 0; }
+        });
+        return;
+      }
+      if (key === "escape") {
+        setPanelOpen(!panelRef.current);
+        setToast(null);
+        setErrorMsg(null);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [applyState, selectTool]);
 
   const questProgress = useMemo(() => {
     if (!state) return { done: 0, total: QUESTS.length };
@@ -548,6 +695,8 @@ export function CasablancaClient() {
           {econ ? <small style={{ color: "#34d399" }}>+{growthPerDay(state!).toLocaleString("fr-MA")}/يوم</small> : null}
         </span>
         <span className="casa-pill" title="كلما زادت الخدمات والحدائق وقلّ الازدحام ارتفع الرضا"><small>الرضا</small> <strong style={{ color: (state?.approval ?? 100) < 35 ? "#f87171" : "#fde68a" }}>{state?.approval ?? "…"}٪</strong></span>
+        {econ && econ.util.powerShort > 0 ? <span className="casa-pill" role="alert" title="المباني الصناعية والإدارية كتضيع الإنتاج بلاش كهرباء" style={{ borderColor: "rgba(250,204,21,.55)" }}><small>⚡ نقص كهرباء</small> <strong style={{ color: "#fde047" }}>−{Math.min(15, Math.ceil(econ.util.powerShort * 0.35))} رضا</strong></span> : null}
+        {econ && econ.util.waterShort > 0 ? <span className="casa-pill" role="alert" title="النمو ديال المدينة غيوقف بلاش ماء كافي" style={{ borderColor: "rgba(56,189,248,.5)" }}><small>💧 نقص ماء</small> <strong style={{ color: "#7dd3fc" }}>نمو ×{econ.util.waterFactor.toFixed(2)}</strong></span> : null}
         <span className="casa-pill"><small>اليوم {state?.day ?? 1}</small> <strong>{clock}</strong></span>
         <span className="casa-pill"><small>الحي</small> <strong>{quarter.name}</strong></span>
         <span className="casa-speed" role="group" aria-label="سرعة الزمن">
@@ -603,7 +752,8 @@ export function CasablancaClient() {
             <button
               key={t.id}
               type="button"
-              title={locked ? `تتفتح عند ${t.unlockPop.toLocaleString("fr-MA")} نسمة — ${t.desc}` : t.desc}
+              aria-keyshortcuts={KEY_HINT[t.id as keyof typeof KEY_HINT]}
+              title={`${locked ? `تتفتح عند ${t.unlockPop.toLocaleString("fr-MA")} نسمة — ` : ""}${t.desc}${KEY_HINT[t.id as keyof typeof KEY_HINT] ? ` (اختصار: ${KEY_HINT[t.id as keyof typeof KEY_HINT]})` : ""}`}
               className={`casa-tool${tool === t.id ? " active" : ""}${locked ? " locked" : ""}`}
               onClick={() => (locked ? setErrorMsg(`🔒 ${t.name} تتفتح عند ${t.unlockPop.toLocaleString("fr-MA")} نسمة`) : setTool(t.id))}
             >
@@ -613,7 +763,7 @@ export function CasablancaClient() {
             </button>
           );
         })}
-        <button type="button" className={`casa-tool demolish${tool === "demolish" ? " active" : ""}`} onClick={() => setTool("demolish")} title="هدم : −5 000 DH و+30٪ من الكلفة">
+        <button type="button" className={`casa-tool demolish${tool === "demolish" ? " active" : ""}`} onClick={() => setTool("demolish")} aria-keyshortcuts="d" title="هدم : −5 000 DH و+30٪ من الكلفة (اختصار: D)">
           <span className="dot" style={{ background: "#f87171" }} aria-hidden />
           <span>هدم</span>
           <small>5k DH</small>

@@ -1254,3 +1254,17 @@ Demande du proprio : « Kaml akhdma » (finis le travail). FAIT :
 - `b126d45` (محرك Three.js + HUD مزامَنة) + `f0cd275` (PCFSoftShadowMap→PCFShadowMap لـ three 0.187) — mبعوتين لـ GitHub (main) وmdéployés لـ Vercel prod (`luxora-studio`) بعد موافقة المالك.
 - التحقق: curl 200 على `/casablanca` و`/` و`/api/health` و`/video-prompt` و`/paiement`؛ HTML المنشور فيه «BNI CASA 3D — خريطة بناء كازا»؛ chunk ص `0u939xsan8po8.js` فيه مراجع محرك 3D؛ tsc نظيف؛ Playwright 0 أخطاء قبل النشر.
 - التحذير: GITHUB 6 token و VERCEL token تلصقو فالشات (للنشر بطلب المالك) — يُنصح بـ rotate من بعد.
+
+
+## 0cz156+ — BNI CASA: حزمة «CityRT-grade» (2026-12-04)
+- طلب المالك: نفس الأفكار/الجودة ديال CityRT (cityrt.com) — حللناها (roads/zones/buildings, Pass, catalog 1724, styles, multiplayer بغرف، sign-in بلا password، رتب القرية→المدينة، utilities). اخترنا تنفيذ BNI-CASA أصلي بالكامل (بلا نسخ assets/code ديال CityRT)؛ الحسابات/الغرف/المحفظة باقين مشروع منفصل.
+- **جديد (6 منشآت)**: مصنع التوريد (300k، دخل *powerFactor، تلوث −2 رضا، +30 شغال)، فندق الكورنيش (350k، +7.5k/day، سياحة)، برج المكاتب (380k، +6.5k/day، +60 شغال)، محطة كهربائية (250k، 60 وحدة)، توربين ريح (80k، 15 وحدة، +1 رضا)، خزان الماء (150k، 60 وحدة).
+- **Utils system**: كل بناية عندها طلب كهرباء/ماء؛ عجز → powerFactor (دخل الصناعة/المكاتب ×0.25–1) + رضا −min(15, ξ·0.35) + HUD warning pills أحمرين؛ الماء ×waterFactor على النمو.
+- **عربيات**: spawnCars() — petits taxis حمر Casa + grand taxi + سيارات فالطرقات ≥6 بلايص، مسارين باتجاهين (LANE 0.42)، تمشية مع syncGrid.
+- **Milestones**: QUARTERS كا ترفعوه إلى banner toast +25 000 DH (seenMilestonePop فالـ save، ترحيل آمن للقديم).
+- **اختصارات**: 1–9/0 للأدوات العشرة، F/H/O/P/E/W للجدد، D هدم، Space pause/play (lastSpeedRef)، Esc طي اللوحة/مسح toast.
+- **Quests جديدة**: المصنع الأول (+120k)، فندق الكورنيش (+150k) — countMetric extended.
+- **Bug syncGrid**: syncGrid كانت تتنادى غير على تغيير هوية grid — Grid mutated in place فكان الـ 3D ما كيتصاوبشش بعد كل بناء! دابا useEffect بلا deps (sigOf داخل المشهد كيقطع اللي ما تبدّل والو).
+- **Playwright**: ميزانية 620k→605k (road click)، E selects خزان الماء، Space pause، مصنع تبنى (−300k + quest +120k = 7.970M)، توربين (−80k) → 3d2-rich.png: مصنع+مداخن+توربين+عربيات ظاهرين، 0 أخطاء console/pageerror. ملاحظة: p1.autosave كان كيكتب save كل 5s — playwright pages فـ contexts معزولة (localStorage ما كيتشاركوش) — ماشي bug فاللعبة.
+- **ملاحظة**: مدينة جديدة (2400 pop) كتطلع بـ ⚡/💧 warnings من اليوم 1 (5 بنايات > 0 supply) — ب design باش يتعلم اللاعب utilities مثل ما CityRT كيقول "the city will tell you".
+- **نشر**: بموافقة المالك (اختار الحزمة كاملة "+ نشر").

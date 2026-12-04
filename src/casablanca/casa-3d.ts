@@ -412,6 +412,8 @@ export class CasaScene {
   private gridSig = "";
   private lampPools: THREE.Mesh[] = [];
   private trams: { mesh: THREE.Group; axis: "x" | "z"; from: THREE.Vector3; to: THREE.Vector3; speed: number; phase: number }[] = [];
+  private cars: { mesh: THREE.Group; axis: "x" | "z"; from: THREE.Vector3; to: THREE.Vector3; speed: number; phase: number }[] = [];
+  private turbineRotors: THREE.Group[] = [];
   private beacon: THREE.Mesh | null = null;
   private phareBeam: THREE.Mesh | null = null;
   private toolId: string = "road";
@@ -682,6 +684,8 @@ export class CasaScene {
     this.city.clear();
     this.lampPools = [];
     this.trams = [];
+    this.cars = [];
+    this.turbineRotors = [];
     this.beacon = null;
     this.emissiveMats = [];
 
@@ -941,6 +945,138 @@ export class CasaScene {
           continue;
         }
 
+        if (cell.b === "factory") {
+          const group = new THREE.Group();
+          const mats = sideMats("#8a6d4a", 2, 4, "#57432c");
+          group.add(box(1.7, 0.95, 1.35, mats, 0, 0, 0));
+          /* 3 مداخن مخططة */
+          for (const [ox, hh] of [[-0.55, 0.95], [0, 1.35], [0.55, 0.95]] as const) {
+            const chim = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.18, hh, 10), new THREE.MeshStandardMaterial({ map: stripeTexture("#e5e7eb", "#dc2626"), roughness: 0.7 }));
+            chim.position.set(ox, 0.95 + hh / 2 - 0.05, -0.25);
+            group.add(chim);
+          }
+          const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.36), new THREE.MeshBasicMaterial({ map: signTexture("مصنع", "#422006", "#fde68a") }));
+          sign.position.set(0, 0.6, 0.69);
+          group.add(sign);
+          group.position.set(x, 0, z);
+          addMesh(group);
+          continue;
+        }
+
+        if (cell.b === "hotel") {
+          const h = 2.9 + v * 0.5;
+          const group = new THREE.Group();
+          const { map, emissive } = glassTowerTexture();
+          const glass = new THREE.MeshStandardMaterial({ map, emissiveMap: emissive, emissive: new THREE.Color("#fff3c4"), emissiveIntensity: 0.38, roughness: 0.3, metalness: 0.35 });
+          this.emissiveMats.push(glass);
+          const cream = new THREE.MeshStandardMaterial({ color: 0xe8dcc0, roughness: 0.6 });
+          const mats = [glass, glass, cream, cream, glass, glass];
+          group.add(box(1.3, h, 1.3, mats, 0, 0, 0));
+          const crown = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.16, 1.42), new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.4, metalness: 0.35 }));
+          crown.position.set(0, h + 0.08, 0);
+          group.add(crown);
+          const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.28, 0.32), new THREE.MeshBasicMaterial({ map: signTexture("فندق الكورنيش", "#422006", "#ffd166") }));
+          sign.position.set(0, h - 0.34, 0.661);
+          group.add(sign);
+          const canopy = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.07, 0.32), new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.5, metalness: 0.3 }));
+          canopy.position.set(0, 0.4, 0.8);
+          group.add(canopy);
+          group.position.set(x, 0, z);
+          addMesh(group);
+          continue;
+        }
+
+        if (cell.b === "office") {
+          const h = 2.3 + v * 0.45;
+          const group = new THREE.Group();
+          const { map, emissive } = glassTowerTexture();
+          const glass = new THREE.MeshStandardMaterial({ map, emissiveMap: emissive, emissive: new THREE.Color("#cfe8ff"), emissiveIntensity: 0.22, roughness: 0.22, metalness: 0.5 });
+          this.emissiveMats.push(glass);
+          const steel = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.35, metalness: 0.6 });
+          const mats = [glass, glass, steel, steel, glass, glass];
+          group.add(box(1.15, h, 1.15, mats, 0, 0, 0));
+          const slab = new THREE.Mesh(new THREE.BoxGeometry(1.28, 0.1, 1.28), steel);
+          slab.position.set(0, h + 0.05, 0);
+          group.add(slab);
+          const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.05, 0.28), new THREE.MeshBasicMaterial({ map: signTexture("مكاتب", "#0c4a6e", "#e0f2fe") }));
+          sign.position.set(0, h - 0.28, 0.585);
+          group.add(sign);
+          group.position.set(x, 0, z);
+          addMesh(group);
+          continue;
+        }
+
+        if (cell.b === "power_plant") {
+          const group = new THREE.Group();
+          const mats = sideMats("#3f4653", 1, 3, "#1f2937");
+          group.add(box(1.6, 0.85, 1.3, mats, 0, 0, 0));
+          /* برجا تبريد */
+          for (const ox of [-0.45, 0.45]) {
+            const towerC = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.38, 1.5, 12, 1, true), new THREE.MeshStandardMaterial({ color: 0x9ca3af, roughness: 0.75, side: THREE.DoubleSide }));
+            towerC.position.set(ox, 0.85 + 0.72, -0.15);
+            group.add(towerC);
+            const rim = new THREE.Mesh(new THREE.TorusGeometry(0.285, 0.05, 6, 12), new THREE.MeshStandardMaterial({ color: 0x6b7280, roughness: 0.7 }));
+            rim.rotation.x = Math.PI / 2;
+            rim.position.set(ox, 0.85 + 1.47, -0.15);
+            group.add(rim);
+          }
+          const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.3), new THREE.MeshBasicMaterial({ map: signTexture("كهرباء ⚡", "#1c1917", "#fde047") }));
+          sign.position.set(0, 0.48, 0.662);
+          group.add(sign);
+          group.position.set(x, 0, z);
+          addMesh(group);
+          continue;
+        }
+
+        if (cell.b === "wind_turbine") {
+          const group = new THREE.Group();
+          const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.13, 2.5, 8), new THREE.MeshStandardMaterial({ color: 0xe5e7eb, roughness: 0.4, metalness: 0.35 }));
+          mast.position.set(0, 1.25, 0);
+          group.add(mast);
+          const nacelle = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.17, 0.4), new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.35, metalness: 0.3 }));
+          nacelle.position.set(0, 2.5, 0.02);
+          group.add(nacelle);
+          const rotor = new THREE.Group();
+          for (let k = 0; k < 3; k += 1) {
+            const pivot = new THREE.Group();
+            pivot.rotation.z = (k * Math.PI * 2) / 3;
+            const blade = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.08, 0.025), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.32 }));
+            blade.position.y = 0.56;
+            pivot.add(blade);
+            rotor.add(pivot);
+          }
+          const hub = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 8), new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.35, metalness: 0.5 }));
+          hub.position.z = 0.03;
+          rotor.add(hub);
+          rotor.position.set(0, 2.5, 0.26);
+          group.add(rotor);
+          this.turbineRotors.push(rotor);
+          group.position.set(x, 0, z);
+          addMesh(group);
+          continue;
+        }
+
+        if (cell.b === "water_tower") {
+          const group = new THREE.Group();
+          for (const [ox, oz] of [[-0.3, -0.3], [0.3, -0.3], [-0.3, 0.3], [0.3, 0.3]] as const) {
+            const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.065, 1.5, 6), new THREE.MeshStandardMaterial({ color: 0x8b8f98, roughness: 0.6, metalness: 0.3 }));
+            leg.position.set(ox, 0.75, oz);
+            group.add(leg);
+          }
+          const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.44, 0.72, 12), new THREE.MeshStandardMaterial({ color: 0xa8c4de, roughness: 0.4, metalness: 0.45 }));
+          tank.position.set(0, 1.86, 0);
+          group.add(tank);
+          const cone = new THREE.Mesh(new THREE.ConeGeometry(0.5, 0.3, 12), new THREE.MeshStandardMaterial({ color: 0x3b6ea5, roughness: 0.5 }));
+          cone.position.set(0, 2.37, 0);
+          group.add(cone);
+          const sign = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.22), new THREE.MeshBasicMaterial({ map: signTexture("ماء", "#0c4a6e", "#e0f2fe") }));
+          sign.position.set(0, 1.86, 0.465);
+          group.add(sign);
+          group.position.set(x, 0, z);
+          addMesh(group);
+          continue;
+        }
+
         if (cell.b === "tower") {
           const h = 4.3 + v * 0.8;
           const group = new THREE.Group();
@@ -969,7 +1105,66 @@ export class CasaScene {
       }
     }
     this.spawnTrams(grid);
+    this.spawnCars(grid);
     this.setTimeOfDay(this.lastMinutes);
+  }
+
+  private spawnCars(grid: CasaGrid3D): void {
+    /* عربيات فـ أطول الطرقات (صغار taxis حمر كازا +grand taxi+ سيارات عادية) */
+    const runs: { axis: "x" | "z"; from: THREE.Vector3; to: THREE.Vector3; len: number }[] = [];
+    const H = grid.length, W = grid[0]?.length ?? 0;
+    const LANE = 0.42;
+    for (let j = 0; j < H; j += 1) {
+      let start = -1;
+      for (let i = 0; i <= W; i += 1) {
+        const isRoad = i < W && grid[j][i].b === "road";
+        if (isRoad && start < 0) start = i;
+        if (!isRoad && start >= 0) {
+          const len = i - start;
+          if (len >= 6) {
+            const a = cellToWorld(start, j), b = cellToWorld(i - 1, j);
+            runs.push({ axis: "x", from: new THREE.Vector3(a.x, 0, a.z + LANE), to: new THREE.Vector3(b.x, 0, b.z + LANE), len });
+            runs.push({ axis: "x", from: new THREE.Vector3(b.x, 0, b.z - LANE), to: new THREE.Vector3(a.x, 0, a.z - LANE), len });
+          }
+          start = -1;
+        }
+      }
+    }
+    for (let i = 0; i < W; i += 1) {
+      let start = -1;
+      for (let j = 0; j <= H; j += 1) {
+        const isRoad = j < H && grid[j][i].b === "road";
+        if (isRoad && start < 0) start = j;
+        if (!isRoad && start >= 0) {
+          const len = j - start;
+          if (len >= 6) {
+            const a = cellToWorld(i, start), b = cellToWorld(i, j - 1);
+            runs.push({ axis: "z", from: new THREE.Vector3(a.x + LANE, 0, a.z), to: new THREE.Vector3(b.x + LANE, 0, b.z), len });
+            runs.push({ axis: "z", from: new THREE.Vector3(b.x - LANE, 0, b.z), to: new THREE.Vector3(a.x - LANE, 0, a.z), len });
+          }
+          start = -1;
+        }
+      }
+    }
+    runs.sort((a, b) => b.len - a.len);
+    const palette = [0xc62f3b, 0xc62f3b, 0xc62f3b, 0xf5c518, 0xe5e7eb, 0x1f2937, 0x1d4ed8, 0xc62f3b];
+    const rng = mulberryLocal(4243);
+    for (const run of runs.slice(0, 8)) {
+      const car = new THREE.Group();
+      const color = palette[Math.floor(rng() * palette.length)];
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.15, 0.32), new THREE.MeshStandardMaterial({ color, roughness: 0.32, metalness: 0.35 }));
+      body.position.y = 0.14;
+      car.add(body);
+      const cabin = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.13, 0.28), new THREE.MeshStandardMaterial({ color: 0x10151d, roughness: 0.15, metalness: 0.4 }));
+      cabin.position.set(-0.04, 0.27, 0);
+      car.add(cabin);
+      const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.045, 0.34), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 }));
+      stripe.position.y = 0.09;
+      car.add(stripe);
+      car.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) m.castShadow = true; });
+      this.city.add(car);
+      this.cars.push({ mesh: car, axis: run.axis, from: run.from, to: run.to, speed: 0.045 + rng() * 0.025, phase: rng() * 2 });
+    }
   }
 
   /* ============ المعالم : جامع الحسن التاني + phare d'El Hank + الميناء ============ */
@@ -1207,6 +1402,17 @@ export class CasaScene {
       const yaw = tram.axis === "x" ? (dir === 1 ? Math.PI / 2 : -Math.PI / 2) : dir === 1 ? 0 : Math.PI;
       tram.mesh.rotation.y = yaw;
     }
+
+    /* العربية تمشي فمسارها (المعنى من/لـ encoded فـ from/to) */
+    for (const car of this.cars) {
+      const u = (t * car.speed + car.phase) % 1;
+      car.mesh.position.lerpVectors(car.from, car.to, u);
+      car.mesh.position.y = 0.12;
+      if (car.axis === "x") car.mesh.rotation.y = car.to.x >= car.from.x ? 0 : Math.PI;
+      else car.mesh.rotation.y = car.to.z >= car.from.z ? -Math.PI / 2 : Math.PI / 2;
+    }
+    /* توربينات الريح كتدور */
+    for (const r of this.turbineRotors) r.rotation.z = t * 1.7;
 
     /* الغيوم تسافر بشوية */
     for (const cl of this.clouds) {
