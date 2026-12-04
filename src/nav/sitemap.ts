@@ -152,6 +152,7 @@ export const PLACES: Place[] = [
   // ── live & data ──────────────────────────────────────────────────────────
   { href: "/news", label: "Hacker News", desc: "The front page, six feeds, the whole archive searchable, the comments", icon: "chat", section: "live", tags: ["hacker news", "hn", "tech news", "startups", "akhbar", "news"] },
   { href: "/apis", label: "Free APIs", desc: "26 keyless APIs called live, with the latency and the catch", icon: "plug", section: "live", tags: ["api", "free", "keyless", "gratuit", "developer", "tools"] },
+  { href: "/agents-live", label: "Zin Live · الوكلاء حيّة", desc: "غرفة live ديال سبعة وكلاء ديال النشاط التقني: تكلّم معاهم بالصوت، «شوف شاشتي» (VLM)، اتصال P2P بنات بنادم", icon: "agent", section: "live", tags: ["live", "وكلاء", "agents", "بث", "صوت", "مكالمة", "P2P", "voix", "live room"] },
   { href: "/watch", label: "Live watch", desc: "Aircraft, satellites, quakes and weather over a place", icon: "satellite", section: "live", tags: ["radar", "planes", "iss", "live", "now"] },
   { href: "/match", label: "Match", desc: "Match l-yom: the time, the channels, the official link", icon: "ball", section: "live", tags: ["football", "match", "live sport", "kora"] },
   { href: "/geo", label: "Geo", desc: "Where was this photo taken? With the evidence", icon: "globe", section: "live", tags: ["photo", "location", "exif", "geo"] },

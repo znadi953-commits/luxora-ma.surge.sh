@@ -12,6 +12,7 @@ import "@/router-ui/router-ui.css";
 import { AgentMenu } from "@/chat-simple/agent-menu";
 import { ChatAgentHub } from "@/chatagent/hub";
 import { DarijaOnboarding } from "@/chat-simple/darija-onboarding";
+import { LiveButton } from "@/chat-simple/live-button";
 import { SiteMenu } from "@/chat-simple/site-menu";
 import { LogoutButton } from "@/chat-simple/logout-button";
 
@@ -42,6 +43,7 @@ export function SimpleChat() {
         <DarijaOnboarding />
         <ChatClient />
         <SiteMenu />
+        <LiveButton />
         <LogoutButton />
       </div>
     );
