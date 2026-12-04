@@ -41,7 +41,12 @@ function publicState(config: RouterConfig) {
         defaultModel: defaultModel(config, provider.id),
         disabled: Boolean(settings.disabled),
         connected: isConnected(config, provider.id),
-        baseUrl: provider.id === "custom" ? settings.baseUrl ?? process.env.CUSTOM_OPENAI_BASE_URL ?? "" : provider.id === "ollama" ? baseUrlFor(config, provider.id) : provider.baseUrl,
+        baseUrl:
+          provider.id === "custom"
+            ? settings.baseUrl ?? process.env.CUSTOM_OPENAI_BASE_URL ?? ""
+            : provider.id === "ollama" || provider.id === "vllm"
+              ? baseUrlFor(config, provider.id)
+              : provider.baseUrl,
       };
     }),
     auto: {
@@ -137,6 +142,19 @@ export async function POST(request: Request) {
             model: text(body.model, 200) || draft.providers.ollama?.model,
           };
           clearCooldowns("ollama");
+          break;
+        }
+        case "setVllm": {
+          const baseUrl = text(body.baseUrl, 300).replace(/\/+$/, "");
+          if (baseUrl && !/^https?:\/\/[^\s/]+/i.test(baseUrl)) throw new Error("The vLLM address must start with http:// or https://");
+          const key = cleanPastedKey(text(body.key, 600));
+          draft.providers.vllm = {
+            ...draft.providers.vllm,
+            baseUrl: baseUrl || undefined,
+            ...(key ? { key } : {}),
+            model: text(body.model, 200) || draft.providers.vllm?.model,
+          };
+          clearCooldowns("vllm");
           break;
         }
         case "setAuto": {

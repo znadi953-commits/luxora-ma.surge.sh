@@ -36,6 +36,7 @@ export type ProviderId =
   | "xai"
   | "deepseek"
   | "cloudflare"
+  | "vllm"
   | "custom";
 
 export type ProviderTier = "keyless" | "free" | "paid";
@@ -528,6 +529,21 @@ export const PROVIDERS: ProviderDef[] = [
     fallbackModels: ["@cf/meta/llama-3.3-70b-instruct-fp8-fast"],
   },
   {
+    id: "vllm",
+    name: "vLLM · Python GPU Brain",
+    baseUrl: "",
+    envKeys: ["VLLM_API_KEY"],
+    tier: "keyless",
+    note: "Self-hosted Python vLLM High-Throughput engine (Llama 3.3, Qwen 2.5, DeepSeek-R1 via PagedAttention — up to 10× faster throughput). Set VLLM_BASE_URL or paste your server URL (…/v1).",
+    preferred: [
+      "Qwen/Qwen2.5-72B-Instruct",
+      "meta-llama/Llama-3.3-70B-Instruct",
+      "Qwen/Qwen2.5-Coder-32B-Instruct",
+      "deepseek-ai/DeepSeek-R1-Distill-Qwen-32B",
+    ],
+    fallbackModels: ["Qwen/Qwen2.5-72B-Instruct", "meta-llama/Llama-3.3-70B-Instruct"],
+  },
+  {
     id: "custom",
     name: "Custom endpoint",
     baseUrl: "",
@@ -546,6 +562,9 @@ export function getProvider(id: string): ProviderDef | undefined {
 
 /** Order the default Auto chain tries connected providers in: free and fast first, keyless last. */
 export const AUTO_PRIORITY: ProviderId[] = [
+  /* Self-hosted Python vLLM GPU Brain: inert until VLLM_BASE_URL or dashboard URL is set;
+     once set, takes priority #1 for 10× PagedAttention throughput with cloud fallback below */
+  "vllm",
   "gemini",
   "groq",
   "cerebras",

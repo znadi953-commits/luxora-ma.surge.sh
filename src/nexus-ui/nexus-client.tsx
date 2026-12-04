@@ -5,6 +5,7 @@ import type { Lang } from "@/i18n/lang";
 import { NEXUS_COPY } from "@/nexus/copy";
 import { FEATURED_TOOLS, NEXUS_AGENTS, QUICK_ACTIONS, TOOL_GROUPS } from "@/nexus/catalog";
 import { PLACES, SECTIONS } from "@/nav/sitemap";
+import { NexusForceGraph } from "@/nexus-ui/nexus-graph";
 
 type Msg = { role: "user" | "assistant"; content: string };
 
@@ -84,6 +85,9 @@ export function NexusClient({ lang }: { lang: Lang }) {
 
   return (
     <div dir={rtl ? "rtl" : "ltr"} lang={lang}>
+      {/* Carte Interactive Force-Directed : L-User -> Next.js -> Rust Router -> Python vLLM -> LangGraph -> Zin Tools -> L-Hadaf */}
+      <NexusForceGraph />
+
       {/* command bar */}
       <div className="nx-section" style={{ paddingTop: 14, paddingBottom: 0 }}>
         <div className="nx-bar">

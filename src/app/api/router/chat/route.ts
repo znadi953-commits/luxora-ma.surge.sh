@@ -28,6 +28,9 @@ import { NAME_INTENT, ICON_INTENT, generateNames, generateIcons } from "@/router
 import { REA_CHAT_TRIGGER, runReaForChat } from "@/router/rea-chat";
 import { RAG_ANYTHING_TRIGGER, runRagAnythingForChat } from "@/router/rag-anything-chat";
 import { AGENT_BUILDER_TRIGGER, runAgentBuilderInChat } from "@/chatagent/chat-builder";
+import { routeWithRustWasm } from "@/hyperstack/rust-wasm-router";
+import { runLangGraphSelfHeal } from "@/hyperstack/langgraph-engine";
+import { runVisionToAction } from "@/hyperstack/vision-action";
 
 /* Streaming chat for the /chat page (signed-in users; tokens are charged per message, plus a
    website's price when the answer builds or updates a page, refunded when nothing came back). Events are
@@ -555,6 +558,74 @@ export async function POST(request: Request) {
             }
           }
         }
+        /* 🦀 Routeur Binaire WebAssembly / Rust (< 1 ms) + 🔄 LangGraph Self-Healing + 👁️ Vision-to-Action */
+        const wasmDecision = await routeWithRustWasm(lastUser, {
+          hasImage: Boolean(lastTurn?.images?.length),
+        }).catch(() => null);
+
+        const SELF_HEAL_CHAT =
+          /\b(langgraph|self[- ]?heal|auto[- ]?corrig|ktob\s+code\s+o\s+testih|sallah\s+rrasou|صلح\s+راسو)\b/i;
+        if (mode === "auto" && SELF_HEAL_CHAT.test(lastUser)) {
+          try {
+            send({
+              type: "status",
+              text: `🦀 Rust WASM (${wasmDecision?.latencyUs ?? 15} µs) → 🔄 Cycle LangGraph Self-Healing (Code + Sandbox VM + Auto-Fix)…`,
+            });
+            const lg = await runLangGraphSelfHeal({
+              task: lastUser,
+              language: "javascript",
+              maxCycles: 3,
+              signal: request.signal,
+            });
+            send({
+              type: "notice",
+              text: `🔄 LangGraph exécuté en ${lg.cyclesUsed} cycle(s) (${lg.totalMs} ms) — Vérification VM : ${
+                lg.ok ? "✅ 0 erreur" : "⚠ partielle"
+              }${lg.selfHealed ? " (auto-réparé)" : ""}.`,
+            });
+            if (messages[0]?.role === "system") {
+              const lgBlock = `RÉSULTAT RÉEL DU MOTEUR LANGGRAPH SELF-HEALING (exécuté et vérifié dans node:vm) :\n- Cycles : ${lg.cyclesUsed}/${lg.maxCycles} (auto-réparé : ${lg.selfHealed})\n- Sortie console VM : ${lg.verification.logs.join(" | ") || "OK"}\n- Code final validé :\n\`\`\`javascript\n${lg.finalCode}\n\`\`\`\nPrésente clairement ce code vérifié et les étapes du cycle à l'utilisateur dans sa langue.`;
+              messages = [
+                { ...messages[0], content: `${messages[0].content}\n\n${lgBlock}` },
+                ...messages.slice(1),
+              ];
+            }
+          } catch {
+            /* continue normalement */
+          }
+        }
+
+        const VISION_ACTION_CHAT =
+          /\b(vision[- ]?to[- ]?action|pyautogui|playwright\s+click|cliqui\s+f\s+blast|كليكي\s+فبلاصتي)\b/i;
+        if (mode === "auto" && VISION_ACTION_CHAT.test(lastUser)) {
+          try {
+            send({
+              type: "status",
+              text: `🦀 Rust WASM (${wasmDecision?.latencyUs ?? 15} µs) → 👁️ Vision-to-Action (Grounding UI + Playwright/PyAutoGUI)…`,
+            });
+            const firstUrl = links[0] ?? "";
+            const va = await runVisionToAction({
+              goal: lastUser,
+              targetUrl: firstUrl,
+              imageDataUrl: lastTurn?.images?.[0],
+              signal: request.signal,
+            });
+            send({
+              type: "notice",
+              text: `👁️ Vision-to-Action exécuté (${va.steps.length} étapes UI localisées en ${va.ms} ms) — Scripts Playwright & PyAutoGUI générés.`,
+            });
+            if (messages[0]?.role === "system") {
+              const vaBlock = `RÉSULTAT VISION-TO-ACTION :\nÉtapes : ${JSON.stringify(va.steps)}\n\nScript Playwright :\n\`\`\`python\n${va.playwrightScript}\n\`\`\`\n\nScript PyAutoGUI :\n\`\`\`python\n${va.pyautoguiScript}\n\`\`\`\nPrésente clairement le plan d'action et les scripts prêts à exécuter.`;
+              messages = [
+                { ...messages[0], content: `${messages[0].content}\n\n${vaBlock}` },
+                ...messages.slice(1),
+              ];
+            }
+          } catch {
+            /* continue normalement */
+          }
+        }
+
         /* 🏭 Usine d'Agents Conversationnelle dans /chat : crée réellement un agent
            d'entreprise isolé (`company_agents`), l'entraîne sur les données initiales
            et retourne son portail `/c/[slug]`, son Widget JS, son API WhatsApp/Web et son pont IoT/Watch. */

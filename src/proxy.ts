@@ -258,6 +258,8 @@ const PUBLIC_PAGES = new Set([
   /* /tier1: Multi-tenant SOP, FinOps MAD quota, signed Telegram HITL & SHA-256 execution receipt
      governance console — deterministic, zero model cost, public sample. */
   "/tier1",
+  "/hyperstack",
+  "/mascot",
 ]);
 
 /* API routes that do their own checks: sign-in/up, payment webhooks (signed by the payment
@@ -444,6 +446,7 @@ const PUBLIC_API = [
   "/api/rag/anything",
   "/api/company-agents",
   "/api/chatagent",
+  "/api/hyperstack",
 ];
 
 /* Routes that take something other than JSON on purpose: audio and file uploads (multipart), the

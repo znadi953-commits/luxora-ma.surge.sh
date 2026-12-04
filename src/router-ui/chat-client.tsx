@@ -87,6 +87,7 @@ const PROVIDER_LABELS: Record<string, string> = {
   sambanova: "SambaNova",
   ovh: "OVHcloud",
   llm7: "LLM7",
+  vllm: "vLLM (Python GPU)",
   custom: "Custom",
 };
 

@@ -88,7 +88,10 @@ function ProviderCard({ provider, onState, toast }: { provider: ProviderState; o
     usage?: string;
   } | null>(null);
   const [testing, setTesting] = useState(false);
-  const { models, error: modelsError, loading, reload } = useModels(provider.id, provider.connected && provider.id !== "custom" && provider.id !== "ollama");
+  const { models, error: modelsError, loading, reload } = useModels(
+    provider.id,
+    provider.connected && provider.id !== "custom" && provider.id !== "ollama" && provider.id !== "vllm",
+  );
 
   const runTest = async () => {
     setTesting(true);
@@ -146,7 +149,25 @@ function ProviderCard({ provider, onState, toast }: { provider: ProviderState; o
       <p className="rt-card-note">{provider.note}</p>
       {provider.keyProblem ? <p className="rt-error rt-card-warn">⚠ {provider.keyProblem}</p> : null}
 
-      {provider.id === "ollama" ? (
+      {provider.id === "vllm" ? (
+        <>
+          <input className="rt-input" placeholder="https://your-vllm-gpu-server.example.com/v1" value={baseUrl} onChange={(event) => setBaseUrl(event.target.value)} />
+          <input className="rt-input" placeholder="Model (e.g. Qwen/Qwen2.5-72B-Instruct or meta-llama/Llama-3.3-70B-Instruct)" value={customModel} onChange={(event) => setCustomModel(event.target.value)} />
+          <div className="rt-field">
+            <input className="rt-input" type="password" placeholder={provider.keyMask ? `Key ${provider.keyMask} (optional)` : "VLLM_API_KEY (optional)"} value={key} onChange={(event) => setKey(event.target.value)} autoComplete="off" />
+            <button
+              type="button"
+              className="rt-btn rt-btn--primary"
+              disabled={saving}
+              onClick={async () => {
+                if (await act({ action: "setVllm", baseUrl, key, model: customModel }, "vLLM GPU Brain saved")) setKey("");
+              }}
+            >
+              Save
+            </button>
+          </div>
+        </>
+      ) : provider.id === "ollama" ? (
         <>
           <input className="rt-input" placeholder="http://127.0.0.1:11434 (or your tunnel)" value={baseUrl} onChange={(event) => setBaseUrl(event.target.value)} />
           <div className="rt-field">

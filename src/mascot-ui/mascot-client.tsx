@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { MASCOT_COLOURS, colourFor } from "@/mascot/palette";
 import { MASCOT_STATES, MOTION, STATE_TEXT, type MascotState } from "@/mascot/states";
 import { mascotSvg } from "@/mascot/svg";
+import { Mascot3DStage } from "@/mascot-ui/mascot-3d";
 
 /* /mascot — the character, its states, its colours, and the card.
  *
@@ -85,6 +86,9 @@ export function MascotClient({ names }: Props) {
           One SVG, 4 KB, and it works with the network switched off.
         </p>
       </header>
+
+      {/* 0 ── Scène 3D WebGL Temps Réel (Three.js + Micro Audio + Suivi Souris) */}
+      <Mascot3DStage colour={colour} state={state} sayText={say} />
 
       {/* 1 ── the cover */}
       <section className="zm-hero">

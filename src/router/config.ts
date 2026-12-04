@@ -269,6 +269,14 @@ export function baseUrlFor(config: RouterConfig, id: ProviderId): string {
         ? `${account}/ai/v1`
         : `https://api.cloudflare.com/client/v4/accounts/${account}/ai/v1`;
   }
+  if (id === "vllm") {
+    const configured = config.providers.vllm?.baseUrl?.trim() ?? "";
+    const fromEnv = (process.env.VLLM_BASE_URL ?? process.env.VLLM_HOST ?? "").trim();
+    const raw = configured || (fromEnv ? (/^https?:\/\//i.test(fromEnv) ? fromEnv : `http://${fromEnv}`) : "");
+    const base = raw.replace(/\/+$/, "");
+    if (!base) return "";
+    return /\/v1$/i.test(base) ? base : `${base}/v1`;
+  }
   if (id === "ollama") {
     /* Ollama is wherever the user runs it: the dashboard field, then OLLAMA_BASE_URL. Ollama also
        accepts OLLAMA_HOST as host:port, so both spellings are understood. Nothing is assumed — with

@@ -1,0 +1,30 @@
+{
+  "extends": "../tsconfig.json",
+  "include": [],
+  "compilerOptions": {
+    "incremental": false,
+    "skipLibCheck": true
+  },
+  "files": [
+    "../next-env.d.ts",
+    "../src/router/providers.ts",
+    "../src/router/config.ts",
+    "../src/app/api/router/state/route.ts",
+    "../src/router-ui/router-client.tsx",
+    "../src/hyperstack/rust-wasm-router.ts",
+    "../src/hyperstack/langgraph-engine.ts",
+    "../src/hyperstack/vision-action.ts",
+    "../src/app/api/hyperstack/router/route.ts",
+    "../src/app/api/hyperstack/langgraph/route.ts",
+    "../src/app/api/hyperstack/vision-action/route.ts",
+    "../src/app/api/hyperstack/kits/route.ts",
+    "../src/hyperstack-ui/hyperstack-client.tsx",
+    "../src/app/hyperstack/page.tsx",
+    "../src/mascot-ui/mascot-3d.tsx",
+    "../src/mascot-ui/mascot-client.tsx",
+    "../src/nexus-ui/nexus-graph.tsx",
+    "../src/nexus-ui/nexus-client.tsx",
+    "../src/chatagent/hub.tsx",
+    "../src/app/api/router/chat/route.ts"
+  ]
+}

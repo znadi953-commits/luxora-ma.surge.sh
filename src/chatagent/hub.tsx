@@ -870,6 +870,15 @@ Content-Type: application/json
 
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 10, fontSize: 12.5 }}>
                   <a
+                    href="/api/hyperstack/kits?kit=tauri"
+                    style={{ padding: 13, borderRadius: 14, background: "#020617", border: "1px solid #fb923c", color: "#f8fafc", textDecoration: "none", display: "grid", gap: 4 }}
+                  >
+                    <b>🦀 Desktop Natif Rust (Tauri v2)</b>
+                    <span style={{ color: "#94a3b8", fontSize: 11.5 }}>App PC/Mac ultra-légère (~3.8 Mo vs Electron) connectée au système en Rust.</span>
+                    <span style={{ color: "#fb923c", fontWeight: 700 }}>⬇ ChatAgent-Tauri-Rust.zip</span>
+                  </a>
+
+                  <a
                     href="/api/chatagent/installer?os=windows"
                     style={{ padding: 13, borderRadius: 14, background: "#020617", border: "1px solid #1e293b", color: "#f8fafc", textDecoration: "none", display: "grid", gap: 4 }}
                   >
