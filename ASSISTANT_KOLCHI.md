@@ -1249,3 +1249,8 @@ Demande du proprio : « Kaml akhdma » (finis le travail). FAIT :
 - **ملاحظات**: chunk `.tsbuildinfo` محذوف بعد كل scoped tsc. casa3d-test.mjs / casa3d-game.mjs ماشي للـ commit. package.json رجع لـ `three@^0.187.0` (ماشي downgrade).
 - **ملاحظة عملية**: ASSISTANT_KOLCHI.md تعرض للكتابة فوق (write_file بـ entry جديدة فقط) → رجعت الملف من HEAD وزدت هاد entry Append فقط. خاصنا نديرو Append دايماً مولا overwrite.
 - **الإنتاج لساو فيه 2D HD (`6e45854`)** — هاد الـ 3D يتمشي publish مع هاد الـ commit + deploy بموافقة المالك.
+
+## 0cz155 — نشر الـ 3D (2026-12-04 لاحقًا)
+- `b126d45` (محرك Three.js + HUD مزامَنة) + `f0cd275` (PCFSoftShadowMap→PCFShadowMap لـ three 0.187) — mبعوتين لـ GitHub (main) وmdéployés لـ Vercel prod (`luxora-studio`) بعد موافقة المالك.
+- التحقق: curl 200 على `/casablanca` و`/` و`/api/health` و`/video-prompt` و`/paiement`؛ HTML المنشور فيه «BNI CASA 3D — خريطة بناء كازا»؛ chunk ص `0u939xsan8po8.js` فيه مراجع محرك 3D؛ tsc نظيف؛ Playwright 0 أخطاء قبل النشر.
+- التحذير: GITHUB 6 token و VERCEL token تلصقو فالشات (للنشر بطلب المالك) — يُنصح بـ rotate من بعد.
