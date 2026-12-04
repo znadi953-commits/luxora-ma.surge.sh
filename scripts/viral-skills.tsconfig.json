@@ -1,0 +1,9 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": { "noEmit": true, "skipLibCheck": true },
+  "include": [],
+  "files": [
+    "../src/router/chat-skills.generated.ts",
+    "../src/router/chat-skills.ts"
+  ]
+}
