@@ -2,10 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { LIVE_AGENTS, getLiveAgent } from "./manifest";
+import { LIVE_AGENTS, type LiveAgent } from "./manifest";
 import { transcribeAudio } from "@/voice-ui/audio";
 
-type ChatMsg = { id: number; who: "user" | "agent"; agentId?: string; text: string; error?: boolean };
+type ChatMsg = { id: number; who: "user" | "agent"; agentId?: string; text: string; error?: boolean; note?: boolean };
+type CallState = "idle" | "waiting" | "connected";
 
 const EMOJI: Record<string, string> = {
   boss: "👑",
@@ -18,10 +19,18 @@ const EMOJI: Record<string, string> = {
 };
 
 const BAR_COUNT = 22;
+const CODE_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789";
 
-export function AgentsLiveRoom() {
-  const [agentId, setAgentId] = useState("boss");
-  const agent = getLiveAgent(agentId);
+function genCode(): string {
+  const bytes = new Uint8Array(6);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => CODE_ALPHABET[b % CODE_ALPHABET.length]).join("");
+}
+
+export function AgentsLiveRoom({ agents = LIVE_AGENTS }: { agents?: LiveAgent[] }) {
+  const findAgent = useCallback((id: string | undefined) => agents.find((a) => a.id === id) ?? agents.find((a) => a.boss) ?? agents[0]!, [agents]);
+  const [agentId, setAgentId] = useState<string>(agents.find((a) => a.boss)?.id ?? agents[0]?.id ?? "boss");
+  const agent = findAgent(agentId);
   const [messages, setMessages] = useState<ChatMsg[]>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
@@ -31,6 +40,32 @@ export function AgentsLiveRoom() {
   const [speakingAgent, setSpeakingAgent] = useState<string | null>(null);
   const [level, setLevel] = useState(0);
   const [elapsed, setElapsed] = useState(0);
+
+  /* screen watch («شوف شاشتي») */
+  const [sharing, setSharing] = useState(false);
+  const shareVideoRef = useRef<HTMLVideoElement | null>(null);
+  const shareCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const shareTimerRef = useRef<number | null>(null);
+  const shareFramesRef = useRef(0);
+
+  /* P2P call */
+  const [callOpen, setCallOpen] = useState(false);
+  const [callTab, setCallTab] = useState<"create" | "join">("create");
+  const [roomCode, setRoomCode] = useState("");
+  const [joinCode, setJoinCode] = useState("");
+  const [callState, setCallState] = useState<CallState>("idle");
+  const [callError, setCallError] = useState("");
+  const [callElapsed, setCallElapsed] = useState(0);
+  const pcRef = useRef<RTCPeerConnection | null>(null);
+  const localStreamRef = useRef<MediaStream | null>(null);
+  const pollRef = useRef<number | null>(null);
+  const afterRef = useRef(0);
+  const sideRef = useRef<"caller" | "callee" | null>(null);
+  const roomRef = useRef("");
+  const localVideoRef = useRef<HTMLVideoElement | null>(null);
+  const remoteVideoRef = useRef<HTMLVideoElement | null>(null);
+  const callStartedRef = useRef(0);
+
   const idRef = useRef(0);
   const startedRef = useRef(Date.now());
   const recorderRef = useRef<MediaRecorder | null>(null);
@@ -42,6 +77,12 @@ export function AgentsLiveRoom() {
     const timer = setInterval(() => setElapsed(Math.floor((Date.now() - startedRef.current) / 1000)), 1000);
     return () => clearInterval(timer);
   }, []);
+
+  useEffect(() => {
+    if (callState !== "connected") return;
+    const timer = setInterval(() => setCallElapsed(Math.floor((Date.now() - callStartedRef.current) / 1000)), 1000);
+    return () => clearInterval(timer);
+  }, [callState]);
 
   useEffect(() => {
     if (!speakingAgent) {
@@ -65,7 +106,7 @@ export function AgentsLiveRoom() {
     );
 
   const speak = useCallback(async (text: string, speakerId: string) => {
-    const target = getLiveAgent(speakerId);
+    const target = findAgent(speakerId);
     try {
       const response = await fetch("/api/voice/speak", {
         method: "POST",
@@ -95,7 +136,7 @@ export function AgentsLiveRoom() {
       const message = error instanceof Error ? error.message : String(error);
       setStatus({ text: `الصوت ما خرجش: ${message}`, error: true });
     }
-  }, []);
+  }, [findAgent]);
 
   const sendMessage = useCallback(
     async (raw: string) => {
@@ -106,7 +147,7 @@ export function AgentsLiveRoom() {
       setInput("");
       setBusy(true);
       try {
-        const history = messages.slice(-8).map((m) => ({ role: m.who === "user" ? "user" : "assistant", content: m.text }));
+        const history = messages.slice(-8).map((m) => ({ role: m.who === "user" ? ("user" as const) : ("assistant" as const), content: m.text }));
         const response = await fetch("/api/live-agent", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -167,8 +208,219 @@ export function AgentsLiveRoom() {
     }
   }, [recording, sendMessage]);
 
+  /* ── «شوف شاشتي» — sampled frame → Gemini vision ───────────────────── */
+  const stopShare = useCallback(() => {
+    if (shareTimerRef.current) window.clearInterval(shareTimerRef.current);
+    shareTimerRef.current = null;
+    const video = shareVideoRef.current;
+    const stream = video?.srcObject instanceof MediaStream ? video.srcObject : null;
+    stream?.getTracks().forEach((track) => track.stop());
+    if (video) video.srcObject = null;
+    setSharing(false);
+    shareFramesRef.current = 0;
+    setStatus({ text: "وقفت مشاركة الشاشة." });
+  }, []);
+
+  const captureFrame = useCallback(async () => {
+    const video = shareVideoRef.current;
+    const canvas = shareCanvasRef.current;
+    if (!video || !canvas || video.readyState < 2) return;
+    if (shareFramesRef.current >= 40) {
+      stopShare();
+      setStatus({ text: "وصلتي للحد (40 لقطة) — عاود شارك الشاشة إذا بغيت تكمّل." });
+      return;
+    }
+    shareFramesRef.current += 1;
+    const width = 1280;
+    const height = Math.max(2, Math.round((video.videoHeight / Math.max(1, video.videoWidth)) * width));
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    ctx.drawImage(video, 0, 0, width, height);
+    const image = canvas.toDataURL("image/jpeg", 0.55);
+    try {
+      const response = await fetch("/api/live-vision", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ image, question: "Décris en une phrase en français ce que montre exactement cette capture d'écran — sans inventer." }),
+      });
+      const json = (await response.json().catch(() => ({}))) as { description?: string; error?: string };
+      const currentAgent = findAgent(agentId);
+      if (json.description) {
+        setMessages((prev) => [...prev, { id: ++idRef.current, who: "agent", agentId: currentAgent.id, text: `👁 ${json.description}`, note: true }]);
+      } else if (json.error) {
+        setStatus({ text: `رؤية فشلت: ${json.error}`, error: true });
+      }
+    } catch {
+      /* transient — the next sample is in 6 s */
+    }
+  }, [agentId, findAgent, stopShare]);
+
+  const toggleShare = useCallback(async () => {
+    if (sharing) {
+      stopShare();
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getDisplayMedia({ video: true });
+      const video = shareVideoRef.current;
+      if (!video) return;
+      video.srcObject = stream;
+      await video.play().catch(() => undefined);
+      stream.getVideoTracks()[0]?.addEventListener("ended", stopShare);
+      setSharing(true);
+      shareFramesRef.current = 0;
+      setStatus({ text: "الوكيل كيشوف الشاشة دابا (لقطة كل 6 ثواني، بلا ما يتخزنش شي حاجة)." });
+      shareTimerRef.current = window.setInterval(() => void captureFrame(), 6000);
+      window.setTimeout(() => void captureFrame(), 900);
+    } catch {
+      setStatus({ text: "رفضتي مشاركة الشاشة — مسموح، الوكيل يبقى غير بالصوت." });
+    }
+  }, [captureFrame, sharing, stopShare]);
+
+  /* ── اتصال P2P حقيقي ───────────────────────────────────────────── */
+  const signalSend = useCallback((kind: string, payload: unknown = {}) => {
+    return fetch("/api/live-signal", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ room: roomRef.current, side: sideRef.current, kind, payload }),
+    });
+  }, []);
+
+  const cleanupCall = useCallback((note?: string) => {
+    if (pollRef.current) window.clearInterval(pollRef.current);
+    pollRef.current = null;
+    pcRef.current?.close();
+    pcRef.current = null;
+    localStreamRef.current?.getTracks().forEach((track) => track.stop());
+    localStreamRef.current = null;
+    if (localVideoRef.current) localVideoRef.current.srcObject = null;
+    if (remoteVideoRef.current) remoteVideoRef.current.srcObject = null;
+    sideRef.current = null;
+    roomRef.current = "";
+    afterRef.current = 0;
+    setCallState("idle");
+    setCallElapsed(0);
+    if (note) setCallError(note);
+  }, []);
+
+  const handleSignal = useCallback(
+    async (signal: { id: string | number; kind: string; payload: unknown }) => {
+      const id = Number(signal.id) || 0;
+      if (id > afterRef.current) afterRef.current = id;
+      const pc = pcRef.current;
+      if (!pc) return;
+      const payload = (signal.payload ?? {}) as Record<string, unknown>;
+      try {
+        if (signal.kind === "join" && sideRef.current === "caller") {
+          const offer = await pc.createOffer();
+          await pc.setLocalDescription(offer);
+          await signalSend("offer", offer.toJSON ? offer.toJSON() : offer);
+        } else if (signal.kind === "offer" && sideRef.current === "callee") {
+          await pc.setRemoteDescription(new RTCSessionDescription(payload as unknown as RTCSessionDescriptionInit));
+          const answer = await pc.createAnswer();
+          await pc.setLocalDescription(answer);
+          await signalSend("answer", answer.toJSON ? answer.toJSON() : answer);
+        } else if (signal.kind === "answer" && sideRef.current === "caller") {
+          await pc.setRemoteDescription(new RTCSessionDescription(payload as unknown as RTCSessionDescriptionInit));
+        } else if (signal.kind === "ice") {
+          const candidate = (payload as { candidate?: RTCIceCandidateInit }).candidate;
+          if (candidate) await pc.addIceCandidate(new RTCIceCandidate(candidate));
+        } else if (signal.kind === "hangup") {
+          cleanupCall("الطرف الآخر سد المكالمة.");
+        }
+      } catch {
+        setCallError("مشكل فالـ handshake — عاود جرّب.");
+      }
+    },
+    [cleanupCall, signalSend],
+  );
+
+  const pollSignals = useCallback(async () => {
+    if (!roomRef.current || !sideRef.current) return;
+    try {
+      const response = await fetch(`/api/live-signal?room=${roomRef.current}&side=${sideRef.current}&after=${afterRef.current}`);
+      const json = (await response.json().catch(() => ({}))) as { signals?: Array<{ id: string | number; kind: string; payload: unknown }> };
+      for (const signal of json.signals ?? []) await handleSignal(signal);
+    } catch {
+      /* transient network — next poll */
+    }
+  }, [handleSignal]);
+
+  const startCall = useCallback(
+    async (role: "caller" | "callee") => {
+      setCallError("");
+      let code = role === "caller" ? genCode() : joinCode;
+      if (role === "callee" && !/^[a-z0-9]{6}$/.test(code)) {
+        setCallError("الكود خاصو 6 حروف صغيرة/أرقام — عطيها كيما هي.");
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+        localStreamRef.current = stream;
+        if (localVideoRef.current) localVideoRef.current.srcObject = stream;
+        roomRef.current = code;
+        sideRef.current = role;
+        afterRef.current = 0;
+        if (role === "caller") setRoomCode(code);
+
+        const pc = new RTCPeerConnection({
+          iceServers: [{ urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"] }],
+        });
+        stream.getTracks().forEach((track) => pc.addTrack(track, stream));
+        pc.onicecandidate = (event) => {
+          if (event.candidate) void signalSend("ice", { candidate: event.candidate.toJSON() });
+        };
+        pc.ontrack = (event) => {
+          if (remoteVideoRef.current) remoteVideoRef.current.srcObject = event.streams[0] ?? null;
+          callStartedRef.current = Date.now();
+          setCallElapsed(0);
+          setCallState("connected");
+        };
+        pc.onconnectionstatechange = () => {
+          if (pc.connectionState === "failed") setCallError("الاتصال فشل — الشبكات ديال STUN ما كبروش (خص TURN فحالة NAT صارم).");
+        };
+        pcRef.current = pc;
+        await signalSend("join");
+        setCallState("waiting");
+        if (pollRef.current) window.clearInterval(pollRef.current);
+        pollRef.current = window.setInterval(() => void pollSignals(), 800);
+      } catch {
+        setCallError("المتصفح رفض الكاميرا/الميكروفون — اسمح ليهم من إعدادات الصفحة وعاود جرّب.");
+      }
+    },
+    [joinCode, pollSignals, signalSend],
+  );
+
+  const hangup = useCallback(async () => {
+    const room = roomRef.current;
+    if (room) {
+      try {
+        await signalSend("hangup");
+        await fetch(`/api/live-signal?room=${room}`, { method: "DELETE" });
+      } catch {
+        /* ignore — we clean locally anyway */
+      }
+    }
+    cleanupCall("سدّيتي المكالمة.");
+  }, [cleanupCall, signalSend]);
+
+  /* stop everything on unmount */
+  useEffect(() => {
+    return () => {
+      if (shareTimerRef.current) window.clearInterval(shareTimerRef.current);
+      if (pollRef.current) window.clearInterval(pollRef.current);
+      pcRef.current?.close();
+      localStreamRef.current?.getTracks().forEach((track) => track.stop());
+      audioRef.current?.pause();
+    };
+  }, []);
+
   const mm = String(Math.floor(elapsed / 60)).padStart(2, "0");
   const ss = String(elapsed % 60).padStart(2, "0");
+  const cmm = String(Math.floor(callElapsed / 60)).padStart(2, "0");
+  const css_ = String(callElapsed % 60).padStart(2, "0");
   const speaking = speakingAgent === agent.id;
   const agentStyle = { ["--agent-color" as string]: agent.color, ["--agent-glow" as string]: agent.glow } as React.CSSProperties;
   const bars = useMemo(() => Array.from({ length: BAR_COUNT }, (_, i) => i), []);
@@ -182,6 +434,12 @@ export function AgentsLiveRoom() {
           <small>سبعة وكلاء ديال النشاط التقني، خدامين دابا — حضيهم وخَيّر مين كيهدر</small>
         </div>
         <div className="al-top-spacer" />
+        <button type="button" className={`al-sharebtn${sharing ? " on" : ""}`} onClick={() => void toggleShare()} aria-pressed={sharing} title="الوكيل كيشوف شاشتك (لقطة كل 6 ثواني، بلا ما يتخزنش)">
+          {sharing ? "👁 تشوف" : "👁 شوف شاشتي"}
+        </button>
+        <button type="button" className={`al-callbtn${callState !== "idle" ? " on" : ""}`} onClick={() => setCallOpen(true)} title="اتصال P2P حقيقي بينك وزبونك">
+          📞 P2P
+        </button>
         <div className="al-clock" aria-label="مدة الجلسة">⏱ {mm}:{ss}</div>
         <div className="al-obs"><b>OBS؟</b> Browser Source → افتح هاد الرابط مع جلسة دخولك، والبث كيمشي بلا ما تبان الشاشة ديالك.</div>
       </header>
@@ -218,14 +476,14 @@ export function AgentsLiveRoom() {
           <div className="al-chat-head"><span>المحادثة الحيّة</span><b>{busy ? "… كيكتب" : speakingAgent ? "🔊 كيهدر" : "جاهز"}</b></div>
           <div className="al-messages" ref={scrollRef}>
             {messages.length === 0 ? (
-              <div className="al-empty"><b>اختار وكيل وكلّم عليه.</b><br />بالصوت (الميكروفون) ولا بالكتابة — كيفاهم الدارجة والفرنسية والعربية.<br /><span style={{ opacity: .7 }}>الصوت مخدوم بـ Whisper + Gemini TTS.</span></div>
+              <div className="al-empty"><b>اختار وكيل وكلّم عليه.</b><br />بالصوت (الميكروفون) ولا بالكتابة — كيفاهم الدارجة والفرنسية والعربية.<br /><span style={{ opacity: .7 }}>الصوت مخدوم بـ Whisper + Gemini TTS · «شوف شاشتي» = لقطة كل 6 ثواني عبر Gemini vision.</span></div>
             ) : (
               messages.map((message) =>
                 message.who === "user" ? (
                   <div key={message.id} className="al-msg user"><span className="al-msg-who">أنت</span>{message.text}</div>
                 ) : (
-                  <div key={message.id} className={`al-msg agent${message.error ? " err" : ""}`}>
-                    <span className="al-msg-who">{getLiveAgent(message.agentId).nameAr} · {getLiveAgent(message.agentId).nameFr}</span>{message.text}
+                  <div key={message.id} className={`al-msg agent${message.error ? " err" : ""}${message.note ? " note" : ""}`}>
+                    <span className="al-msg-who">{findAgent(message.agentId).nameAr} · {findAgent(message.agentId).nameFr}{message.note ? " · لقطة" : ""}</span>{message.text}
                   </div>
                 ),
               )
@@ -255,7 +513,7 @@ export function AgentsLiveRoom() {
       </main>
 
       <nav className="al-grid" style={{ maxWidth: 1380, margin: "0 auto", padding: "0 22px 18px", width: "100%" }} aria-label="اختيار الوكيل">
-        {LIVE_AGENTS.map((candidate) => {
+        {agents.map((candidate) => {
           const active = candidate.id === agentId;
           const style = { ["--agent-color" as string]: candidate.color } as React.CSSProperties;
           return (
@@ -268,7 +526,59 @@ export function AgentsLiveRoom() {
         })}
       </nav>
 
-      <footer className="al-foot">الوكلاء ما عندهمش كاميرا حقيقية — هادشي avatar حي يقرأ صوت الرد · النص بالدارجة/الفرنسية/العربية · صوت: Whisper (Groq) + Gemini TTS · العقل: الـ router الحر ديال السيت · حساب مطلوب للصوت (/account مجاني)</footer>
+      <footer className="al-foot">الوكلاء ما عندهمش كاميرا حقيقية — avatar حي يقرأ صوت الرد · «شوف شاشتي» = لقطة كل 6 ثواني عبر Gemini vision (ما تتخزنش) · اتصال P2P بين بنادم بلا سيرفر وسيط · الصوت: Whisper (Groq) + Gemini TTS · العقل: الـ router الحر ديال السيت · الأدوار محفوظة فـ Neon (جدول live_agents)</footer>
+
+      {/* عناصر خفية للشاشة/الاتصال */}
+      <video ref={shareVideoRef} muted playsInline autoPlay style={{ display: "none" }} />
+      <canvas ref={shareCanvasRef} width={1280} height={720} style={{ display: "none" }} />
+
+      {/* ============ مكالمة P2P ============ */}
+      {callOpen ? (
+        <div className="al-modal" role="dialog" aria-modal="true" aria-label="اتصال P2P">
+          <div className="al-modal-card">
+            <button type="button" className="al-modal-x" onClick={() => { if (callState !== "idle") void hangup(); setCallOpen(false); }} aria-label="سكر">✕</button>
+            <div className="al-modal-title">📞 مكالمة P2P — بنات بنادم <span style={{ fontWeight: 600, color: "#8b98ad", fontSize: 11 }}>media مباشرة بين الزوز، ما دوزش على الموقع</span></div>
+
+            {callState === "idle" ? (
+              <>
+                <div className="al-tabs" role="tablist">
+                  <button type="button" role="tab" aria-selected={callTab === "create"} className={callTab === "create" ? "on" : ""} onClick={() => setCallTab("create")}>أنشئ غرفة</button>
+                  <button type="button" role="tab" aria-selected={callTab === "join"} className={callTab === "join" ? "on" : ""} onClick={() => setCallTab("join")}>دخل بكود</button>
+                </div>
+                {callTab === "create" ? (
+                  <>
+                    <div className="al-callstate">عطي الكود للطرف الآخر وقول ليه: افتح /agents-live → 📞 P2P → دخل بكود →</div>
+                    <div className="al-code">{roomCode || "······"}</div>
+                    <div className="al-row" style={{ justifyContent: "center" }}>
+                      <button type="button" className="al-cta" onClick={() => void startCall("caller")}>{roomCode ? "📸 أنشئ غرفة جديدة" : "أنشئ الغرفة واطلب الاتصال"}</button>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="al-callstate">كتب الـ6 حروف/أرقام ديال الغرفة:</div>
+                    <div className="al-row">
+                      <input className="al-codeinput" value={joinCode} maxLength={6} spellCheck={false} autoCapitalize="off" placeholder="abcdef" onChange={(event) => setJoinCode(event.target.value.toLowerCase().replace(/[^a-z0-9]/g, ""))} onKeyDown={(event) => { if (event.key === "Enter") void startCall("callee"); }} />
+                      <button type="button" className="al-cta" onClick={() => void startCall("callee")}>دخل والتقط</button>
+                    </div>
+                  </>
+                )}
+                {callError ? <p className="al-call-err">{callError}</p> : null}
+              </>
+            ) : (
+              <div className="al-remote-wrap">
+                <video ref={remoteVideoRef} className="al-remote" autoPlay playsInline />
+                <video ref={localVideoRef} className="al-local" autoPlay playsInline muted />
+                <div className="al-callstate">{callState === "connected" ? <b>✅ متصل — P2P حي</b> : "كانطرى الطرف الآخر يلتحق ويفتح الاتصال…"}</div>
+                {callState === "connected" ? <div className="al-calltimer">⏱ {cmm}:{css_}</div> : null}
+                <div className="al-row" style={{ justifyContent: "center", marginTop: 10 }}>
+                  <button type="button" className="al-cta danger" onClick={() => void hangup()}>📞 سد المكالمة</button>
+                </div>
+                {callError ? <p className="al-call-err">{callError}</p> : null}
+              </div>
+            )}
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

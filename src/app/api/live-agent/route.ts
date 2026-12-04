@@ -1,11 +1,13 @@
 import { routeChatComplete } from "@/router/engine";
 
-import { LIVE_AGENT_MAP } from "../../../agents-live/manifest";
+import { loadLiveAgents } from "../../../agents-live/load";
 
 /* Zin Live — free text brain for the agents room.
  * Free models only (same router as the guest agent), no token charge: this powers the
  * room conversation itself. Anything side-effecting stays behind the normal account-guarded
  * endpoints. Rate-limited per address so it cannot be scripted into abuse.
+ * The roster (and the system prompts) come from the live_agents table when it is reachable,
+ * otherwise from the bundled manifest (see src/agents-live/load.ts).
  */
 
 export const dynamic = "force-dynamic";
@@ -48,7 +50,9 @@ export async function POST(request: Request) {
   const text = typeof body.text === "string" ? body.text.trim() : "";
   if (!text) return Response.json({ error: "Say something first." }, { status: 400 });
   if (text.length > 1_500) return Response.json({ error: "Keep it under 1,500 characters." }, { status: 400 });
-  const agent = (typeof body.agent === "string" && LIVE_AGENT_MAP[body.agent]) || LIVE_AGENT_MAP["boss"]!;
+  const agents = await loadLiveAgents();
+  const wanted = typeof body.agent === "string" ? body.agent : "";
+  const agent = agents.find((candidate) => candidate.id === wanted) ?? agents.find((candidate) => candidate.boss) ?? agents[0]!;
 
   const history = Array.isArray(body.history)
     ? body.history

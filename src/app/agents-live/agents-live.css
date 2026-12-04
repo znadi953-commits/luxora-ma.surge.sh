@@ -83,3 +83,33 @@
 .al-status.err { color: #fca5a5; }
 .al-status a { color: var(--gold); text-decoration: underline; }
 .al-foot { border-top: 1px solid var(--line); padding: 9px 22px; font-size: 10.5px; color: #64748b; text-align: center; }
+
+/* ── شاشة الشوف + اتصال P2P ─────────────────────────── */
+.al-sharebtn, .al-callbtn { border: 1px solid var(--line); background: rgba(148,163,184,.1); color: #dbe4f0; border-radius: 12px; padding: 9px 12px; font-size: 12px; font-weight: 800; cursor: pointer; transition: all .15s; font-family: inherit; white-space: nowrap; }
+.al-sharebtn:hover, .al-callbtn:hover { border-color: var(--gold); color: #fff; transform: translateY(-1px); }
+.al-sharebtn.on { background: rgba(52,211,153,.14); border-color: #34d399; color: #a7f3d0; box-shadow: 0 0 14px rgba(52,211,153,.25); }
+.al-callbtn { border-color: rgba(251,191,36,.4); color: var(--gold); }
+.al-callbtn.on { background: rgba(251,191,36,.14); }
+
+.al-modal { position: fixed; inset: 0; z-index: 60; background: rgba(3,7,18,.72); backdrop-filter: blur(6px); display: grid; place-items: center; padding: 18px; }
+.al-modal-card { width: min(560px, 94vw); background: var(--panel-2); border: 1px solid var(--line); border-radius: 18px; padding: 18px 18px 14px; position: relative; box-shadow: 0 30px 80px rgba(0,0,0,.55); }
+.al-modal-x { position: absolute; top: 10px; inset-inline-end: 12px; background: none; border: none; color: var(--dim); font-size: 18px; cursor: pointer; }
+.al-modal-title { margin: 2px 0 12px; font-size: 15px; font-weight: 900; color: #f3f6fc; display: flex; align-items: center; gap: 8px; }
+.al-tabs { display: flex; gap: 6px; background: rgba(148,163,184,.08); border-radius: 10px; padding: 4px; margin-bottom: 12px; }
+.al-tabs button { flex: 1; background: transparent; border: none; border-radius: 8px; color: #9fb0c8; font-weight: 800; font-size: 12px; padding: 8px; cursor: pointer; font-family: inherit; }
+.al-tabs button.on { background: #1e293b; color: #fff; }
+.al-code { font-size: 40px; letter-spacing: .32em; font-weight: 900; text-align: center; color: var(--gold); background: #0b1120; border: 1px dashed rgba(251,191,36,.4); border-radius: 14px; padding: 14px 8px 14px 40px; margin: 10px 0; font-family: ui-monospace, monospace; }
+.al-row { display: flex; gap: 8px; align-items: center; }
+.al-codeinput { flex: 1; background: #0b1120; border: 1px solid var(--line); color: var(--text); border-radius: 12px; padding: 12px 14px; font-size: 20px; letter-spacing: .28em; text-transform: lowercase; outline: none; font-family: ui-monospace, monospace; }
+.al-codeinput:focus { border-color: var(--gold); }
+.al-cta { background: var(--gold); color: #201400; border: none; border-radius: 12px; padding: 12px 18px; font-weight: 900; font-size: 13px; cursor: pointer; font-family: inherit; }
+.al-cta.ghost { background: transparent; color: #fbbf24; border: 1px solid rgba(251,191,36,.4); }
+.al-cta.danger { background: #7f1d1d; color: #fecaca; }
+.al-callstate { font-size: 12px; color: var(--dim); margin: 8px 0; min-height: 18px; }
+.al-callstate b { color: #e2e8f0; }
+.al-remote { width: 100%; aspect-ratio: 16/9; background: #000; border-radius: 14px; object-fit: cover; border: 1px solid var(--line); }
+.al-local { position: absolute; width: 128px; aspect-ratio: 3/4; object-fit: cover; border-radius: 10px; border: 2px solid #0b1120; bottom: 54px; inset-inline-end: 12px; z-index: 2; background: #000; }
+.al-remote-wrap { position: relative; }
+.al-calltimer { text-align: center; font-variant-numeric: tabular-nums; font-weight: 800; color: #a7f3d0; margin: 8px 0 0; font-size: 13px; }
+.al-call-err { color: #fca5a5; font-size: 11.5px; margin-top: 8px; line-height: 1.5; }
+.al-msg.note { align-self: flex-start; background: rgba(52,211,153,.07); border: 1px solid rgba(52,211,153,.25); }
