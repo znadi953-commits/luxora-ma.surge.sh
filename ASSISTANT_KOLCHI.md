@@ -1199,3 +1199,16 @@ Demande du proprio : « Kaml akhdma » (finis le travail). FAIT :
 - Backend POST /api/video-prompt (src/app/api/video-prompt/route.ts) : auth + compteur identique au chat (feature chat, chargeRequest, remboursement automatique si échec), Skill `viral-video-prompt` injecté (skillById), `routeChatComplete("auto", strong: true, maxTokens 4500)` → renvoie le pack markdown (prompt horodaté dans un bloc de code, 5 accroches, caption + CTA + DM auto, shot list de montage, stories, A/B).
 - Rendu riche côté client : blocs ``` scindés en code/prose (code = copier le prompt en 1 clic), toolbar Copier tout / Télécharger .md / PDF via window.print() (CSS print isolant le pack), historique localStorage 5 dernières idées, solde jetons affiché après génération, état authRequired propre pour les visiteurs anonymes (page visible, génération après login).
 - /video-prompt ajouté au proxy PUBLIC_PAGES + sitemap (workspace) ; ajouté à scripts/video-prompt.tsconfig.json (TSC vert).
+
+## 0cz152 — BNI CASA : لعبة بناء مدينة في المتصفح على نمط CityRT (كازا)
+
+المستخدم (دارجة) طلب صفحة/موقع «بحال CityRT إلا مْبني ف كازا» : موقع city builder كامل كيكون ف المتصفح، المدينة مع الوقت تكبر وتبقى غادية. الصفحة ولاّت `/casablanca` (publicة، بلا login). اللعبة كاملة بدون أي assets خاريحية — كلشي SVG/CSS/canvas متجه.
+
+- **الصفحة**: `src/app/casablanca/page.tsx` (metadata: «BNI CASA — Bni la ville de Casablanca (city builder) | Zin»).
+- **المحرّك**: `src/casablanca/casablanca-client.tsx` — isometric canvas 26×18، الساحل (Atlantique) diagonal، landmarks (جامع الحسن التاني، فنار El Hank، ميناء)، دكاكين/قهاوي/ديور طابية، حدائق نخيل، جامع بقبة ومئذنة، ترامواي، سبيطار، بنك أبراج.
+- **حلقة اللعبة**: ميزانية DH → تبني (طرقات 15k، دار 35k، دكان 60k، قهوة 90k، حديقة 25k، جامع 130k (5k نسمة)، مدرسة 160k (10k)، برج 420k (10k)، ترامواي 110k (20k)، سبيطار 240k (35k)) → اقتصاد يومي (مداخيل دكاكين/قهاوي/أبراج + ضريبة الدور − الصيانة) → نسمة/capacitية/خدم → الرضا٪ يُحسب من الخدمات (جوامع/مدارس/سبيطار/حدائق/كاسيب…) → يوم/ليلة + ضو الدور → 8 أحداث عشوائية (ديربي الوداد–الرجاء…) → مهام (9) مع مكافآت DH → الفوز: 50 000 نسمة «العاصمة الاقتصادية» (+500k DH).
+- **الحفظ**: localStorage `bni-casa-save-v1` (يبقى بين الجلسات) + صوت WebAudio (beeps) + شاشة فوز.
+- **تحقق**: tsc نظيف (`scripts/casablanca.tsconfig.json`)، dev server 200، Playwright headless: canvas يرندر، HUD يقرا (ميزانية/نسمة/الرضا)، النقر يبني طريق (−15k DH بالضبط)، 0 أخطاء console، 0 أخطاء pageerror.
+- **إصلاحات أثناء البناء**: quest ديال الطرقات كان auto-complete في اليوم 1 (40 طريق مبنيين) → الهدف ولا 60 («وسّع الشبكة»)؛ الهدم ما عندوش ثمن (كانت لوحة خاوية) → 5k DH + استرجاع 30%؛ hover يستخدم toolRef (مكنش يشوف الأداة الحالية)؛ ليلة/نهار + نوم Windows للدور.
+- **صفحات عامة**: `/casablanca` مضافة لـ `PUBLIC_PAGES` فـ `src/proxy.ts` ومكانها فـ sitemap section `make` بعد /video-prompt.
+- **سؤال المستخدم «واش chat يقدر يصاوب لينا بحال had sit؟»**: الجواب — آه، فهاد الجلسة بالذات السيت تبنى وتنشر بالـ chat (Zin) : اللعبة كلها مولّدة + منشورة. لكن CityRT الحقيقي فيه backend حقيقي (حسابات، multijoueur, classements, persistence server-side، تطبيق PC) — هادشي محتاج فريق وبنية تحتية، ماشي مجرد prompt واحد. السقف الهادئ: نسخة Zin أوفى اللعبة مبنية بـ chat لكن «production multiplayer city builder» يبقى مشروع منتج ماشي مجرد prompt.

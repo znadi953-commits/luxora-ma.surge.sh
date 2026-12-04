@@ -262,6 +262,8 @@ const PUBLIC_PAGES = new Set([
   "/mascot",
   "/paiement",
   "/video-prompt",
+  /* لعبة «BNI CASA» — la ville de Casablanca se construit dans le navigateur, aucune donnée serveur */
+  "/casablanca",
 ]);
 
 /* API routes that do their own checks: sign-in/up, payment webhooks (signed by the payment
