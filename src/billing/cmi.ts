@@ -11,13 +11,23 @@ function escapeCmiValue(value: string): string {
   return value.replace(/\\/g, "\\\\").replace(/\|/g, "\\|");
 }
 
+/* CMI expects a plain byte-order (ASCII), case-insensitive sort of the keys — ICU `localeCompare`
+   can rank some punctuation differently across Node builds, so compare explicitly. */
+function cmiKeyCompare(a: string, b: string): number {
+  const x = a.toLowerCase();
+  const y = b.toLowerCase();
+  if (x < y) return -1;
+  if (x > y) return 1;
+  return 0;
+}
+
 export function cmiSignHashVer3(params: Record<string, string>, storeKey: string): string {
   const sortedKeys = Object.keys(params)
     .filter((k) => {
       const lower = k.toLowerCase();
-      return lower !== "hash" && lower !== "encoding";
+      return lower !== "hash" && lower !== "encoding" && lower !== "storekey";
     })
-    .sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase(), "en-US"));
+    .sort(cmiKeyCompare);
 
   const plain = `${sortedKeys.map((k) => escapeCmiValue(String(params[k] ?? ""))).join("|")}|${escapeCmiValue(storeKey.trim())}`;
   return createHash("sha512").update(plain, "utf8").digest("base64");

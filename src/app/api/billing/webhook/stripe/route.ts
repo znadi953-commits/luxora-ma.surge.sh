@@ -30,7 +30,8 @@ export async function POST(request: Request) {
   try {
     if (event.type === "checkout.session.completed") {
       const session = obj as unknown as StripeSessionObject;
-      if (session.payment_status === "paid" || session.status === "complete") {
+      const paid = session.payment_status === "paid" || session.payment_status === "no_payment_required";
+      if (paid) {
         const meta = session.metadata ?? {};
         const itemId = meta.item_id || "atelier";
         const months = Math.max(1, Number(meta.months || 1) || 1);
@@ -91,8 +92,13 @@ export async function POST(request: Request) {
         await setPlan(user.id, { status: "cancelled" });
       }
     } else if (event.type === "charge.refunded") {
-      const paymentIntent = String(obj.payment_intent ?? obj.id ?? "");
-      if (paymentIntent) await markRefunded(`stripe_${paymentIntent}`).catch(() => null);
+      /* Subscription-renewal charges carry their invoice id (`stripe_inv_<id>` matches what
+         `invoice.paid` recorded). One-time pack purchases carry no invoice id, so the payment-intent
+         fallback keeps the legacy key; if neither matches, markRefunded no-ops safely. */
+      const invoice = typeof obj.invoice === "string" ? obj.invoice : null;
+      const paymentIntent = typeof obj.payment_intent === "string" ? obj.payment_intent : (typeof obj.id === "string" ? obj.id : "");
+      if (invoice) await markRefunded(`stripe_inv_${invoice}`).catch(() => null);
+      else if (paymentIntent) await markRefunded(`stripe_${paymentIntent}`).catch(() => null);
     }
 
     return Response.json({ received: true });

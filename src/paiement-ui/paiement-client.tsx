@@ -154,6 +154,7 @@ export function PaiementClient() {
   const [months, setMonths] = useState<number>(1);
   const [companyName, setCompanyName] = useState<string>("");
   const [email, setEmail] = useState<string>("");
+  const [password, setPassword] = useState<string>("");
   const [busyProvider, setBusyProvider] = useState<string>("");
   const [error, setError] = useState<string>("");
   const [statusBanner, setStatusBanner] = useState<{ kind: "ok" | "warn" | "err"; text: string } | null>(null);
@@ -263,6 +264,7 @@ export function PaiementClient() {
           provider,
           email: email.trim(),
           companyName: companyName.trim(),
+          ...(cfg?.me ? {} : { password }),
         }),
       });
       const data = (await res.json().catch(() => ({}))) as {
@@ -558,8 +560,8 @@ export function PaiementClient() {
           <h2 style={{ margin: "0 0 8px", fontSize: 20 }}>2. Compte Entreprise à activer</h2>
           <p style={{ margin: "0 0 18px", fontSize: 14, color: "#94a3b8", lineHeight: 1.6 }}>
             {cfg?.me
-              ? `Connecté en tant que ${cfg.me.email} (solde actuel : ${cfg.me.tokens.toLocaleString("fr-MA")} jetons). L'abonnement sera activé immédiatement sur ce compte.`
-              : "Saisissez l'e-mail professionnel de votre entreprise : si le compte existe déjà il est mis à niveau, sinon il est créé et activé automatiquement dès le paiement."}
+              ? `Connecté en tant que ${cfg.me.email} (solde actuel : ${cfg.me.tokens.toLocaleString("fr-MA")} jetons). L'abonnement sera activé immédiatement sur ce compte après paiement.`
+              : "Saisissez l'e-mail et un mot de passe : le compte est créé maintenant (ou le compte existant est utilisé après connexion) et activé automatiquement dès le paiement — sans aucun geste manuel."}
           </p>
 
           <div style={{ display: "grid", gap: 14 }}>
@@ -580,10 +582,32 @@ export function PaiementClient() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="contact@votre-entreprise.ma"
+                autoComplete="email"
                 style={{ padding: "12px 14px", borderRadius: 12, border: "1px solid #2e3a52", background: "#0b0e16", color: "#f8fafc", fontSize: 15 }}
               />
             </label>
+
+            {!cfg?.me ? (
+              <label style={{ display: "grid", gap: 6, fontSize: 13.5, fontWeight: 600 }}>
+                Mot de passe du compte entreprise * <span style={{ fontWeight: 400, color: "#94a3b8" }}>(8 caractères min. — pour vous connecter après paiement)</span>
+                <input
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Choisissez un mot de passe sécurisé"
+                  autoComplete="new-password"
+                  minLength={8}
+                  style={{ padding: "12px 14px", borderRadius: 12, border: "1px solid #2e3a52", background: "#0b0e16", color: "#f8fafc", fontSize: 15 }}
+                />
+              </label>
+            ) : null}
           </div>
+
+          {!cfg?.me ? (
+            <p style={{ margin: "10px 2px 0", fontSize: 12.5, color: "#94a3b8", lineHeight: 1.6 }}>
+              Si cet e-mail est déjà enregistré, <Link href="/login" style={{ color: "#ffd166", fontWeight: 700 }}>connectez-vous d&apos;abord</Link> — le paiement activera votre compte existant.
+            </p>
+          ) : null}
 
           <div style={{ marginTop: 18, padding: 14, borderRadius: 12, background: "rgba(59,130,246,0.08)", border: "1px solid rgba(59,130,246,0.2)", fontSize: 13, color: "#cbd5e1", lineHeight: 1.65 }}>
             <strong>🔄 Ce qui se passe automatiquement après paiement :</strong>

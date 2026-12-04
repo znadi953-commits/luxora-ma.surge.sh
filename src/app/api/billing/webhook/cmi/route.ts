@@ -31,7 +31,8 @@ export async function POST(request: Request) {
   }
 
   if (!verified.approved) {
-    return new Response("APPROVED", { status: 200, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+    /* Hash is valid but the bank did not approve: refuse capture so CMI never treats it as settled. */
+    return new Response("FAILURE", { status: 200, headers: { "Content-Type": "text/plain; charset=utf-8" } });
   }
 
   const computed = computeOrder(verified.itemId, verified.months, pricing);

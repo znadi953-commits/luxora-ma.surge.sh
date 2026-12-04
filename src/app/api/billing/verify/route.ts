@@ -23,7 +23,10 @@ export async function GET(request: Request) {
 
   try {
     const session = await stripeRetrieveSession(billing.stripe.secretKey, sessionId);
-    if (session.payment_status !== "paid" && session.status !== "complete") {
+    /* Only real money counts as paid: for async methods (SEPA, ACH) the session can be
+       `complete` while `payment_status` is still `unpaid` — never activate then. */
+    const paid = session.payment_status === "paid" || session.payment_status === "no_payment_required";
+    if (!paid) {
       return Response.json({
         ok: false,
         pending: true,
