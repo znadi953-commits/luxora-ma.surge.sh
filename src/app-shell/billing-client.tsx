@@ -9,7 +9,7 @@ import { Icons } from "./icons";
 import { refreshMe, useSession } from "./session-store";
 
 type Item = { id: string; name: string; tokens: number; price: number; ready: boolean; popular?: boolean; perks?: string[] };
-type Config = { active: "none" | "lemonsqueezy" | "paddle"; paddle: { clientToken: string; sandbox: boolean } | null; packs: Item[]; plans: Item[]; costs: Record<Feature, number>; signupBonus: number };
+type Config = { active: "none" | "stripe" | "cmi" | "both" | "lemonsqueezy" | "paddle"; paddle: { clientToken: string; sandbox: boolean } | null; packs: Item[]; plans: Item[]; costs: Record<Feature, number>; signupBonus: number };
 type Ledger = { id: string; delta: number; balance: number; kind: string; feature: string | null; note: string | null; at: string };
 type Payment = { id: string; kind: string; product: string | null; amount: number; currency: string | null; tokens: number; status: string; at: string };
 
@@ -103,10 +103,26 @@ export function BillingClient() {
     setBusy(item.id);
     try {
       const response = await fetch("/api/billing/checkout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ item: item.id }) });
-      const data = (await response.json().catch(() => ({}))) as { error?: string; provider?: string; url?: string; transactionId?: string; clientToken?: string; sandbox?: boolean };
+      const data = (await response.json().catch(() => ({}))) as { error?: string; provider?: string; url?: string; gatewayUrl?: string; fields?: Record<string, string>; transactionId?: string; clientToken?: string; sandbox?: boolean };
       if (!response.ok) throw new Error(data.error ?? `Checkout failed (${response.status})`);
-      if (data.provider === "lemonsqueezy" && data.url) {
+      if ((data.provider === "stripe" || data.provider === "lemonsqueezy") && data.url) {
         window.location.href = data.url;
+        return;
+      }
+      if (data.provider === "cmi" && data.gatewayUrl && data.fields) {
+        const form = document.createElement("form");
+        form.method = "POST";
+        form.action = data.gatewayUrl;
+        form.style.display = "none";
+        for (const [k, v] of Object.entries(data.fields)) {
+          const inp = document.createElement("input");
+          inp.type = "hidden";
+          inp.name = k;
+          inp.value = v;
+          form.appendChild(inp);
+        }
+        document.body.appendChild(form);
+        form.submit();
         return;
       }
       if (data.provider === "paddle" && data.transactionId && data.clientToken) {
@@ -129,6 +145,18 @@ export function BillingClient() {
       <h1 className="zn-h1">Tokens &amp; plans</h1>
       <p className="zn-sub">Top up anytime or save with a monthly plan. Failed jobs are always refunded.</p>
 
+      <div className="zn-card" style={{ marginBottom: 18, display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 12, borderColor: "rgba(99,102,241,.45)" }}>
+        <div>
+          <strong>🇲🇦 Paiement Entreprise Maroc &amp; International (CMI 3D Secure / Stripe Direct)</strong>
+          <div className="zn-muted" style={{ fontSize: 13.5 }}>
+            Offres en Dirhams (MAD), remise multi-mois, facture TTC 20 % et activation automatique du compte.
+          </div>
+        </div>
+        <Link href="/paiement" className="zn-btn zn-btn-primary zn-btn-sm">
+          Ouvrir /paiement →
+        </Link>
+      </div>
+
       {paidNote ? <div className="zn-success" style={{ marginBottom: 18 }}>{paidNote}</div> : null}
       {error ? <div className="zn-error" style={{ marginBottom: 18 }}>{error}</div> : null}
       {notReady ? (
@@ -137,7 +165,7 @@ export function BillingClient() {
           <span className="zn-muted">
             {admin ? (
               <>
-                Connect Lemon Squeezy or Paddle in <Link href="/admin#payments" style={{ color: "var(--accent)" }}>Admin → Payments</Link> to start selling.
+                Connect <strong>CMI Maroc / Stripe Live Keys</strong> in <Link href="/paiement" style={{ color: "var(--accent)" }}>/paiement (Vault Propriétaire)</Link> or Lemon Squeezy / Paddle in <Link href="/admin#payments" style={{ color: "var(--accent)" }}>Admin → Payments</Link>.
               </>
             ) : (
               "Buying tokens opens very soon. Meanwhile, enjoy your free tokens."

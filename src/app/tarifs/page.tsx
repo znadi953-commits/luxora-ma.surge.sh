@@ -27,9 +27,12 @@ export default function PricingPage() {
             <h2 style={{ margin: "0 0 6px", fontSize: 20 }}>{p.name}</h2>
             <p style={{ fontSize: 26, margin: "0 0 4px" }}>{p.monthlyMad} MAD<span style={{ fontSize: 14, color: "#9aa3b2" }}>/mois</span></p>
             <p style={{ color: "#9aa3b2", margin: "0 0 10px" }}>{p.tokens.toLocaleString("fr-MA")} jetons / mois</p>
-            <ul style={{ margin: 0, paddingInlineStart: 18, lineHeight: 1.8 }}>
+            <ul style={{ margin: "0 0 16px", paddingInlineStart: 18, lineHeight: 1.8 }}>
               {p.features.map((f) => <li key={f}>{f}</li>)}
             </ul>
+            <a href={`/paiement?plan=${encodeURIComponent(p.id)}`} style={{ display: "inline-block", padding: "10px 16px", borderRadius: 10, background: "#ffd166", color: "#141414", fontWeight: 800, textDecoration: "none" }}>
+              💳 S&apos;abonner &amp; Activer ({p.monthlyMad} MAD)
+            </a>
           </article>
         ))}
       </div>

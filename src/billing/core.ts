@@ -19,11 +19,14 @@ export function catalogItem(pricing: Pricing, itemId: string): CatalogItem | nul
 
 /** The provider's product id (Lemon Squeezy variant / Paddle price) for a pack or plan. */
 export function providerProductId(billing: BillingConfig, provider: BillingProviderId, itemId: string): string {
+  if (provider === "stripe") return billing.stripe.secretKey ? itemId : "";
+  if (provider === "cmi") return billing.cmi.merchantId && billing.cmi.storeKey ? itemId : "";
   return provider === "lemonsqueezy" ? billing.lemonsqueezy.variants[itemId] ?? "" : billing.paddle.prices[itemId] ?? "";
 }
 
 /** Which pack or plan a provider product id belongs to. */
 export function itemForProductId(billing: BillingConfig, provider: BillingProviderId, productId: string): string | null {
+  if (provider === "stripe" || provider === "cmi") return productId || null;
   const map = provider === "lemonsqueezy" ? billing.lemonsqueezy.variants : billing.paddle.prices;
   for (const [itemId, id] of Object.entries(map)) if (String(id) === String(productId)) return itemId;
   return null;

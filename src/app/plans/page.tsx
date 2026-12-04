@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { PLANS as SUBSCRIPTIONS, paymentReadiness } from "@/router/billing";
+import { PLANS as SUBSCRIPTIONS } from "@/router/billing";
 
 export const metadata: Metadata = {
   title: "Plans & Services — Luxora Studio (prix en dirhams)",
@@ -157,12 +157,12 @@ export default function PlansPage() {
             <ul style={{ margin: 0, paddingInlineStart: 18, lineHeight: 1.8, fontSize: 15 }}>
               {p.features.map((f) => <li key={f}>{f}</li>)}
             </ul>
+            <a href={`/paiement?plan=${encodeURIComponent(p.id)}`} style={btn}>💳 Payer &amp; Activer ({p.name})</a>
           </article>
         ))}
       </section>
       <p style={{ ...muted, marginTop: 14, fontSize: 14 }}>
-        Remises durée : −5 % (3 mois), −10 % (6 mois), −15 % (12 mois).
-        {paymentReadiness().cmiConfigured ? " Paiement CMI actif." : " Paiement en ligne en cours d'activation (CMI) — devis et proforma dès aujourd'hui."}
+        Remises durée : −5 % (3 mois), −10 % (6 mois), −15 % (12 mois) · <a href="/paiement" style={{ color: "#ffd166", fontWeight: 700 }}>Paiement direct CMI Maroc 3D Secure &amp; Stripe avec activation automatique du compte →</a>
       </p>
 
       <h2 style={{ fontSize: 23, margin: "40px 0 0" }}>Comment ça marche</h2>

@@ -71,10 +71,28 @@ export async function savePricing(pricing: unknown): Promise<Pricing> {
 
 /* ----- Payment providers ----- */
 
-export type BillingProviderId = "lemonsqueezy" | "paddle";
+export type BillingProviderId = "stripe" | "cmi" | "lemonsqueezy" | "paddle";
+
+export type StripeBillingConfig = {
+  secretKey: string;
+  publishableKey: string;
+  webhookSecret: string;
+  currency: "mad" | "eur" | "usd";
+  liveMode: boolean;
+};
+
+export type CmiBillingConfig = {
+  merchantId: string;
+  storeKey: string;
+  gatewayUrl: string;
+  shopUrl: string;
+  liveMode: boolean;
+};
 
 export type BillingConfig = {
-  active: BillingProviderId | "none";
+  active: BillingProviderId | "both" | "none";
+  stripe: StripeBillingConfig;
+  cmi: CmiBillingConfig;
   lemonsqueezy: {
     apiKey: string;
     storeId: string;
@@ -93,8 +111,13 @@ export type BillingConfig = {
   };
 };
 
+export const CMI_LIVE_GATEWAY = "https://payment.cmi.co.ma/fim/est3Dgate";
+export const CMI_TEST_GATEWAY = "https://testpayment.cmi.co.ma/fim/est3Dgate";
+
 export const EMPTY_BILLING: BillingConfig = {
   active: "none",
+  stripe: { secretKey: "", publishableKey: "", webhookSecret: "", currency: "mad", liveMode: true },
+  cmi: { merchantId: "", storeKey: "", gatewayUrl: CMI_LIVE_GATEWAY, shopUrl: "", liveMode: true },
   lemonsqueezy: { apiKey: "", storeId: "", webhookSecret: "", variants: {}, testMode: false },
   paddle: { apiKey: "", clientToken: "", webhookSecret: "", prices: {}, sandbox: false },
 };
@@ -112,20 +135,92 @@ function cleanMap(value: unknown): Record<string, string> {
 export function normalizeBilling(raw: unknown): BillingConfig {
   const input = (raw && typeof raw === "object" ? raw : {}) as Partial<BillingConfig>;
   const str = (value: unknown) => (typeof value === "string" ? value.trim().slice(0, 2000) : "");
+  const st = (input.stripe ?? {}) as Partial<StripeBillingConfig>;
+  const cm = (input.cmi ?? {}) as Partial<CmiBillingConfig>;
   const ls = (input.lemonsqueezy ?? {}) as Partial<BillingConfig["lemonsqueezy"]>;
   const pd = (input.paddle ?? {}) as Partial<BillingConfig["paddle"]>;
+
+  const secretKey = str(st.secretKey);
+  const stripeLive = typeof st.liveMode === "boolean" ? st.liveMode : !secretKey.startsWith("sk_test_");
+  const stripeCurrency = st.currency === "eur" || st.currency === "usd" || st.currency === "mad" ? st.currency : "mad";
+
+  const cmiLive = typeof cm.liveMode === "boolean" ? cm.liveMode : true;
+  const gatewayUrl = str(cm.gatewayUrl) || (cmiLive ? CMI_LIVE_GATEWAY : CMI_TEST_GATEWAY);
+
+  const validActive =
+    input.active === "stripe" ||
+    input.active === "cmi" ||
+    input.active === "both" ||
+    input.active === "lemonsqueezy" ||
+    input.active === "paddle"
+      ? input.active
+      : "none";
+
   return {
-    active: input.active === "lemonsqueezy" || input.active === "paddle" ? input.active : "none",
+    active: validActive,
+    stripe: {
+      secretKey,
+      publishableKey: str(st.publishableKey),
+      webhookSecret: str(st.webhookSecret),
+      currency: stripeCurrency,
+      liveMode: stripeLive,
+    },
+    cmi: {
+      merchantId: str(cm.merchantId),
+      storeKey: str(cm.storeKey),
+      gatewayUrl,
+      shopUrl: str(cm.shopUrl),
+      liveMode: cmiLive,
+    },
     lemonsqueezy: { apiKey: str(ls.apiKey), storeId: str(ls.storeId), webhookSecret: str(ls.webhookSecret), variants: cleanMap(ls.variants), testMode: ls.testMode === true },
     paddle: { apiKey: str(pd.apiKey), clientToken: str(pd.clientToken), webhookSecret: str(pd.webhookSecret), prices: cleanMap(pd.prices), sandbox: pd.sandbox === true },
   };
 }
 
+/** Merges environment variables as automatic fallback when DB vault fields are empty. */
+function withEnvFallback(cfg: BillingConfig): BillingConfig {
+  const envStripeSecret = process.env.STRIPE_SECRET_KEY?.trim() || "";
+  const envStripePub = process.env.STRIPE_PUBLISHABLE_KEY?.trim() || process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY?.trim() || "";
+  const envStripeWh = process.env.STRIPE_WEBHOOK_SECRET?.trim() || "";
+  const envCmiId = process.env.CMI_MERCHANT_ID?.trim() || "";
+  const envCmiKey = process.env.CMI_STORE_KEY?.trim() || "";
+  const envCmiUrl = process.env.CMI_GATEWAY_URL?.trim() || "";
+
+  const stripeSecret = cfg.stripe.secretKey || envStripeSecret;
+  const cmiMerchant = cfg.cmi.merchantId || envCmiId;
+  const cmiStore = cfg.cmi.storeKey || envCmiKey;
+
+  let active = cfg.active;
+  if (active === "none") {
+    if (stripeSecret && cmiMerchant && cmiStore) active = "both";
+    else if (stripeSecret) active = "stripe";
+    else if (cmiMerchant && cmiStore) active = "cmi";
+  }
+
+  return {
+    ...cfg,
+    active,
+    stripe: {
+      ...cfg.stripe,
+      secretKey: stripeSecret,
+      publishableKey: cfg.stripe.publishableKey || envStripePub,
+      webhookSecret: cfg.stripe.webhookSecret || envStripeWh,
+      liveMode: stripeSecret ? stripeSecret.startsWith("sk_live_") : cfg.stripe.liveMode,
+    },
+    cmi: {
+      ...cfg.cmi,
+      merchantId: cmiMerchant,
+      storeKey: cmiStore,
+      gatewayUrl: cfg.cmi.gatewayUrl || envCmiUrl || (cfg.cmi.liveMode ? CMI_LIVE_GATEWAY : CMI_TEST_GATEWAY),
+    },
+  };
+}
+
 export async function getBilling(): Promise<BillingConfig> {
   try {
-    return normalizeBilling(unseal(await readSetting("billing")) ?? EMPTY_BILLING);
+    return withEnvFallback(normalizeBilling(unseal(await readSetting("billing")) ?? EMPTY_BILLING));
   } catch {
-    return EMPTY_BILLING;
+    return withEnvFallback(EMPTY_BILLING);
   }
 }
 
@@ -135,9 +230,23 @@ export async function saveBilling(config: BillingConfig): Promise<void> {
 
 /** The billing settings with secrets masked, for the admin page. */
 export function maskBilling(config: BillingConfig) {
-  const mask = (value: string) => (value ? `${value.slice(0, 4)}…${value.slice(-4)}` : "");
+  const mask = (value: string) => (value ? (value.length > 10 ? `${value.slice(0, 7)}…${value.slice(-4)}` : `${value.slice(0, 2)}…`) : "");
   return {
     active: config.active,
+    stripe: {
+      ...config.stripe,
+      secretKey: mask(config.stripe.secretKey),
+      webhookSecret: mask(config.stripe.webhookSecret),
+      hasSecretKey: Boolean(config.stripe.secretKey),
+      hasWebhookSecret: Boolean(config.stripe.webhookSecret),
+      isLiveKey: config.stripe.secretKey.startsWith("sk_live_"),
+    },
+    cmi: {
+      ...config.cmi,
+      storeKey: mask(config.cmi.storeKey),
+      hasMerchantId: Boolean(config.cmi.merchantId),
+      hasStoreKey: Boolean(config.cmi.storeKey),
+    },
     lemonsqueezy: { ...config.lemonsqueezy, apiKey: mask(config.lemonsqueezy.apiKey), webhookSecret: mask(config.lemonsqueezy.webhookSecret), hasApiKey: Boolean(config.lemonsqueezy.apiKey), hasWebhookSecret: Boolean(config.lemonsqueezy.webhookSecret) },
     paddle: { ...config.paddle, apiKey: mask(config.paddle.apiKey), webhookSecret: mask(config.paddle.webhookSecret), hasApiKey: Boolean(config.paddle.apiKey), hasWebhookSecret: Boolean(config.paddle.webhookSecret) },
   };

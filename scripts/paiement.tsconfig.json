@@ -1,0 +1,32 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "skipLibCheck": true
+  },
+  "include": [],
+  "files": [
+    "../src/db/settings.ts",
+    "../src/billing/core.ts",
+    "../src/billing/enterprise-plans.ts",
+    "../src/billing/stripe.ts",
+    "../src/billing/cmi.ts",
+    "../src/billing/activate.ts",
+    "../src/router/billing.ts",
+    "../src/app/api/billing/config/route.ts",
+    "../src/app/api/billing/checkout/route.ts",
+    "../src/app/api/billing/verify/route.ts",
+    "../src/app/api/billing/webhook/stripe/route.ts",
+    "../src/app/api/billing/webhook/cmi/route.ts",
+    "../src/app/api/billing/cmi/return/route.ts",
+    "../src/app/api/admin/billing/route.ts",
+    "../src/paiement-ui/paiement-client.tsx",
+    "../src/app/paiement/page.tsx",
+    "../src/app-shell/billing-client.tsx",
+    "../src/app-shell/admin-client.tsx",
+    "../src/app/plans/page.tsx",
+    "../src/app/tarifs/page.tsx",
+    "../src/proxy.ts",
+    "../src/nav/sitemap.ts"
+  ]
+}

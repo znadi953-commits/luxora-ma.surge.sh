@@ -58,12 +58,21 @@ export function cmiConfigured(env: NodeJS.ProcessEnv = process.env): boolean {
   return Boolean(env.CMI_MERCHANT_ID && env.CMI_STORE_KEY);
 }
 
+export function stripeConfigured(env: NodeJS.ProcessEnv = process.env): boolean {
+  return Boolean(env.STRIPE_SECRET_KEY);
+}
+
 /** État de préparation paiement, honnête et lisible pour /pricing. */
 export function paymentReadiness(env: NodeJS.ProcessEnv = process.env) {
+  const cmi = cmiConfigured(env);
+  const stripe = stripeConfigured(env);
+  const ready = cmi || stripe;
   return {
-    cmiConfigured: cmiConfigured(env),
+    cmiConfigured: cmi,
+    stripeConfigured: stripe,
+    directCheckoutPage: "/paiement",
     cashOnDeliveryInfo: true,
-    status: cmiConfigured(env) ? "ready" : "proforma-only",
-    missing: cmiConfigured(env) ? [] : ["SARL marocaine (OMPIC/RC/IF/TP)", "Compte marchand CMI", "CMI_MERCHANT_ID + CMI_STORE_KEY dans Vercel"],
+    status: ready ? "ready" : "proforma-only",
+    missing: ready ? [] : ["Clés Live CMI (CMI_MERCHANT_ID + CMI_STORE_KEY) ou Stripe (STRIPE_SECRET_KEY) configurables sur /paiement ou /admin"],
   };
 }

@@ -16,7 +16,9 @@ type UserRow = { id: string; email: string; name: string; tokens: number; plan: 
 type Ledger = { id: string; delta: number; balance: number; kind: string; note: string | null; at: string };
 
 type MaskedBilling = {
-  active: "none" | "lemonsqueezy" | "paddle";
+  active: "none" | "stripe" | "cmi" | "both" | "lemonsqueezy" | "paddle";
+  stripe?: { secretKey: string; publishableKey: string; webhookSecret: string; currency: "mad" | "eur" | "usd"; liveMode: boolean; hasSecretKey: boolean; hasWebhookSecret: boolean };
+  cmi?: { merchantId: string; storeKey: string; gatewayUrl: string; liveMode: boolean; hasMerchantId: boolean; hasStoreKey: boolean };
   lemonsqueezy: { apiKey: string; storeId: string; webhookSecret: string; variants: Record<string, string>; testMode: boolean; hasApiKey: boolean; hasWebhookSecret: boolean };
   paddle: { apiKey: string; clientToken: string; webhookSecret: string; prices: Record<string, string>; sandbox: boolean; hasApiKey: boolean; hasWebhookSecret: boolean };
 };
@@ -546,14 +548,17 @@ function Payments() {
           Both are “merchants of record”: they take the card / PayPal payment, handle taxes and invoices, and pay you out (PayPal or bank) — they work for sellers in Morocco. Pick one, connect it below, then turn it on.
         </p>
         <div className="zn-row">
-          {(["none", "lemonsqueezy", "paddle"] as const).map((id) => (
+          {(["none", "both", "stripe", "cmi", "lemonsqueezy", "paddle"] as const).map((id) => (
             <button key={id} type="button" className={billing.active === id ? "zn-btn zn-btn-primary zn-btn-sm" : "zn-btn zn-btn-sm"} onClick={() => setBilling({ ...billing, active: id })}>
-              {id === "none" ? "Off" : id === "lemonsqueezy" ? "Lemon Squeezy" : "Paddle"}
+              {id === "none" ? "Off" : id === "both" ? "CMI + Stripe" : id === "stripe" ? "Stripe" : id === "cmi" ? "CMI Maroc" : id === "lemonsqueezy" ? "Lemon Squeezy" : "Paddle"}
             </button>
           ))}
           <button type="button" className="zn-btn zn-btn-sm" disabled={busy !== ""} onClick={() => void save(billing, billing.active === "none" ? "Payments are off." : "Saved — payments are on.")}>
             Save
           </button>
+          <a href="/paiement" className="zn-btn zn-btn-sm" style={{ marginInlineStart: "auto" }}>
+            🔐 Console Clés Live CMI &amp; Stripe (/paiement) →
+          </a>
         </div>
       </div>
 

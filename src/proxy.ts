@@ -260,6 +260,7 @@ const PUBLIC_PAGES = new Set([
   "/tier1",
   "/hyperstack",
   "/mascot",
+  "/paiement",
 ]);
 
 /* API routes that do their own checks: sign-in/up, payment webhooks (signed by the payment
@@ -300,6 +301,10 @@ const PUBLIC_API = [
   "/api/free",
   "/api/auth/",
   "/api/billing/webhook/",
+  "/api/billing/config",
+  "/api/billing/checkout",
+  "/api/billing/verify",
+  "/api/billing/cmi/",
   "/api/v1/",
   "/api/health",
   "/api/pricing",
@@ -457,6 +462,7 @@ const PUBLIC_API = [
 const NOT_JSON = [
   "/api/v1/",
   "/api/billing/webhook/",
+  "/api/billing/cmi/",
   "/api/voice/transcribe",
   "/api/voice/shape",
   "/api/rea",
