@@ -9,7 +9,7 @@ import { SECTIONS, visiblePlaces } from "@/nav/sitemap";
    TOUTES les pages du studio (src/nav/sitemap.ts, la même liste que /directory),
    cherchable — pour que le client ne se perde jamais. Comptes calculés depuis la liste. */
 
-export function SiteMenu() {
+export function SiteMenu({ variant = "fab" }: { variant?: "fab" | "nav" } = {}) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const places = useMemo(() => visiblePlaces(false), []);
@@ -26,16 +26,35 @@ export function SiteMenu() {
 
   return (
     <>
-      <button
-        type="button"
-        className="zsm-btn"
-        onClick={() => setOpen(true)}
-        aria-haspopup="dialog"
-        aria-label="القائمة — كل صفحات الموقع"
-        title="Tout le site"
-      >
-        <span className="zsm-burger" aria-hidden>☰</span>
-      </button>
+      {variant === "nav" ? (
+        <button
+          type="button"
+          className="rt-nav-item"
+          onClick={() => setOpen(true)}
+          aria-haspopup="dialog"
+          aria-label="Tout le site — chaque page du studio"
+          title="Tout le site — chaque page du studio"
+        >
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <rect x="3" y="3" width="7.5" height="7.5" rx="1.8" />
+            <rect x="13.5" y="3" width="7.5" height="7.5" rx="1.8" />
+            <rect x="3" y="13.5" width="7.5" height="7.5" rx="1.8" />
+            <rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.8" />
+          </svg>
+          Tout le site
+        </button>
+      ) : (
+        <button
+          type="button"
+          className="zsm-btn"
+          onClick={() => setOpen(true)}
+          aria-haspopup="dialog"
+          aria-label="القائمة — كل صفحات الموقع"
+          title="Tout le site"
+        >
+          <span className="zsm-burger" aria-hidden>☰</span>
+        </button>
+      )}
 
       {open && (
         <div className="zsm-overlay" role="dialog" aria-modal="true" aria-label="القائمة — كل صفحات الموقع" onClick={() => setOpen(false)}>

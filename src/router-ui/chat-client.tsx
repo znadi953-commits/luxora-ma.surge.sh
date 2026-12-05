@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 
 import { useSession } from "@/app-shell/session-store";
+import { SiteMenu } from "@/chat-simple/site-menu";
 import { ACCEPT, deleteAttachments, loadAttachment, prepareFileExpanded, saveAttachment, sizeLabel, type Attachment, type Prepared } from "@/chat-pro/attachments";
 import {
   BUILTIN_ASSISTANTS,
@@ -1416,6 +1417,7 @@ export function ChatClient() {
           <BrainIcon />
           Mémoires
         </Link>
+        <SiteMenu variant="nav" />
         <p className="rt-side-label">Récents</p>
         <div className="rt-search-wrap">
           <MagnifierIcon />

@@ -41,7 +41,6 @@ export function SimpleChat() {
       <div className="rt manygpt">
         <DarijaOnboarding />
         <ChatClient />
-        <SiteMenu />
       </div>
     );
   }
