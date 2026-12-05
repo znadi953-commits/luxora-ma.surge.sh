@@ -971,7 +971,7 @@ export function AgentsLiveRoom({ agents = LIVE_AGENTS }: { agents?: LiveAgent[] 
 
             {skillPanel === "vercel" ? (
               <div className="al-skill-panel">
-                <div className="al-skill-panel-head">🚀 Deploy Radar <span>luxora-studio · production</span></div>
+                <div className="al-skill-panel-head">🚀 Deploy Radar <span>luxora-studio · production — ولا قل بالحوار: «عطيني آخر النشر»</span></div>
                 <div className="al-skill-panel-row">
                   <button type="button" className="al-cta al-skill-btn" onClick={() => void doVercelList()} disabled={skillBusy}>{skillBusy ? "…" : "↻ آخر النشر (production)"}</button>
                 </div>

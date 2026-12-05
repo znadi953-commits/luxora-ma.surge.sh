@@ -1,7 +1,8 @@
 import { routeChatComplete } from "@/router/engine";
 
 import { loadLiveAgents } from "../../../agents-live/load";
-import { orchestrate } from "../../../agents-live/orchestrate";
+import { orchestrate, TOOL_GATE } from "../../../agents-live/orchestrate";
+import { userFromRequest } from "@/auth/current";
 
 /* Zin Live — free text brain for the agents room.
  * Free models only (same router as the guest agent), no token charge: this powers the
@@ -67,10 +68,15 @@ export async function POST(request: Request) {
 
   /* الكبير (boss): طلب معقّد (≥40 حرف) → orchestration بحاليس visible trace */
   if (agent.boss && text.length >= 40) {
+    let canUseTools = false;
+    if (TOOL_GATE.test(text)) {
+      try { canUseTools = (await userFromRequest(request))?.role === "admin"; } catch { canUseTools = false; }
+    }
     try {
-      const orchestration = await orchestrate(agents, text, history);
+      const orchestration = await orchestrate(agents, text, history, canUseTools);
       return Response.json({ reply: orchestration.reply, agent: agent.id, model: orchestration.model, trace: orchestration.trace });
-    } catch {
+    } catch (error) {
+      console.error("[orchestration] fell back:", error instanceof Error ? `${error.name}: ${error.message}` : error);
       /* fall through to the plain completion below */
     }
   }
