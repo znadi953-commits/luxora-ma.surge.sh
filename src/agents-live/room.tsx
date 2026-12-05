@@ -643,7 +643,15 @@ export function AgentsLiveRoom({ agents = LIVE_AGENTS }: { agents?: LiveAgent[] 
         <section className={`al-hero${speaking ? "" : " idle"}`} style={agentStyle} aria-live="polite">
           {agent.boss ? <span className="al-hero-badge">👑 كبير الموقع · ⚡ Zin (default)</span> : null}
           <div className="al-hero-row">
-            <div className="al-avatar al-avatar--robot" aria-hidden><img src={robotFor(agent)} alt="" /></div>
+            <button
+              type="button"
+              className={`al-avatar al-avatar--robot${speaking ? " speaking" : ""}`}
+              onClick={() => void speak(`Salam! ana ${agent.nameAr} — t9addar tsa2elni fhad l'majal: ${agent.roleAr}. أنا هنا.`, agent.id)}
+              aria-label={`${agent.nameFr} — كليكي باش يسلّم عليك بصوت`}
+              title="كليكي عليا — غادي نسلم عليك بصوت"
+            >
+              <img src={robotFor(agent)} alt={agent.nameFr} />
+            </button>
             <div>
               <div className="al-hero-name">{agent.nameFr}<small>{agent.nameAr}</small></div>
               <p className="al-hero-role">{agent.roleAr} · <span style={{ opacity: .8 }}>{agent.mission}</span></p>
@@ -722,7 +730,7 @@ export function AgentsLiveRoom({ agents = LIVE_AGENTS }: { agents?: LiveAgent[] 
           const active = candidate.id === agentId;
           const style = { ["--agent-color" as string]: candidate.color } as React.CSSProperties;
           return (
-            <button key={candidate.id} type="button" className={`al-tile${active ? " on" : ""}`} style={style} onClick={() => setAgentId(candidate.id)} aria-pressed={active} title={`${candidate.nameAr} — ${candidate.roleFr}`}>
+            <button key={candidate.id} type="button" className={`al-tile${active ? " on" : ""}${speakingAgent === candidate.id ? " speaking" : ""}`} style={style} onClick={() => setAgentId(candidate.id)} aria-pressed={active} title={`${candidate.nameAr} — ${candidate.roleFr}`}>
               {candidate.boss ? <span className="al-tile-boss" aria-hidden>👑</span> : null}
               <img className="al-tile-robot" src={robotFor(candidate)} alt="" loading="lazy" />
               <span className="al-tile-name">{candidate.nameAr}</span>

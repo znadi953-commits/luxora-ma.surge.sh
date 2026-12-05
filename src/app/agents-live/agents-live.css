@@ -147,13 +147,24 @@
 .al-acall-mic.rec { background: rgba(239,68,68,.25) !important; border-color: #ef4444 !important; }
 .al-acall-note { font-size: 11px; color: #8b98ad; max-width: 380px; }
 
-/* روبوتات الوكلاء 3D */
-.al-avatar--robot { padding: 0; overflow: hidden; background: #0b1120; }
-.al-avatar--robot img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.al-tile-robot { width: 58px; height: 58px; border-radius: 16px; object-fit: cover; border: 1px solid rgba(255, 255, 255, 0.16); background: #0b1120; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4); }
+/* روبوتات الوكلاء 3D — خلفية كحلة (mix-blend-mode) باش تبان كتحوم فوق اللوحة */
+.al-avatar--robot { padding: 0; overflow: visible; background: transparent; border: none; cursor: pointer; display: grid; place-items: center; }
+.al-avatar--robot img { width: 100%; height: 100%; object-fit: contain; display: block; mix-blend-mode: screen; animation: al-robot-float 4.4s ease-in-out infinite; transition: filter .25s; }
+@keyframes al-robot-float { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-9px) } }
+.al-avatar--robot:hover img { filter: drop-shadow(0 0 26px var(--agent-glow, rgba(251,191,36,.5))) brightness(1.08); }
+.al-avatar--robot.speaking img { animation: al-robot-talk .34s ease-in-out infinite; filter: drop-shadow(0 0 30px var(--agent-glow, rgba(251,191,36,.65))) brightness(1.12) saturate(1.2); }
+@keyframes al-robot-talk {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  25% { transform: translateY(-7px) scale(.96, 1.07); }
+  55% { transform: translateY(1px) scale(1.05, .95); }
+  80% { transform: translateY(-4px) scale(.98, 1.03); }
+}
+.al-tile.speaking { border-color: var(--gold) !important; box-shadow: 0 0 20px rgba(251,191,36,.4), inset 0 0 14px rgba(251,191,36,.12) !important; transform: translateY(-2px); }
+.al-tile-robot { width: 64px; height: 64px; object-fit: contain; mix-blend-mode: screen; background: transparent; border: none; }
 .al-acall-card { position: relative; overflow: hidden; }
 .al-acall-card > *:not(.al-acall-orb) { position: relative; z-index: 1; }
 .al-acall-orb { position: absolute !important; inset: -40% -30% auto auto; width: 260px; height: 260px; opacity: 0.22; pointer-events: none; animation: al-orb-spin 12s linear infinite; z-index: 0; }
 @keyframes al-orb-spin { to { transform: rotate(360deg); } }
 .al-acall-avatar { overflow: hidden; padding: 0; background: #0b1120; }
-.al-acall-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: inherit; }
+.al-acall-avatar { background: transparent !important; border: none !important; box-shadow: none !important; }
+.al-acall-avatar img { width: 100%; height: 100%; object-fit: contain; display: block; border-radius: inherit; mix-blend-mode: screen; animation: al-robot-float 3.2s ease-in-out infinite; }
