@@ -7,6 +7,7 @@ import Link from "next/link";
 import { LIVE_AGENTS, type LiveAgent } from "./manifest";
 import { DOMAIN_UI, agentCode } from "./studio-catalog";
 import { CHAT_PREFILL_KEY } from "@/router-ui/prefill";
+import { SKILLS, type Skill } from "./skills";
 import { transcribeAudio } from "@/voice-ui/audio";
 
 type ChatMsg = { id: number; who: "user" | "agent"; agentId?: string; text: string; error?: boolean; note?: boolean };
@@ -173,6 +174,16 @@ export function AgentsLiveRoom({ agents = LIVE_AGENTS }: { agents?: LiveAgent[] 
 
   /* Zin Live — التوسعة: فلتر المجال، التسليم للـ chat، كود الوكيل، والاتصال مع الوكيل */
   const [domainFilter, setDomainFilter] = useState<string>("all");
+  /* ⚡ المهارات — dashboard بحال CONBOT + APIs حقيقية (Notion/Vercel) */
+  const [skillsOpen, setSkillsOpen] = useState(false);
+  const [skillPanel, setSkillPanel] = useState<"notion" | "vercel" | null>(null);
+  const [skillBusy, setSkillBusy] = useState(false);
+  const [skillError, setSkillError] = useState("");
+  const [notionQuery, setNotionQuery] = useState("");
+  const [notionResults, setNotionResults] = useState<{ id: string; title: string; url: string; edited: string }[] | null>(null);
+  const [notionTitle, setNotionTitle] = useState("");
+  const [notionParent, setNotionParent] = useState("");
+  const [vercelList, setVercelList] = useState<{ id: string; url: string; state: string; created: number; message: string }[] | null>(null);
   const [handoff, setHandoff] = useState<{ agent: string } | null>(null);
   const [dialOpen, setDialOpen] = useState(false);
   const [dialCode, setDialCode] = useState("");
@@ -634,6 +645,89 @@ export function AgentsLiveRoom({ agents = LIVE_AGENTS }: { agents?: LiveAgent[] 
     startAgentCall(target.id);
   }, [agents, dialCode, startAgentCall]);
 
+  const pushAgentNote = useCallback(
+    (text: string) => setMessages((prev) => [...prev, { id: ++idRef.current, who: "agent", agentId, text, note: true }]),
+    [agentId],
+  );
+
+  const runSkill = useCallback(
+    (skill: Skill) => {
+      setSkillError("");
+      if (skill.id === "talk") { setSkillsOpen(false); void speak("سمعت! هدر ليا — كنسمعك.", agentId); return; }
+      if (skill.id === "call") { setSkillsOpen(false); startAgentCall(agentId); return; }
+      if (skill.id === "agents") { setSkillsOpen(false); document.querySelector(".al-grid")?.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+      if (skill.id === "screen") { setSkillsOpen(false); void toggleShare(); return; }
+      if (skill.id === "p2p") { setSkillsOpen(false); setCallOpen(true); return; }
+      if (skill.id === "text" || skill.id === "image") {
+        try { sessionStorage.setItem(CHAT_PREFILL_KEY, JSON.stringify({ text: skill.id === "text" ? "كتب ليا: " : "ولّد صورة: ", send: false })); } catch { /* تجاوز بصمت */ }
+        window.location.href = "/chat";
+        return;
+      }
+      setSkillPanel((current) => (current === skill.id ? null : (skill.id as "notion" | "vercel")));
+    },
+    [agentId, speak, startAgentCall, toggleShare],
+  );
+
+  const doNotionSearch = useCallback(async () => {
+    const query = notionQuery.trim();
+    if (!query || skillBusy) return;
+    setSkillBusy(true); setSkillError("");
+    try {
+      const response = await fetch("/api/live-skills/notion", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ op: "search", query }) });
+      const json = (await response.json().catch(() => ({}))) as { results?: { id: string; title: string; url: string; edited: string }[]; error?: string };
+      if (!response.ok) throw new Error(json.error || `Notion ردّ بخطأ ${response.status}`);
+      setNotionResults(json.results ?? []);
+      pushAgentNote(`📓 Notion — لقيت ${json.results?.length ?? 0} صفحة على «${query}».`);
+    } catch (error) {
+      setSkillError(error instanceof Error ? error.message : String(error));
+    } finally { setSkillBusy(false); }
+  }, [notionQuery, skillBusy, pushAgentNote]);
+
+  const doNotionCreate = useCallback(async () => {
+    const title = (notionTitle.trim() || notionQuery.trim());
+    if (!title || skillBusy) return;
+    setSkillBusy(true); setSkillError("");
+    try {
+      const response = await fetch("/api/live-skills/notion", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ op: "create", title, content: `من Zin Live — ${new Date().toLocaleString("fr-FR")}`, parentPageId: notionParent.trim() || undefined }) });
+      const json = (await response.json().catch(() => ({}))) as { id?: string; url?: string; error?: string };
+      if (!response.ok) throw new Error(json.error || `Notion ردّ بخطأ ${response.status}`);
+      pushAgentNote(`📓 صفحة جديدة فNotion: «${title}» — ${json.url ?? ""}`);
+      void speak(`زيدت الصفحة ${title} فNotion.`, agentId);
+      setSkillsOpen(false);
+    } catch (error) {
+      setSkillError(error instanceof Error ? error.message : String(error));
+    } finally { setSkillBusy(false); }
+  }, [notionTitle, notionQuery, notionParent, skillBusy, pushAgentNote, speak, agentId]);
+
+  const doVercelList = useCallback(async () => {
+    if (skillBusy) return;
+    setSkillBusy(true); setSkillError("");
+    try {
+      const response = await fetch("/api/live-skills/vercel", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ op: "deployments" }) });
+      const json = (await response.json().catch(() => ({}))) as { project?: string; deployments?: { id: string; url: string; state: string; created: number; message: string }[]; error?: string };
+      if (!response.ok) throw new Error(json.error || `Vercel ردّ بخطأ ${response.status}`);
+      setVercelList(json.deployments ?? []);
+      const latest = json.deployments?.[0];
+      pushAgentNote(`🚀 Vercel — ${json.project ?? "luxora-studio"}: آخر نشرة prod = ${latest?.url ?? "?"} (${latest?.state ?? "?"})${latest?.message ? ` — ${latest.message}` : ""}`);
+    } catch (error) {
+      setSkillError(error instanceof Error ? error.message : String(error));
+    } finally { setSkillBusy(false); }
+  }, [skillBusy, pushAgentNote]);
+
+  const doRedeploy = useCallback(async (deploymentId: string) => {
+    if (skillBusy) return;
+    setSkillBusy(true); setSkillError("");
+    try {
+      const response = await fetch("/api/live-skills/vercel", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ op: "redeploy", deploymentId }) });
+      const json = (await response.json().catch(() => ({}))) as { ok?: boolean; url?: string; state?: string; error?: string };
+      if (!response.ok) throw new Error(json.error || `Vercel ردّ بخطأ ${response.status}`);
+      pushAgentNote(`🚀 عاودت نشر ${deploymentId} — ${json.state ?? "QUEUED"} ${json.url ?? ""}`);
+      void speak("عاودت النشر فVercel — غادي توصلك رسالة Ready من بعد دقائق.", agentId);
+    } catch (error) {
+      setSkillError(error instanceof Error ? error.message : String(error));
+    } finally { setSkillBusy(false); }
+  }, [skillBusy, pushAgentNote, speak, agentId]);
+
   const domainsPresent = useMemo(
     () => domainsPresentFn(agents),
     [agents],
@@ -680,6 +774,9 @@ export function AgentsLiveRoom({ agents = LIVE_AGENTS }: { agents?: LiveAgent[] 
         </button>
         <button type="button" className="al-dialbtn" onClick={() => setDialOpen(true)} title="الوكيل عندو كود ديالو — كتبو هنا وسمعو">
           📟 كود وكيل
+        </button>
+        <button type="button" className="al-skillbtn" onClick={() => setSkillsOpen(true)} title="مهارات Le Grand Chef — حقيقية: Notion، Vercel، والباقي">
+          ⚡ المهارات
         </button>
         <div className="al-clock" aria-label="مدة الجلسة">⏱ {mm}:{ss}</div>
         <div className="al-obs"><b>OBS؟</b> Browser Source → افتح هاد الرابط مع جلسة دخولك، والبث كيمشي بلا ما تبان الشاشة ديالك.</div>
@@ -809,6 +906,77 @@ export function AgentsLiveRoom({ agents = LIVE_AGENTS }: { agents?: LiveAgent[] 
               <button type="button" className="al-cta" onClick={submitDial}>دخل وهضر</button>
             </div>
             {dialError ? <p className="al-call-err">{dialError}</p> : null}
+          </div>
+        </div>
+      ) : null}
+
+      {skillsOpen ? (
+        <div className="al-modal" role="dialog" aria-modal="true" aria-label="مهارات Le Grand Chef">
+          <div className="al-modal-card al-skills-card">
+            <button type="button" className="al-modal-x" onClick={() => setSkillsOpen(false)} aria-label="سكر">✕</button>
+            <div className="al-modal-title">⚡ مهارات Le Grand Chef <small>— تا حد واحد خارج ديالو، كلشي integré</small></div>
+            <div className="al-skills-grid">
+              {SKILLS.map((skill) => (
+                <button
+                  key={skill.id}
+                  type="button"
+                  className={`al-skill-card${skillPanel === skill.id ? " on" : ""}`}
+                  style={{ ["--skill-hue" as string]: skill.hue }}
+                  onClick={() => runSkill(skill)}
+                >
+                  <i className="al-skill-icon">{skill.emoji}</i>
+                  <b>{skill.titleFr}</b>
+                  <span>{skill.descAr}</span>
+                  <em>{skill.cta} ←</em>
+                </button>
+              ))}
+            </div>
+
+            {skillPanel === "notion" ? (
+              <div className="al-skill-panel">
+                <div className="al-skill-panel-head">📓 Notion Brain <span>بحث وكتابة حقيقية فحسابك</span></div>
+                <div className="al-skill-panel-row">
+                  <input className="al-skill-input" value={notionQuery} onChange={(event) => setNotionQuery(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") void doNotionSearch(); }} placeholder="مثلاً: planning launch، facture، moodboard…" autoFocus />
+                  <button type="button" className="al-cta al-skill-btn" onClick={() => void doNotionSearch()} disabled={skillBusy}>{skillBusy ? "…" : "بحث"}</button>
+                </div>
+                <div className="al-skill-panel-row">
+                  <input className="al-skill-input" value={notionTitle} onChange={(event) => setNotionTitle(event.target.value)} placeholder="عنوان صفحة جديدة (افتراضي: نفس كلمة البحث)" />
+                  <button type="button" className="al-cta al-skill-btn al-skill-btn--ghost" onClick={() => void doNotionCreate()} disabled={skillBusy}>+ صفحة</button>
+                </div>
+                <input className="al-skill-input al-skill-input--slim" value={notionParent} onChange={(event) => setNotionParent(event.target.value)} placeholder="id/link ديال الصفحة الأب — يتجاهل إذا NOTION_PARENT_PAGE_ID موجود فـ env" />
+                {notionResults ? (
+                  <ul className="al-skill-results">
+                    {notionResults.map((result) => (
+                      <li key={result.id}><a href={result.url} target="_blank" rel="noreferrer">{result.title}</a><small>{result.edited ? new Date(result.edited).toLocaleDateString("fr-FR") : ""}</small></li>
+                    ))}
+                    {notionResults.length === 0 ? <li className="al-skill-empty">ما لقيت حتى صفحة بهاد الكلمة.</li> : null}
+                  </ul>
+                ) : null}
+              </div>
+            ) : null}
+
+            {skillPanel === "vercel" ? (
+              <div className="al-skill-panel">
+                <div className="al-skill-panel-head">🚀 Deploy Radar <span>luxora-studio · production</span></div>
+                <div className="al-skill-panel-row">
+                  <button type="button" className="al-cta al-skill-btn" onClick={() => void doVercelList()} disabled={skillBusy}>{skillBusy ? "…" : "↻ آخر النشر (production)"}</button>
+                </div>
+                {vercelList ? (
+                  <ul className="al-skill-results">
+                    {vercelList.map((deployment) => (
+                      <li key={deployment.id} className="al-skill-deploy">
+                        <span className="al-skill-deploy-url" dir="ltr">{deployment.url}</span>
+                        <small>{deployment.state}{deployment.message ? ` · ${deployment.message}` : ""}</small>
+                        <button type="button" className="al-skill-redeploy" onClick={() => void doRedeploy(deployment.id)} disabled={skillBusy}>عاود نشر</button>
+                      </li>
+                    ))}
+                    {vercelList.length === 0 ? <li className="al-skill-empty">ماكاينش حتى deployment.</li> : null}
+                  </ul>
+                ) : null}
+              </div>
+            ) : null}
+
+            {skillError ? <p className="al-call-err">{skillError}</p> : null}
           </div>
         </div>
       ) : null}

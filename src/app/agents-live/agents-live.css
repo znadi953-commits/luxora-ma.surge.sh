@@ -196,3 +196,35 @@
 .zinchef-btn:hover .zinchef { filter: drop-shadow(0 0 30px rgba(251, 191, 36, .35)) drop-shadow(0 18px 26px rgba(0, 0, 0, .55)); }
 .zinchef--speaking { filter: drop-shadow(0 0 34px rgba(140, 238, 255, .5)) drop-shadow(0 18px 26px rgba(0, 0, 0, .55)) !important; }
 .al-acall-avatar .zinchef { width: 116px; }
+
+/* ⚡ المهارات — dashboard بحال CONBOT */
+.al-skillbtn { background: linear-gradient(135deg, #c6f52e22, #c6f52e14); color: #e8ffa0; border: 1px solid rgba(198, 245, 46, .45); border-radius: 12px; padding: 9px 14px; font-weight: 900; font-size: 13px; cursor: pointer; font-family: inherit; }
+.al-skillbtn:hover { background: linear-gradient(135deg, #c6f52e33, #c6f52e1f); box-shadow: 0 0 18px rgba(198, 245, 46, .25); }
+.al-skills-card { width: min(760px, 96vw); max-height: 92vh; overflow-y: auto; }
+.al-skills-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0 4px; }
+@media (max-width: 700px) { .al-skills-grid { grid-template-columns: repeat(2, 1fr); } }
+.al-skill-card { --skill-hue: #c6f52e; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; background: rgba(255, 255, 255, .04); border: 1px solid rgba(255, 255, 255, .09); border-radius: 16px; padding: 12px; text-align: start; cursor: pointer; font-family: inherit; transition: transform .15s, border-color .15s, background .15s; }
+.al-skill-card:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--skill-hue) 55%, transparent); background: rgba(255, 255, 255, .07); }
+.al-skill-card.on { border-color: var(--skill-hue); box-shadow: 0 0 18px color-mix(in srgb, var(--skill-hue) 35%, transparent); }
+.al-skill-icon { width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center; font-size: 22px; font-style: normal; background: color-mix(in srgb, var(--skill-hue) 18%, transparent); border: 1px solid color-mix(in srgb, var(--skill-hue) 45%, transparent); }
+.al-skill-card b { color: #f3f6fc; font-size: 13px; font-weight: 850; }
+.al-skill-card span { color: #9fb0c8; font-size: 11px; line-height: 1.45; min-height: 31px; }
+.al-skill-card em { color: var(--skill-hue); font-size: 11px; font-weight: 900; font-style: normal; margin-top: 2px; }
+.al-skill-panel { margin-top: 10px; background: rgba(198, 245, 46, .05); border: 1px solid rgba(198, 245, 46, .18); border-radius: 16px; padding: 12px; display: grid; gap: 8px; }
+.al-skill-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-weight: 900; color: #f3f6fc; font-size: 13px; }
+.al-skill-panel-head span { color: #9fb0c8; font-size: 10.5px; font-weight: 600; }
+.al-skill-panel-row { display: flex; gap: 8px; }
+.al-skill-input { flex: 1; background: #0b1120; border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; color: #f3f6fc; font-family: inherit; font-size: 13px; outline: none; }
+.al-skill-input:focus { border-color: rgba(198, 245, 46, .5); }
+.al-skill-input--slim { font-size: 11px; padding: 7px 10px; }
+.al-skill-btn { white-space: nowrap; padding: 9px 14px; border-radius: 10px !important; font-size: 12px !important; }
+.al-skill-btn--ghost { background: rgba(148, 163, 184, .12) !important; color: #cbd5e1 !important; border: 1px solid rgba(148, 163, 184, .3) !important; }
+.al-skill-results { list-style: none; margin: 2px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow-y: auto; }
+.al-skill-results li { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: rgba(255, 255, 255, .035); border: 1px solid rgba(255, 255, 255, .07); border-radius: 10px; padding: 8px 10px; font-size: 12px; }
+.al-skill-results a { color: #a5f3fc; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.al-skill-results a:hover { text-decoration: underline; }
+.al-skill-results small { color: #8b98ad; font-size: 10px; white-space: nowrap; }
+.al-skill-empty { color: #8b98ad; font-size: 12px; justify-content: center !important; }
+.al-skill-deploy-url { color: #a5f3fc; font-family: ui-monospace, monospace; font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.al-skill-redeploy { background: rgba(249, 115, 22, .16); color: #fdba74; border: 1px solid rgba(249, 115, 22, .45); border-radius: 8px; padding: 5px 10px; font-size: 10.5px; font-weight: 800; cursor: pointer; font-family: inherit; white-space: nowrap; }
+.al-skill-redeploy:hover { background: rgba(249, 115, 22, .3); }
