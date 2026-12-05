@@ -5,7 +5,7 @@ import { DOMAIN_UI } from "./studio-catalog";
 import { runTool, type ToolId } from "./skill-runtime";
 import type { LiveAgent } from "./manifest";
 
-export const TOOL_GATE = /(notion|vercel|deploy|redeploy|deployment|نشر|زيد\s+(ليا\s+)?صفحة|صفحات)/i;
+export const TOOL_GATE = /(notion|vercel|deploy(ment)?|redeploy|security|cyber|sécurité|audit|الأمن|أمان|تسريب|ثغرة|هاكر|توكن|نشر|زيد\s+(ليا\s+)?صفحة|صفحات)/i;
 
 export type TraceStep = { id: string; name: string; role: string; text: string; ms: number };
 export type OrchestrationResult = { reply: string; trace: TraceStep[]; model: string };
@@ -13,7 +13,7 @@ export type OrchestrationResult = { reply: string; trace: TraceStep[]; model: st
 type History = { role: "user" | "assistant"; content: string }[];
 const MAX_SPECIALISTS = 2;
 
-const SHARED_SKILLS = "المهارات المتوفرة عندك فـ Zin Live: 🎙️ Totk/Call صوتي، 👁️ Screen Watch (Gemini Vision)، 📓 Notion Brain (بحث/كتابة)، 🚀 Deploy Radar (Vercel)، 📲 P2P، التسليم للـ chat.";
+const SHARED_SKILLS = "المهارات المتوفرة عندك فـ Zin Live: 🎙️ Totk/Call صوتي، 👁️ Screen Watch (Gemini Vision)، 📓 Notion Brain (بحث/كتابة)، 🚀 Deploy Radar (Vercel)، 🛡️ Security Radar (تدقيق حقيقي ديال الموقع: HTTPS/TLS/DNS/headers/probes)، 📲 P2P، التسليم للـ chat.";
 
 function rosterBlock(agents: LiveAgent[]): string {
   return agents
@@ -41,6 +41,9 @@ function fallbackPicks(agents: LiveAgent[], text: string): string[] {
 /** اختيار الأداة بـ regex deterministic أولاً (router الحوسبة مجاني وكيقطع أحيناً) — وإلا نجربو الموديل كـ fallback. */
 export function pickToolRegex(text: string): { tool: ToolId; args: Record<string, unknown> } | null {
   const notion = /(notion|نوشن)/i.test(text);
+  if (/(security|securit|sécurité|cyber|الأمن|أمان|تسريب|ثغرة|vuln|exploit|pentest|shield|audit)/i.test(text)) {
+    return { tool: "security_radar", args: {} };
+  }
   if (/(redeploy|عاود[^.؟?\n]{0,24}?(نشر|deploy|déploy)|(نشر|deploy)[^.؟?\n]{0,24}?عاود)/i.test(text)) {
     return { tool: "vercel_redeploy", args: {} };
   }
@@ -124,7 +127,8 @@ ${rosterBlock(agents)}
     const started = Date.now();
     let chosen: { tool: ToolId; args: Record<string, unknown> } | null = pickToolRegex(text);
     if (chosen) {
-      trace.push({ id: boss.id, name: boss.nameAr, role: "قرار الأداة", text: `اختيرت ${chosen.tool} مباشرة (matching).`, ms: 0 });
+      const decisionOwner = chosen.tool === "security_radar" ? (agents.find((agent) => agent.id === "guard") ?? boss) : boss;
+      trace.push({ id: decisionOwner.id, name: decisionOwner.nameAr, role: "قرار الأداة", text: `اختيرت ${chosen.tool} مباشرة (matching).`, ms: 0 });
     }
     if (!chosen) try {
       const completion = await routeChatComplete(
@@ -156,9 +160,10 @@ Use "none" when the request is general chat not touching any of these.`,
     } catch { /* قرار الأداة فشل — نجاوبو من غير أدوات */ }
 
     if (chosen) {
+      const stepOwner = chosen.tool === "security_radar" ? (agents.find((agent) => agent.id === "guard") ?? boss) : boss;
       if (!canUseTools) {
         toolNote = `الأداة ${chosen.tool} تطلب صلاحيات صاحب الحساب (admin) — ما نقدرش ننفذها لأي مستخدم.`;
-        trace.push({ id: boss.id, name: boss.nameAr, role: "الأداة", text: toolNote, ms: Date.now() - started });
+        trace.push({ id: stepOwner.id, name: stepOwner.nameAr, role: "الأداة", text: toolNote, ms: Date.now() - started });
       } else {
         const result = await runTool(chosen.tool, chosen.args);
         if (result.ok) {
@@ -166,6 +171,14 @@ Use "none" when the request is general chat not touching any of these.`,
           if (chosen.tool === "vercel_deployments") {
             const deps = (data.deployments as { url: string; state: string }[] | undefined) ?? [];
             toolNote = `vercel_deployments — ${String(data.project ?? "")}:\n${deps.slice(0, 3).map((d, i) => `${i + 1}. ${d.url} [${d.state}]`).join("\n")}`;
+          } else if (chosen.tool === "security_radar") {
+            const score = Number(data.score ?? 0);
+            const grade = String(data.grade ?? "?");
+            const host = String(data.host ?? data.target ?? "");
+            const findings = (data.findings as { id: string; severity: string; title: string }[] | undefined) ?? [];
+            const top = findings.slice(0, 4).map((f) => `- [${f.severity.toUpperCase()}] ${f.title} (${f.id})`).join("\n");
+            const roadmap = (data.roadmap24h as string[] | undefined) ?? [];
+            toolNote = `🛡️ Security Radar — ${host} — grade ${grade} (${score}/100)\n${top || "ماكاين حتى finding خطير — التدقيق نظيف."}${roadmap.length ? `\nRoadmap 24h: ${roadmap.join(" · ")}` : ""}`;
           } else if (chosen.tool === "vercel_redeploy") {
             toolNote = `vercel_redeploy — ${String(data.url ?? data.id ?? "")} (${String(data.state ?? "")})`;
           } else if (chosen.tool === "notion_search") {
@@ -180,7 +193,7 @@ Use "none" when the request is general chat not touching any of these.`,
         } else {
           toolNote = `${chosen.tool} فشل: ${result.error}`;
         }
-        trace.push({ id: boss.id, name: boss.nameAr, role: "تنفيذ أداة", text: toolNote.slice(0, 420), ms: Date.now() - started });
+        trace.push({ id: stepOwner.id, name: stepOwner.nameAr, role: "تنفيذ أداة", text: toolNote.slice(0, 600), ms: Date.now() - started });
       }
     }
   }
@@ -236,7 +249,7 @@ Use "none" when the request is general chat not touching any of these.`,
 
 ${SHARED_SKILLS}
 
-فريقك ردّ عليك فالكواليس. كتب جواباً نهائياً واحداً (3-4 جمل كحد أقصى، بالدارجة أو الفرنسية طبيعية) يجاوب الزبون مباشرة. حضر ذكر اسم خبير واحد فقط إذا مفيد. لا تعدد الخطوات — عطي الجواب. إذا tool تطبقت ونجحت، خبر الزبون بالنتيجة باختصار (مع الرابط إذا كان). إذا الأداة فشلت ولا ما تطبقتش (مثلاً صلاحيات admin)، قولها صراحتاً فالجواب — إيلا ما تنفذتش والو، خبر بلي ما تدار حتى شي إجراء. ولا تقول أبداً «تم» ولا «نجح» بلا دليل من نتيجة الأداة.`;
+فريقك ردّ عليك فالكواليس. كتب جواباً نهائياً واحداً (3-4 جمل كحد أقصى، بالدارجة أو الفرنسية طبيعية) يجاوب الزبون مباشرة. حضر ذكر اسم خبير واحد فقط إذا مفيد. لا تعدد الخطوات — عطي الجواب. إذا tool تطبقت ونجحت، خبر الزبون بالنتيجة بحرفيتها كما هي فنتيجة الأداة (grade/score/الرابط/الأرقام) — ولا تخترع أي إجراء آخر ما طلبوش الزبون وما نفدتو أداة (مثلاً «غادي يبدا Audit» ولا «backend مغلق»)؛ الأداة نفدات خلاص ورى النتيجة هي هاديك. إذا الأداة فشلت ولا ما تطبقتش (مثلاً صلاحيات admin)، قولها صراحتاً فالجواب — إيلا ما تنفذتش والو، خبر بلي ما تدار حتى شي إجراء. ولا تقول أبداً «تم» ولا «نجح» بلا دليل من نتيجة الأداة.`;
   try {
     const completion = await routeChatComplete(
       "auto",

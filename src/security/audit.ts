@@ -152,6 +152,11 @@ async function probePath(base: string, path: string, signature: RegExp): Promise
     /* no redirects followed here: a path that 307s to the home page is not being served, and its
        status has to stay visible */
     const seen = await open(new URL(path, base).toString(), { accept: "*/*" }, "manual");
+    /* Leur « piège » proxy.ts sert un faux .env (marqueur « # nothing to see here ») — c'est
+       défensif INTENTIONNEL (SENTINEL). Le reconnaître évite un faux positif « exposé » sur notre propre audit. */
+    if (/# nothing to see here/i.test(seen.body)) {
+      return { path, status: seen.status, verdict: "blocked", detail: "app-served decoy (honeypot SENTINEL) — deliberate, not a leak" };
+    }
     /* 200 alone is not exposure: a single-page app answers 200 with its own HTML for every path.
        Only the file's own signature counts — a `.env` body that looks like a `.env`, a git config
        that looks like a git config. A 200 with no signature is "unknown", never a finding. */

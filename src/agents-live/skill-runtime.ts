@@ -5,6 +5,8 @@
 export type ToolResult = { ok: true; data: unknown } | { ok: true; data: unknown; note?: string } | { ok: false; error: string };
 
 const NOTION_VERSION = "2022-06-28";
+import { securityRadar } from "./security-radar";
+
 const VERCEL_API = "https://api.vercel.com";
 
 function notionHeaders(token: string): HeadersInit {
@@ -126,7 +128,7 @@ export async function vercelRedeploy(projectName = "luxora-studio", deploymentId
 
 /* ══ dispatch ← orchestration "خطوة الأداة" ═════════════════════════════ */
 
-export type ToolId = "notion_search" | "notion_create_page" | "vercel_deployments" | "vercel_redeploy";
+export type ToolId = "notion_search" | "notion_create_page" | "vercel_deployments" | "vercel_redeploy" | "security_radar";
 
 export async function runTool(tool: ToolId, args: Record<string, unknown>): Promise<ToolResult> {
   switch (tool) {
@@ -138,5 +140,7 @@ export async function runTool(tool: ToolId, args: Record<string, unknown>): Prom
       return vercelDeployments(typeof args.project === "string" && args.project ? args.project : "luxora-studio", typeof args.limit === "number" ? args.limit : 6);
     case "vercel_redeploy":
       return vercelRedeploy(typeof args.project === "string" && args.project ? args.project : "luxora-studio", typeof args.deploymentId === "string" ? args.deploymentId : undefined);
+    case "security_radar":
+      return securityRadar();
   }
 }
