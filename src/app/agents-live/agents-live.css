@@ -168,3 +168,11 @@
 .al-acall-avatar { overflow: hidden; padding: 0; background: #0b1120; }
 .al-acall-avatar { background: transparent !important; border: none !important; box-shadow: none !important; }
 .al-acall-avatar img { width: 100%; height: 100%; object-fit: contain; display: block; border-radius: inherit; mix-blend-mode: screen; animation: al-robot-float 3.2s ease-in-out infinite; }
+
+/* الروبوت فالمكالمة — يتفاعل مع كل مرحلة */
+.al-acall-avatar.ringing img { animation: al-robot-ring .48s ease-in-out infinite !important; }
+@keyframes al-robot-ring { 0%, 100% { transform: rotate(0deg) } 20% { transform: rotate(-10deg) } 45% { transform: rotate(9deg) } 70% { transform: rotate(-5deg) } }
+.al-acall-avatar.listening img { animation: al-robot-listen 1.05s ease-in-out infinite !important; filter: drop-shadow(0 0 26px rgba(56, 189, 248, .75)) brightness(1.12); }
+@keyframes al-robot-listen { 0%, 100% { transform: scale(1) } 50% { transform: scale(1.08) } }
+.al-acall-avatar.speaking img { animation: al-robot-talk .34s ease-in-out infinite !important; filter: drop-shadow(0 0 30px var(--agent-color, #fbbf24)) brightness(1.14) saturate(1.2); }
+.al-mic.rec { box-shadow: 0 0 0 4px rgba(56, 189, 248, .35), 0 0 22px rgba(56, 189, 248, .45); }

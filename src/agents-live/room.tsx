@@ -772,7 +772,13 @@ export function AgentsLiveRoom({ agents = LIVE_AGENTS }: { agents?: LiveAgent[] 
           <div className="al-modal-card al-acall-card">
             <button type="button" className="al-modal-x" onClick={hangupAgentCall} aria-label="سد المكالمة">✕</button>
             <img src="/robots/orb.jpg" className="al-acall-orb" alt="" aria-hidden />
-            <div className="al-acall-avatar" style={{ ["--agent-color" as string]: findAgent(agentCall.id).color }} aria-hidden><img src={robotFor(findAgent(agentCall.id))} alt="" /></div>
+            <div
+              className={`al-acall-avatar${speakingAgent === agentCall.id ? " speaking" : ""}${acRecording ? " listening" : ""}${agentCall.stage === "ringing" ? " ringing" : ""}`}
+              style={{ ["--agent-color" as string]: findAgent(agentCall.id).color }}
+              aria-hidden
+            >
+              <img src={robotFor(findAgent(agentCall.id))} alt="" />
+            </div>
             <div className="al-modal-title">{findAgent(agentCall.id).nameFr} <small>{findAgent(agentCall.id).nameAr}</small></div>
             <div className="al-callstate">
               {agentCall.stage === "ringing" ? "📞 يرنّ…" : `✅ متصل — ⏱ ${String(Math.floor(acElapsed / 60)).padStart(2, "0")}:${String(acElapsed % 60).padStart(2, "0")}`}

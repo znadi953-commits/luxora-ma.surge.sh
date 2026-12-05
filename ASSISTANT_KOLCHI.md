@@ -1344,3 +1344,8 @@ Demande du proprio : « Kaml akhdma » (finis le travail). FAIT :
 - GitHub push باقي معطّل (التوكن ghp_ مابقاش متاح فالجلسة — mdarghech) — خاص المالك يعاود يدي push-github.sh بتوكن جديد (ومن الأحسن rotater على التوكنات اللي بانوا).
 - درس: art بخلفية كحلة + screen blend > فلوس ووقت ديال segmentation؛ وصافي من حجم النشر (1024px ~500KB المجموع).
 - **2026-12-05 (02:40)** — push OK عبر التوكن الجديد: 288c7cd..cb546a5 main→main (روبوتات بلا خلفية + journal). تحقق: alias luxora-studio-blush.vercel.app → 7ruwucjpu.
+
+## 2026-12-05 (03:00) — «MAKYTFA3LCH FI MOKALAMA» — الروبوت فالمكالمة صار كيترد
+- المالك: فالمكالمة الروبوت ماكيفاعلش. السبب: كلاس .speaking كان متصل غير للهيرووالبطاقات؛ modal المكالمة (.al-acall) كان فيه غير float عادي، بلا تطويل/لبس حسب المرحلة.
+- الحل (room.tsx + agents-live.css): al-acall-avatar دابا كتاخذ speaking (speakingAgent===agentCall.id → حركة al-robot-talk .34s + drop-shadow var(--agent-color)) و listening (acRecording → نبض سماوي cyan 1.05s) و ringing (agentCall.stage==='ringing' → ترن rotate اهتزاز .48s) — mic.rec كيضوّي بسماوية حتى هو.
+- tsc_exit=0. النشر للـprod غادي بعد إذن المالك (مابقاتش توكن Vercel فالجلسة — redact خذيتها من اللوقز).
