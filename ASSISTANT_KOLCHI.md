@@ -1429,3 +1429,4 @@ Demande du proprio : « Kaml akhdma » (finis le travail). FAIT :
 - ملاحظة تشغيلية: بعد كثرة الطلبات من هاد الـsandbox، **Vercel Firewall بلاك هاد الـIP (403 challenge)** — يعني حتى تحقق محلية رجعت «صادق»: error صريح بدل grade مزوّر. فالـprod (Vercel→Vercel نفس المشروع) غالباً ما يتحداش؛ حتى وقع، كيشوف error واضح وـretry-after.
 - findings حقيقية متبقية (low/medium، ماشي خطيرة): headers.csp-weak (inline script مسموح)، dns-no-caa، headers.banner. اختيارياً: تقليل CSP ولا إضافة CAA record.
 - الدفع للـGitHub ما زال موقوف — GITHUB_TOKEN باقي مفقود (ينتظر المالك توكن جديد).
+- **2026-12-05 (17:30)** — نشر prod: jpcn0c0xr (READY، alias blush مبدل ليه). التحقق HTTP من هاد الـsandbox يرد 403 تحدي (Vercel Firewall — بلاكني لطول عبر كثرة الطلبات، retry-after 30 لكن الشرط الفعلي أطول). الـREADY state عبر API ✓ + alias ✓ هي الإشارة الموثوقة؛ باقي التحقق الحقيقي من متصفح المالك. (الـsandbox deployment pattern من قبل: alias+commit journal كوّميت صغير.)
