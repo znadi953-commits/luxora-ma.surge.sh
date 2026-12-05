@@ -1357,3 +1357,4 @@ Demande du proprio : « Kaml akhdma » (finis le travail). FAIT :
 - الحل: (1) حذفت z-index:1 من قاعدة الأبناء (position:relative بلا z-index = بلا context → blend صار يشوف الخلفية ديال الكارد)؛ (2) al-acall-avatar بلا circle clip/خلفية؛ (3) .al-acall-orb خذى mix-blend-mode:screen حتى هو (opacity .32).
 - تحقق محلي (dev:3000 + Playwright): حالتا ringing وconnected — الروبوت كتابع كتحوم بلا أي مربع/دائرة كتحالة، orb كيبان زخرفة ضوئية فالزاوية بلا حدود. tsc غير مشروط ما خصوش (CSS فقط + avatar classes ديال قبل). أخطاء console: 0.
 - النشر prod: خاص vcp_ (القديم redacted من اللوقز) — استُعمل التوكن اللي عطاه المالك لهاد الغرض.
+- **2026-12-05 (04:00)** — نشر prod للإصلاح: hnj3gefzj (Ready ~50s)؛ alias → luxora-studio-blush.vercel.app؛ / 200 · /casablanca 200 · /robots/*.jpg 200 · /agents-live 307. commit 0f39769.
