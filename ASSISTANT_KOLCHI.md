@@ -1350,3 +1350,10 @@ Demande du proprio : « Kaml akhdma » (finis le travail). FAIT :
 - الحل (room.tsx + agents-live.css): al-acall-avatar دابا كتاخذ speaking (speakingAgent===agentCall.id → حركة al-robot-talk .34s + drop-shadow var(--agent-color)) و listening (acRecording → نبض سماوي cyan 1.05s) و ringing (agentCall.stage==='ringing' → ترن rotate اهتزاز .48s) — mic.rec كيضوّي بسماوية حتى هو.
 - tsc_exit=0. النشر للـprod غادي بعد إذن المالك (مابقاتش توكن Vercel فالجلسة — redact خذيتها من اللوقز).
 - **2026-12-05 (03:15)** — نشر prod للمكالمة: VIP deploy → **h19uetaz8** + alias أوتوماتيكي → luxora-studio-blush.vercel.app — / 200 · /casablanca 200 · /robots/*.jpg 200 · /agents-live 307. حفظ b1ce1a0 فالريبو بنفس اللحظة. الروبوت دبا محمي فالمكالمة (ringing اهتزاز / listening نبض سماوي / speaking حركة تكلم + glow).
+
+## 2026-12-05 (03:45) — «MAHYDTICH LIHO AREYAR/KHALFIYA B9A FI L'APEL» — الخلفية بقات فالمكالمة: stacking context عوّق mix-blend
+- المالك: فالمكالمة الخلفية الكحلة ديال الروبوت باقي باينة. تشخيصEmpiric: dev + forge cookie + Playwright فتح «📞 اتصل بي» — الروبوت باين كمربع/قرعة كحلة فوق card ديال المكالمة (مع أن blend screen كان ظاهر فالhero والشات).
+- السبب: `.al-acall-card > *:not(.al-acall-orb) { position: relative; z-index: 1; }` كان كاينش stacking context حول al-acall-avatar → img كيبblend غير داخل ديك الـcontext (backdrop فارغ) وخلى الكحلة باينة. وأضيف حد أقصى: al-acall-avatar كانت فيها border-radius:50% + overflow:hidden (بقايا تصميم emoji) — حيدتهم (بلا clip، بلا خلفية، 132px).
+- الحل: (1) حذفت z-index:1 من قاعدة الأبناء (position:relative بلا z-index = بلا context → blend صار يشوف الخلفية ديال الكارد)؛ (2) al-acall-avatar بلا circle clip/خلفية؛ (3) .al-acall-orb خذى mix-blend-mode:screen حتى هو (opacity .32).
+- تحقق محلي (dev:3000 + Playwright): حالتا ringing وconnected — الروبوت كتابع كتحوم بلا أي مربع/دائرة كتحالة، orb كيبان زخرفة ضوئية فالزاوية بلا حدود. tsc غير مشروط ما خصوش (CSS فقط + avatar classes ديال قبل). أخطاء console: 0.
+- النشر prod: خاص vcp_ (القديم redacted من اللوقز) — استُعمل التوكن اللي عطاه المالك لهاد الغرض.
