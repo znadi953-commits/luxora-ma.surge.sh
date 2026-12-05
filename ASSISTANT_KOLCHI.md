@@ -1363,3 +1363,4 @@ Demande du proprio : « Kaml akhdma » (finis le travail). FAIT :
 - المالك مازال شايف خلفية باينة فالمكالمة حتى بعد fix ديال z-index. الفحص المحلي بين أن الروبوت نظيف، غير الـ orb الدوّار (/robots/orb.jpg بخليفية كحلة) حتى مع blend screen كيخلي حدود مربّع خفيف تبان فالزاوية (الصورة ماشي كحلة 100% فالحدود — gradient).
 - الحل: mask-image radial-gradient على al-acall-orb (يحيد الحدود مربع بالكامل) + opacity .4. وباش نكاون مزيان ضد الكاش القديم: bump على sw.js v2→v3 (chatagent-shell) — i niveau PWA خاصها تجدد.
 - إشعار للمستخدم: hard reload (Ctrl+Shift+R) أو، إلا كان مثبّت PWA، مسح الكاش ولا تحديث السيت — sw v3 غادي يمسح v2 أوتوماتيكياً.
+- **2026-12-05 (04:45)** — نشر prod: hfofax8ol (Ready ~50s)؛ alias → blush؛ / 200 · /agents-live 307 · /sw.js = v3 فالprod ✓. commit 9ff39e7.
