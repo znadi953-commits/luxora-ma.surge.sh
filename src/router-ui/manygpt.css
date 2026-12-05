@@ -98,6 +98,13 @@
 
 .manygpt .rt-side .rt-btn--primary { display: none; }
 
+/* écrans courts : la sidebar défile, le bas (STUDIO · AI providers · footer) n'est plus coupé */
+.manygpt .rt-side { overflow-y: auto; overflow-x: hidden; }
+.manygpt .rt-side-list { min-height: 0; flex: 1 1 auto; }
+.manygpt .rt-side-brand, .manygpt .rt-nav-item, .manygpt .rt-side-label,
+.manygpt .rt-search-wrap, .manygpt .rt-side-tools, .manygpt .rt-upgrade-banner,
+.manygpt .rt-side-foot, .manygpt .rt-side > .rt-btn { flex: 0 0 auto; }
+
 /* outils studio — rangée 2 colonnes resserrée */
 .manygpt .rt-side-tools { gap: 2px; }
 .manygpt .rt-side-tools .rt-btn {

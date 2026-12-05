@@ -86,6 +86,9 @@ const SECURITY_HEADERS = [
 ];
 
 const nextConfig: NextConfig = {
+  /* masquer le badge « dev tools » qui recouvrait le bas de l'UI en dev (le footer
+     du chat, notemment) — il n'existe qu'en développement, mais il cachait du vrai UI */
+  devIndicators: false,
   /* dev server reached through a preview proxy, plus the local test rig */
   allowedDevOrigins: [...new Set([...devOrigins, ...localDevOrigins])],
   /* do not tell the world which framework answers (nobody can fingerprint the version) */
