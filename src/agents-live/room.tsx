@@ -13,18 +13,18 @@ type ChatMsg = { id: number; who: "user" | "agent"; agentId?: string; text: stri
 type CallState = "idle" | "waiting" | "connected";
 
 const ROBOT: Record<string, string> = {
-  core: "/robots/zin-core.jpg",
-  bureau: "/robots/bureau.jpg",
-  equipe: "/robots/equipe.jpg",
-  graphe: "/robots/graphe.jpg",
-  ouvrier: "/robots/ouvrier.jpg",
-  produit: "/robots/produit.jpg",
-  technique: "/robots/technique.jpg",
+  core: "/robots/zin-core.webp",
+  bureau: "/robots/bureau.webp",
+  equipe: "/robots/equipe.webp",
+  graphe: "/robots/graphe.webp",
+  ouvrier: "/robots/ouvrier.webp",
+  produit: "/robots/produit.webp",
+  technique: "/robots/technique.webp",
 };
 
 function robotFor(agent: LiveAgent): string {
-  if (agent.boss) return "/robots/zin-core.jpg";
-  return ROBOT[agent.domain ?? "technique"] ?? "/robots/technique.jpg";
+  if (agent.boss) return "/robots/zin-core.webp";
+  return ROBOT[agent.domain ?? "technique"] ?? "/robots/technique.webp";
 }
 
 const BAR_COUNT = 22;
@@ -771,7 +771,7 @@ export function AgentsLiveRoom({ agents = LIVE_AGENTS }: { agents?: LiveAgent[] 
         <div className="al-modal al-acall" role="dialog" aria-modal="true" aria-label={`مكالمة مع ${findAgent(agentCall.id).nameFr}`}>
           <div className="al-modal-card al-acall-card">
             <button type="button" className="al-modal-x" onClick={hangupAgentCall} aria-label="سد المكالمة">✕</button>
-            <img src="/robots/orb.jpg" className="al-acall-orb" alt="" aria-hidden />
+            <img src="/robots/orb.webp" className="al-acall-orb" alt="" aria-hidden />
             <div
               className={`al-acall-avatar${speakingAgent === agentCall.id ? " speaking" : ""}${acRecording ? " listening" : ""}${agentCall.stage === "ringing" ? " ringing" : ""}`}
               style={{ ["--agent-color" as string]: findAgent(agentCall.id).color }}

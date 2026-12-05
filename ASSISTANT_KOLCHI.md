@@ -1364,3 +1364,12 @@ Demande du proprio : « Kaml akhdma » (finis le travail). FAIT :
 - الحل: mask-image radial-gradient على al-acall-orb (يحيد الحدود مربع بالكامل) + opacity .4. وباش نكاون مزيان ضد الكاش القديم: bump على sw.js v2→v3 (chatagent-shell) — i niveau PWA خاصها تجدد.
 - إشعار للمستخدم: hard reload (Ctrl+Shift+R) أو، إلا كان مثبّت PWA، مسح الكاش ولا تحديث السيت — sw v3 غادي يمسح v2 أوتوماتيكياً.
 - **2026-12-05 (04:45)** — نشر prod: hfofax8ol (Ready ~50s)؛ alias → blush؛ / 200 · /agents-live 307 · /sw.js = v3 فالprod ✓. commit 9ff39e7.
+
+## 2026-12-05 (05:10) — «HNA BAḲI» — الروبوتات شفاف REAL (WebP alpha) — بلا runtime hacks
+- المالك مازال عطى صورة zin-core.jpg بخلفية كحلة: «هنا باقي» = الخلفية خاصها تنهـــــــا نهائياً. solution: keying فيزيائي على خلفية كحلة نقية:
+  1. alpha = clip((maxc − 5) / (46 − 5)) للبيكسلارت الكحلة **المتصلة بالحدود فقط** (scipy ndimage.label) — الأجزاء الكحلة الداخلية (السانسور) معندهاش اتصال مع الحدود → تبقات معمورة.
+  2. un-premultiply: fg = obs / a (ازالة التلوث الأسود من الحواف).
+  3. حفظ WebP alpha q88 (55–130 KB للروبوت، 66% coverage للـorb مع mask شعاعي إضافي (smoothstep 0.52→0.88R) على orb.webp لأن الصورة ماشي كحلة 100% فالحدود).
+  4. الفحص على magenta/white/navy — كل الروبوتات نقية بلا halo (zin-core/technique/bureau/equipe/graphe/ouvrier/produit + orb).
+- الكود: كل references /robots/*.jpg → .webp (agent-menu.tsx, room.tsx بما فيها orb)؛ حيدتها mix-blend-mode و mask CSS كله — دابا source-over عادي كيبين البلاطة كتحوم فوق أي surface. حذفت ملفات .jpg القديمة من public (الحجم الكلي public/robots ≈ 700 KB).
+- تحقق محلي: /agents-live 200 (0 errors) + «📞 اتصل بي» modal (ringing): الروبوت شفاف تام، orb بلا حدود، hero/tiles نفس الشيء. 49 robot فقائمة chat. tsc_exit=0.
