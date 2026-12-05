@@ -1373,3 +1373,4 @@ Demande du proprio : « Kaml akhdma » (finis le travail). FAIT :
   4. الفحص على magenta/white/navy — كل الروبوتات نقية بلا halo (zin-core/technique/bureau/equipe/graphe/ouvrier/produit + orb).
 - الكود: كل references /robots/*.jpg → .webp (agent-menu.tsx, room.tsx بما فيها orb)؛ حيدتها mix-blend-mode و mask CSS كله — دابا source-over عادي كيبين البلاطة كتحوم فوق أي surface. حذفت ملفات .jpg القديمة من public (الحجم الكلي public/robots ≈ 700 KB).
 - تحقق محلي: /agents-live 200 (0 errors) + «📞 اتصل بي» modal (ringing): الروبوت شفاف تام، orb بلا حدود، hero/tiles نفس الشيء. 49 robot فقائمة chat. tsc_exit=0.
+- **2026-12-05 (05:30)** — نشر prod للروبوتات الشفاف: id4yxnd9z (Ready ~55s)؛ alias → blush؛ / 200 · /agents-live 307 · /robots/*.webp كلهم 200 image/webp (zin-core 404 لحظي بعد alias، تحقق ثواني: 200 ✓). commit 03b9550.
