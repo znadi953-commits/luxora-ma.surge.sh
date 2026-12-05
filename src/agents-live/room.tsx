@@ -10,7 +10,7 @@ import { CHAT_PREFILL_KEY } from "@/router-ui/prefill";
 import { SKILLS, type Skill } from "./skills";
 import { transcribeAudio } from "@/voice-ui/audio";
 
-type ChatMsg = { id: number; who: "user" | "agent"; agentId?: string; text: string; error?: boolean; note?: boolean };
+type ChatMsg = { id: number; who: "user" | "agent"; agentId?: string; text: string; error?: boolean; note?: boolean; trace?: { id: string; name: string; role: string; text: string; ms: number }[] };
 type CallState = "idle" | "waiting" | "connected";
 
 const ROBOT: Record<string, string> = {
@@ -275,8 +275,9 @@ export function AgentsLiveRoom({ agents = LIVE_AGENTS }: { agents?: LiveAgent[] 
       setMessages((prev) => [...prev, { id: ++idRef.current, who: "user", text }]);
       setInput("");
       setBusy(true);
-      /* routage تلقائي حسب المجال — الوكيل المختص يكيتكلف نيشان */
-      const routed = matchAgent(text, agents);
+      /* routage تلقائي حسب المجال — غير ماشي للكبير: الكبير كيولّي orchestrator (trace visible) */
+      const currentAgent = agents.find((candidate) => candidate.id === agentId) ?? null;
+      const routed = currentAgent?.boss ? null : matchAgent(text, agents);
       const activeId = routed?.id ?? agentId;
       try {
         const history = messages.slice(-8).map((m) => ({ role: m.who === "user" ? ("user" as const) : ("assistant" as const), content: m.text }));
@@ -289,9 +290,9 @@ export function AgentsLiveRoom({ agents = LIVE_AGENTS }: { agents?: LiveAgent[] 
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ agent: activeId, text, history }),
         });
-        const json = (await response.json().catch(() => ({}))) as { reply?: string; error?: string };
+        const json = (await response.json().catch(() => ({}))) as { reply?: string; error?: string; trace?: { id: string; name: string; role: string; text: string; ms: number }[] };
         if (!response.ok || !json.reply) throw new Error(json.error || `Agent failed (${response.status})`);
-        setMessages((prev) => [...prev, { id: ++idRef.current, who: "agent", agentId: activeId, text: json.reply! }]);
+        setMessages((prev) => [...prev, { id: ++idRef.current, who: "agent", agentId: activeId, text: json.reply!, trace: json.trace }]);
         void speak(json.reply, activeId);
         /* طلب خدمة؟ → نيشان لـ chat (send:true) */
         if (WORK_RE.test(text)) {
@@ -831,6 +832,19 @@ export function AgentsLiveRoom({ agents = LIVE_AGENTS }: { agents?: LiveAgent[] 
                 ) : (
                   <div key={message.id} className={`al-msg agent${message.error ? " err" : ""}${message.note ? " note" : ""}`}>
                     <span className="al-msg-who">{findAgent(message.agentId).nameAr} · {findAgent(message.agentId).nameFr}{message.note ? (message.text.startsWith("👁") ? " · لقطة" : " · توجيه") : ""}</span>{message.text}
+                    {message.trace?.length ? (
+                      <details className="al-kawalis">
+                        <summary>🧠 الكواليس — {message.trace.length} خطوات دارهم الفريق من الشريعة</summary>
+                        <ol>
+                          {message.trace.map((step, index) => (
+                            <li key={`${step.id}-${index}`}>
+                              <b>{step.name}</b> <small>{step.role} · {(step.ms / 1000).toFixed(1)}s</small>
+                              <span>{step.text}</span>
+                            </li>
+                          ))}
+                        </ol>
+                      </details>
+                    ) : null}
                   </div>
                 ),
               )

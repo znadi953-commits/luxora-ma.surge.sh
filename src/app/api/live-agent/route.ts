@@ -1,6 +1,7 @@
 import { routeChatComplete } from "@/router/engine";
 
 import { loadLiveAgents } from "../../../agents-live/load";
+import { orchestrate } from "../../../agents-live/orchestrate";
 
 /* Zin Live — free text brain for the agents room.
  * Free models only (same router as the guest agent), no token charge: this powers the
@@ -63,6 +64,16 @@ export async function POST(request: Request) {
         }))
         .filter((m) => m.content.trim().length > 0)
     : [];
+
+  /* الكبير (boss): طلب معقّد (≥40 حرف) → orchestration بحاليس visible trace */
+  if (agent.boss && text.length >= 40) {
+    try {
+      const orchestration = await orchestrate(agents, text, history);
+      return Response.json({ reply: orchestration.reply, agent: agent.id, model: orchestration.model, trace: orchestration.trace });
+    } catch {
+      /* fall through to the plain completion below */
+    }
+  }
 
   try {
     const completion = await routeChatComplete(

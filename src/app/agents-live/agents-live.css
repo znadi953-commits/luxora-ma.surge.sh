@@ -228,3 +228,13 @@
 .al-skill-deploy-url { color: #a5f3fc; font-family: ui-monospace, monospace; font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .al-skill-redeploy { background: rgba(249, 115, 22, .16); color: #fdba74; border: 1px solid rgba(249, 115, 22, .45); border-radius: 8px; padding: 5px 10px; font-size: 10.5px; font-weight: 800; cursor: pointer; font-family: inherit; white-space: nowrap; }
 .al-skill-redeploy:hover { background: rgba(249, 115, 22, .3); }
+
+/* 🧠 الكواليس — trace ديال l'orchestration ديال Le Grand Chef */
+.al-kawalis { margin-top: 8px; border: 1px solid rgba(251, 191, 36, .28); border-inline-start: 3px solid var(--gold); background: rgba(251, 191, 36, .05); border-radius: 12px; padding: 8px 10px; font-size: 12px; }
+.al-kawalis summary { cursor: pointer; color: #fcd34d; font-weight: 800; user-select: none; }
+.al-kawalis summary:hover { color: #fde68a; }
+.al-kawalis ol { margin: 8px 0 0; padding-inline-start: 18px; display: flex; flex-direction: column; gap: 6px; }
+.al-kawalis li { color: #d7dee9; line-height: 1.45; }
+.al-kawalis li b { color: #fde68a; font-weight: 800; }
+.al-kawalis li small { color: #8b98ad; margin-inline-start: 6px; font-size: 10px; }
+.al-kawalis li span { display: block; color: #b8c3d4; }

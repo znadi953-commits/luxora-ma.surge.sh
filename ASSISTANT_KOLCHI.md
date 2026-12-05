@@ -1397,3 +1397,12 @@ Demande du proprio : « Kaml akhdma » (finis le travail). FAIT :
 - redeploy حتى حط envs: jtqn232ay (alias blush) — / 200 · /agents-live 307 · /robots/zin-chef.webp 200.
 - متبقي للمالك: (1) شارك صفحات Notion مع integration «Zin» باش Brain Brain يخدم؛ (2) اختياري: NOTION_PARENT_PAGE_ID للزر + صفحة؛ (3) rotation التوكنات (تباينا فالجلسة).
 - **2026-12-05 (07:45)** — المالك: «KHALIHA MN BA3D» — تأجيل مشاركة الصفحات مع الـintegration + NOTION_PARENT_PAGE_ID حتى يشاء. الوضع: كلشي خدام (deployments/redeploy + search/create بقيد participants فقط؛ الزر + صفحة يطلب parent id يدويا فكل مرة). env متزود prod+preview؛ redeploy jtqn232ay؛ ما خدام حتى شي واحد يزيد envs من جديد بلا redeploy.
+
+## 2026-12-05 (08:00) — «CHOF HDO TAHMA ILA NA9SA CHI TI9NIYA» — الكبير MA after اليوم يستخدم lفريق: orchestration بكواليس مرئية
+- المالك عطى 8 صور ديال معمار متعدد الوكلاء (Azure Durable Functions / Toyota O-Beya / Foundry Citadel / Claude Code ADK / Governed Agentic AI / splunk orchestrator / viAct) وطلب: «شوف نقص، زيد شي تقنية/وكيل/amélioration».
+- الناقص الأكبر = واحد الكaptain يتحكم فالطلب المعقد ويستخدم الفريق من كواليس. الحل وصل:
+  • src/agents-live/orchestrate.ts: pipeline كامل — (1) Le Grand Chef يكتب خطة + يختار 1-2 خبراء + 1 مدقق (JSON، مع fallback token-overlap matching إذا lخطة فشلت)، (2) الخبراء يجاوبو بالتوازي على نفس المهمة (22s timeout لكل واحد)، (3) تدقيق قصير، (4) تجميع بـ3-4 جمل بالدارجة/الفرنسية. أي فشل فأي مرحلة → fallback للإجابة العادية (الواجهة ماشي مبحاسية).
+  • room.tsx/route.ts: boss + طلب ≥40 حرف → orchestrator مباشرة (ماشي routing للـspecialist كالعادة) — غير الكبير ernungها orchestrator، lباقي ينادى أو روتروتوجعادي. تجميع الرد يجيبل مع trace [{id,name,role,text,ms}].
+  • room.tsx: ChatMsg.trace + فقاعات <details className="al-kawalis"> «🧠 الكواليس — N خطوات» (gold border RTL، أسماء + أدوار + مدة كل مرحلة). سؤال الزبون صار جاوبو lكبير وراه d lفريق من كواليس.
+- تحقق محلي (dev + forge cookie): السؤال «بغيت خطة هبوط… 30 يوم» رجع unified reply من Le Grand Chef مع الكواليس: Plan 4.3s → مسؤول النشر 2.4s → المحلل timeout/route (graceful — «مشي ليه») → تدقيق 3.2s مع نقاط قوة/ضعف → تجميع. tsc فوق Vercel فقط (الـsandbox فيه غير 2GB — tsc المحلي قتل OOM؛ استبدلت بـ esbuild syntax checks + next build على Vercel).
+- npm ci رجع node_modules (الماب بقا خارج اللقطة)؛ git status = التغييرات فظيعة فقط (scripts mode drift 755 كما العادة).
