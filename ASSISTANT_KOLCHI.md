@@ -1349,3 +1349,4 @@ Demande du proprio : « Kaml akhdma » (finis le travail). FAIT :
 - المالك: فالمكالمة الروبوت ماكيفاعلش. السبب: كلاس .speaking كان متصل غير للهيرووالبطاقات؛ modal المكالمة (.al-acall) كان فيه غير float عادي، بلا تطويل/لبس حسب المرحلة.
 - الحل (room.tsx + agents-live.css): al-acall-avatar دابا كتاخذ speaking (speakingAgent===agentCall.id → حركة al-robot-talk .34s + drop-shadow var(--agent-color)) و listening (acRecording → نبض سماوي cyan 1.05s) و ringing (agentCall.stage==='ringing' → ترن rotate اهتزاز .48s) — mic.rec كيضوّي بسماوية حتى هو.
 - tsc_exit=0. النشر للـprod غادي بعد إذن المالك (مابقاتش توكن Vercel فالجلسة — redact خذيتها من اللوقز).
+- **2026-12-05 (03:15)** — نشر prod للمكالمة: VIP deploy → **h19uetaz8** + alias أوتوماتيكي → luxora-studio-blush.vercel.app — / 200 · /casablanca 200 · /robots/*.jpg 200 · /agents-live 307. حفظ b1ce1a0 فالريبو بنفس اللحظة. الروبوت دبا محمي فالمكالمة (ringing اهتزاز / listening نبض سماوي / speaking حركة تكلم + glow).
