@@ -1304,3 +1304,10 @@ Demande du proprio : « Kaml akhdma » (finis le travail). FAIT :
 - المالك: «DIR CHI BOTON FI CHAT DKHLAK NI CHAN LPAGE». بنيت: زر ثابت جنب ☰ فـ /chat (authed فقط) — LiveButton (src/chat-simple/live-button.tsx + .zla-btn بجلد Zin lime #c6f52e، نقطة حمراء متابعة) → Link مباشر إلى /agents-live؛ نفس الصفحة زادها entry فالقائمة ☰ و/directory عبر src/nav/sitemap.ts (section live). tsc نظيف للملفات المتأثرة؛ Vercel build ✓ (2m)؛ commit + push (main).
 - luxora-sites.vercel.app: **ماشي خدام** — 404 على حتى مسار (/, /casablanca, /login, /agents-live) من كل مكان (حتى مع cache-bust)، و alias set نجح ولكن بقى 404 — العطل أعمق من alias (احتمالاً domain عالق فحالة broken على مستوى المشروع/الحساب). المالك مُعلَم: يستعمل **luxora-studio-blush.vercel.app** بكل حاجة. إزالة/إعادة إضافة الدومين تتطلب إذن صريح.
 - luxora-studio-blush.vercel.app (الوحيد الصحيح): / 200, /chat → 307 login (تصميم), /agents-live → 307 login (تصميم), /casablanca 200 (CityRT rollback). النشر الجديد حي (deployment nw5p6tpoc) — الزر ظاهر فالـ chat للمستخدم المسجل دخول.
+
+## 2026-12-04 (مساء) — «زر Zin Live ما بانش فال chat»: تحقيق
+- لقطة المستخدم (authed chat) صورة لتاب تم تحميلها قبل نشر a7aebc4 (زر «Zin Live») — الزر بائن فقط بعد reload.
+- تحقق آلي: آخر نشر prod = dpl_HVKopqXFNh6c4cAzBxTDKwMm6FRK (commit a7aebc4 «feat(chat): زر Zin Live…»، aliasAssigned ≠ null) → النشر الحي يحتوي الميزة؛ tsc وesbuild نظيفان.
+- prerender المحلي للفرع المسجل الدخول غير قابل للوصول بكوكي مزوّر (useSession يتطلب uid موجود فالديتابيس → يسقط لفرع التجربة بلا زر)؛ التحقق من الفرع authed تم عبر كود + النشر الحي.
+- sw.js (chatagent-shell-v2): navigations network-first (جديدة online)، _next/static cache-first بأسماء مبنية على المحتوى → آمنة. لم أعد النشر؛ reload كافية. إذا استمر المشكل: bump v2→v3 + redeploy.
+- درس: `pkill -f "next dev"` داخل bash يقتل جلسة bash نفسها (نمط داخل سطر الأمر) — خاص باستعمال PID أو pkill -x مع تصفية دقيقة.
