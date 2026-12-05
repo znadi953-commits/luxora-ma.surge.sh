@@ -167,9 +167,9 @@ body:has(.zcs-simple) { margin: 0; background: #ffffff; }
 .zam-card b { font-size: 14px; }
 .zam-card span { font-size: 12px; color: #64748b; line-height: 1.4; }
 
-/* زر القائمة الوحيد — في الأعلى، احترافي، وكل الصفحات تنزلق منه بأنيميشن */
+/* زر القائمة الوحيد — FAB أسفل-يمين (ما يطيحش على أي logo)، احترافي، وكل الصفحات تنزلق منه بأنيميشن */
 .zsm-btn {
-  position: fixed; top: calc(12px + env(safe-area-inset-top)); left: 14px; z-index: 90;
+  position: fixed; bottom: calc(18px + env(safe-area-inset-bottom)); right: 18px; z-index: 90;
   display: inline-flex; align-items: center; gap: 8px;
   min-height: 46px; padding: 9px 16px; justify-content: center;
   border-radius: 999px; border: 1px solid rgba(255,255,255,.14); cursor: pointer;
@@ -177,6 +177,9 @@ body:has(.zcs-simple) { margin: 0; background: #ffffff; }
   font-size: 15px; font-weight: 800; letter-spacing: .01em;
   box-shadow: 0 10px 30px rgba(2, 6, 17, .35);
   transition: transform .18s ease, box-shadow .18s ease;
+}
+@media (max-width: 720px) {
+  .zsm-btn { bottom: calc(88px + env(safe-area-inset-bottom)); right: 12px; padding: 0; width: 46px; border-radius: 14px; }
 }
 .zsm-btn:hover { transform: translateY(-1px) scale(1.02); box-shadow: 0 14px 36px rgba(2, 6, 17, .45); }
 .zsm-btn:active { transform: scale(.97); }

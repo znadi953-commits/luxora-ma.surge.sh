@@ -241,7 +241,6 @@
 
 /* chrome flottant du site — ramené dans le noir */
 body:has(.manygpt) .zsm-btn {
-  top: 12px; left: 12px; width: 42px; height: 42px;
   background: #141414; border: 1px solid var(--line-2);
   color: var(--tx2); backdrop-filter: blur(10px); border-radius: 12px;
 }
