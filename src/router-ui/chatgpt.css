@@ -1,0 +1,309 @@
+/* ChatGPT skin for /chat — «à la ChatGPT» (captures du propriétaire) :
+   fond neutre #212121, sidebar #171717, bulle #2f2f2f, bouton envoyer blanc.
+   Activé via la classe .cgpt sur le conteneur .rt du chat connecté. */
+
+.cgpt {
+  --bg: #212121;
+  --s1: #171717;
+  --s2: #262628;
+  --s3: #2f2f2f;
+  --s4: #3a3a3a;
+  --line: rgba(255, 255, 255, 0.08);
+  --line-2: rgba(255, 255, 255, 0.14);
+  --tx: #ececec;
+  --tx2: #b4b4b4;
+  --tx3: #8e8e8e;
+  --accent: #ffffff;
+  --accent-ink: #0d0d0d;
+  --accent-10: rgba(255, 255, 255, 0.06);
+  --accent-25: rgba(255, 255, 255, 0.18);
+  --ok: #7ae0a3;
+  --warn: #ffd479;
+  --bad: #ff7a7a;
+  background: var(--bg);
+  color: var(--tx);
+}
+.cgpt :focus-visible { outline: 2px solid #ececec; outline-offset: 2px; border-radius: 6px; }
+
+/* ── layout ─────────────────────────────────────────────── */
+.cgpt .rt-chat { background: var(--bg); }
+
+/* ── sidebar (à la ChatGPT) ─────────────────────────────── */
+.cgpt .rt-side {
+  background: var(--s1);
+  border-right: 1px solid var(--line);
+  padding: 12px 10px;
+  gap: 6px;
+  display: flex;
+  flex-direction: column;
+}
+.cgpt .rt-side-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px 10px;
+}
+.cgpt .rt-side-logo {
+  width: 27px; height: 27px; border-radius: 8px;
+  background: linear-gradient(135deg, #d1fe17 0%, #8be000 100%);
+  color: #141a02;
+  display: grid; place-items: center;
+  font-size: 15px; font-weight: 800;
+  box-shadow: none;
+}
+.cgpt .rt-side-name { font-size: 16.5px; font-weight: 620; letter-spacing: -0.01em; color: var(--tx); }
+.cgpt .rt-side-sub { display: none; }
+.cgpt .rt-side-collapse {
+  margin-left: auto;
+  width: 32px; height: 32px;
+  display: grid; place-items: center;
+  border: 0; background: transparent; color: var(--tx2);
+  border-radius: 8px; cursor: pointer;
+}
+.cgpt .rt-side-collapse:hover { background: var(--s3); color: var(--tx); }
+
+.cgpt .rt-nav-item {
+  display: flex; align-items: center; gap: 12px;
+  height: 38px; padding: 0 10px;
+  border-radius: 10px;
+  color: var(--tx); font-size: 14px; font-weight: 470;
+  text-decoration: none; border: 0; background: transparent;
+  cursor: pointer; width: 100%; text-align: left;
+}
+.cgpt .rt-nav-item:hover { background: var(--s3); }
+.cgpt .rt-nav-item svg { width: 17px; height: 17px; flex: 0 0 auto; stroke-width: 1.7; }
+.cgpt .rt-nav-item .rt-nav-kbd { margin-left: auto; font-size: 11px; color: var(--tx3); }
+
+.cgpt .rt-side-label {
+  padding: 14px 10px 5px;
+  font-size: 11px; font-weight: 600; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--tx3);
+  user-select: none;
+}
+
+.cgpt .rt-side-list { gap: 2px; }
+.cgpt .rt-side-item {
+  border-radius: 10px; padding: 8px 10px; min-height: 36px;
+  font-size: 13.5px; color: var(--tx2);
+  background: transparent; border: 0;
+  align-items: center;
+}
+.cgpt .rt-side-item:hover { background: var(--s3); color: var(--tx); }
+.cgpt .rt-side-item[aria-current="true"] { background: var(--s3); color: var(--tx); }
+.cgpt .rt-side-del { color: var(--tx3); }
+.cgpt .rt-side-del:hover { color: #fff; background: var(--s4); }
+
+.cgpt .rt-search {
+  position: relative;
+  width: 100%; height: 38px;
+  border: 1px solid transparent; background: transparent;
+  border-radius: 10px; padding: 0 12px 0 34px;
+  color: var(--tx); font-size: 14px; outline: none;
+}
+.cgpt .rt-search::placeholder { color: var(--tx3); }
+.cgpt .rt-search:hover { background: var(--s3); }
+.cgpt .rt-search:focus { background: var(--s3); border-color: var(--line-2); }
+
+/* legacy primary New-chat button → devient un item de nav (voir JSX) */
+.cgpt .rt-side .rt-btn--primary { display: none; }
+
+.cgpt .rt-side-tools { gap: 2px; padding: 4px 2px 10px; }
+.cgpt .rt-side-tools .rt-btn {
+  width: 100%; justify-content: flex-start; gap: 12px;
+  height: 36px; padding: 0 10px; border: 0; background: transparent;
+  border-radius: 10px; color: var(--tx2); font-size: 13.5px; font-weight: 470;
+}
+.cgpt .rt-side-tools .rt-btn:hover { background: var(--s3); color: var(--tx); }
+
+/* bannière upgrade façon Claude (au-dessus du footer) */
+.cgpt .rt-upgrade-banner {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  height: 38px; margin: 4px 2px 2px;
+  border-radius: 11px; background: #ececec; color: #0d0d0d;
+  font-size: 13px; font-weight: 650; text-decoration: none;
+  letter-spacing: 0.01em;
+}
+.cgpt .rt-upgrade-banner:hover { background: #ffffff; }
+
+/* footer utilisateur */
+.cgpt .rt-side-foot {
+  margin-top: auto;
+  display: flex; align-items: center; gap: 10px;
+  padding: 12px 10px;
+  border-top: 1px solid var(--line);
+}
+.cgpt .rt-avatar {
+  width: 32px; height: 32px; border-radius: 999px;
+  display: grid; place-items: center;
+  font-size: 13px; font-weight: 650; color: #10130a;
+  background: linear-gradient(135deg, #ffd97a, #f59e0b);
+  flex: 0 0 auto; text-transform: uppercase;
+}
+.cgpt .rt-side-user { display: flex; flex-direction: column; min-width: 0; }
+.cgpt .rt-side-user b { font-size: 13.5px; font-weight: 560; color: var(--tx); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cgpt .rt-side-user span { font-size: 11px; color: var(--tx3); }
+.cgpt .rt-foot-logout { margin-left: auto; }
+
+/* ── zone principale ─────────────────────────────────────── */
+.cgpt .rt-main { background: var(--bg); }
+.cgpt .rt-head {
+  background: transparent; border: 0; backdrop-filter: none;
+  height: 52px; padding: 0 14px; gap: 8px;
+}
+.cgpt .rt-asst { border-radius: 999px; padding: 6px 12px; height: 36px; }
+.cgpt .rt-asst:hover { background: var(--s3); }
+.cgpt .rt-select {
+  background: transparent; border: 0; color: var(--tx);
+  border-radius: 10px; height: 36px; padding: 0 10px; font-size: 13.5px;
+}
+.cgpt .rt-select:hover { background: var(--s3); }
+.cgpt .rt-select:focus { background: var(--s3); }
+.cgpt .rt-select option, .cgpt .rt-select optgroup { background: #2f2f2f; color: var(--tx); }
+
+.cgpt .rt-thread-inner { max-width: 768px; padding: 0 24px; }
+
+/* état vide façon ChatGPT */
+.cgpt .rt-empty { padding-top: 9vh; gap: 14px; }
+.cgpt .rt-empty-hi {
+  font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--tx3); font-weight: 600;
+}
+.cgpt .rt-empty h1 {
+  font-size: 26px; line-height: 1.25; font-weight: 500;
+  color: var(--tx); letter-spacing: -0.02em;
+  margin: 0; text-align: center;
+}
+.cgpt .rt-empty .rt-muted { color: var(--tx2); font-size: 13px; }
+.cgpt .rt-chips { gap: 8px; margin-top: 6px; flex-wrap: wrap; justify-content: center; }
+.cgpt .rt-chip {
+  height: 36px; padding: 0 16px; border-radius: 999px;
+  border: 1px solid var(--line-2); background: transparent;
+  color: #d8d8d8; font-size: 13px;
+}
+.cgpt .rt-chip:hover { background: var(--s3); border-color: rgba(255,255,255,0.18); color: #fff; }
+.cgpt .rt-live-link {
+  display: inline-flex; align-items: center; gap: 8px;
+  color: var(--tx2); text-decoration: none; font-size: 13px;
+  padding: 6px 12px; border-radius: 999px;
+}
+.cgpt .rt-live-link:hover { background: var(--s3); color: var(--tx); }
+.cgpt .rt-live-link .rt-live-dot { width: 8px; height: 8px; border-radius: 999px; background: #ef4444; display: inline-block; animation: cgpt-blink 1.4s infinite; }
+@keyframes cgpt-blink { 0%,100% { opacity: 1; } 50% { opacity: 0.45; } }
+
+/* bulles */
+.cgpt .rt-msg--user .rt-bubble {
+  background: var(--s3); color: var(--tx);
+  border-radius: 22px; padding: 10px 17px;
+  font-size: 14.5px; max-width: 640px;
+}
+
+/* ── composer (pilule ChatGPT) ───────────────────────────── */
+.cgpt .rt-composer { background: transparent; border: 0; }
+.cgpt .rt-composer-box {
+  background: var(--s3);
+  border: 1px solid rgba(255,255,255,0.06);
+  border-radius: 26px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+  padding: 8px 10px 10px;
+}
+.cgpt .rt-composer-box:focus-within { border-color: #4c4c4c; }
+.cgpt .rt-composer-box[data-drag="true"] { border-color: #7ae0a3; }
+.cgpt .rt-composer textarea {
+  background: transparent; color: var(--tx);
+  font-size: 15px; line-height: 1.55;
+  padding: 8px 6px 2px; min-height: 28px;
+}
+.cgpt .rt-composer textarea::placeholder { color: var(--tx3); }
+
+.cgpt .rt-modes { gap: 6px; padding: 4px 2px 2px; }
+.cgpt .rt-mode {
+  height: 30px; padding: 0 12px; border-radius: 999px;
+  border: 1px solid rgba(255,255,255,0.1); background: transparent;
+  color: var(--tx2); font-size: 12px;
+}
+.cgpt .rt-mode:hover { border-color: rgba(255,255,255,0.2); color: var(--tx); }
+.cgpt .rt-mode[aria-checked="true"] { background: #3f3f3f; border-color: #5a5a5a; color: #fff; }
+
+.cgpt .rt-tool {
+  width: 33px; height: 33px; border-radius: 999px;
+  color: var(--tx2); border: 0; background: transparent;
+}
+.cgpt .rt-tool:hover:not(:disabled) { background: var(--s4); color: var(--tx); }
+.cgpt .rt-tool[aria-pressed="true"] { background: rgba(255,255,255,0.14); color: #fff; }
+.cgpt .rt-tool-label { font-size: 13px; }
+.cgpt .rt-tool--live { border: 0; background: var(--s4); }
+.cgpt .rt-tool--live:hover { background: #4a4a4a; }
+
+/* bouton envoyer / stop — cercle blanc à la ChatGPT */
+.cgpt .rt-send {
+  width: 34px; height: 34px; border-radius: 999px;
+  background: #ececec; border: 0;
+  display: grid; place-items: center;
+  transition: background 0.15s ease, transform 0.06s ease;
+}
+.cgpt .rt-send svg { width: 18px; height: 18px; stroke: #0d0d0d; stroke-width: 2.3; }
+.cgpt .rt-send:hover { background: #ffffff; }
+.cgpt .rt-send:active { transform: scale(0.94); }
+.cgpt .rt-send:disabled { background: var(--s4); }
+.cgpt .rt-send:disabled svg { stroke: #6f6f6f; }
+.cgpt .rt-tool:disabled { opacity: 0.5; }
+
+/* ── recherche wrapper (icône loupe) ─────────────────────── */
+.cgpt .rt-search-wrap { position: relative; padding: 0 2px; }
+.cgpt .rt-search-wrap svg {
+  position: absolute; left: 13px; top: 50%; transform: translateY(-50%);
+  width: 16px; height: 16px; color: var(--tx3); pointer-events: none;
+}
+
+/* ── dialogues (assistants / prompts / outils) ───────────── */
+.cgpt .rt-dialog, .cgpt [role="dialog"] {
+  background: #171717;
+  border: 1px solid var(--s4);
+  border-radius: 18px;
+}
+
+/* ── scrollbars fines ────────────────────────────────────── */
+.cgpt ::-webkit-scrollbar { width: 9px; height: 9px; }
+.cgpt ::-webkit-scrollbar-thumb { background: #3a3a3a; border-radius: 999px; }
+.cgpt ::-webkit-scrollbar-track { background: transparent; }
+
+.cgpt .rt-side-toggle { border-radius: 10px; }
+.cgpt .rt-side-toggle:hover { background: var(--s3); }
+
+/* mobile — sidebar hors-champ (mécanisme existant) */
+@media (max-width: 900px) {
+  .cgpt .rt-thread-inner { padding: 0 10px; }
+  .cgpt .rt-empty { padding-top: 5vh; }
+}
+
+/* ── intégration chrome du site (boutons flottants) ── */
+.cgpt + .zsm-btn, body:has(.cgpt) .zsm-btn {
+  top: 12px; left: 12px;
+  width: 42px; height: 42px;
+  background: #1f1f1f; border: 1px solid var(--line-2, rgba(255,255,255,0.14));
+  color: #d8d8d8; backdrop-filter: blur(10px);
+  border-radius: 12px;
+}
+body:has(.cgpt) .zlo-out { display: none; } /* le logout vit dans la sidebar */
+
+/* logout dans le footer de la sidebar */
+.cgpt .rt-foot-logout {
+  margin-left: auto;
+  width: 34px; height: 34px; border-radius: 10px;
+  display: grid; place-items: center;
+  border: 0; background: transparent; color: var(--tx2); cursor: pointer;
+  flex: 0 0 auto;
+}
+.cgpt .rt-foot-logout:hover { background: var(--s3); color: #ffb4b4; }
+
+/* état vide resserré */
+.cgpt .rt-empty { padding-top: 5vh; }
+.cgpt .rt-empty .rt-muted { max-width: 560px; margin-left: auto; margin-right: auto; }
+
+/* icônes seules dans la rangée outil du composer */
+.cgpt .rt-tool-label { display: none; }
+
+/* model select borné + élidé */
+.cgpt .rt-head-model {
+  max-width: 205px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}

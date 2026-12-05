@@ -9,11 +9,11 @@ import { ChatMic } from "@/voice-ui/chat-mic";
 import { AiTransparencyBar } from "@/handoff/human-handoff";
 
 import "@/router-ui/router-ui.css";
+import "@/router-ui/chatgpt.css";
 import { AgentMenu } from "@/chat-simple/agent-menu";
 import { ChatAgentHub } from "@/chatagent/hub";
 import { DarijaOnboarding } from "@/chat-simple/darija-onboarding";
 import { SiteMenu } from "@/chat-simple/site-menu";
-import { LogoutButton } from "@/chat-simple/logout-button";
 
 import "@/chat-simple/simple.css";
 
@@ -38,11 +38,10 @@ export function SimpleChat() {
 
   if (me) {
     return (
-      <div className="rt zcs-light">
+      <div className="rt cgpt">
         <DarijaOnboarding />
         <ChatClient />
         <SiteMenu />
-        <LogoutButton />
       </div>
     );
   }

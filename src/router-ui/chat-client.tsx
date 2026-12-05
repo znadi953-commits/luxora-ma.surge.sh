@@ -60,20 +60,20 @@ const MAX_FILES = 6;
 const MAX_IMAGES = 4;
 
 const MODES: { id: Mode; label: string; placeholder: string }[] = [
-  { id: "auto", label: "✨ Auto", placeholder: "Message Zin… ask anything, or ask for a site, app, image, video or diagram — / for prompts" },
-  { id: "site", label: "🌐 Site / App", placeholder: "Describe the site or app you want… or attach a screenshot and say “make one like this”" },
-  { id: "image", label: "🖼️ Image", placeholder: "Describe the image… (e.g. a camel in the Sahara at sunset, cinematic)" },
-  { id: "video", label: "🎬 Video", placeholder: "Describe the video… (e.g. waves in Essaouira, slow motion)" },
-  { id: "film", label: "🎞️ Film", placeholder: "Describe a short film drawn in code (topic, 9:16 or 16:9, 15–45 s)… or pick one of 157 styles on the Films page" },
+  { id: "auto", label: "✨ Auto", placeholder: "Message à Zin… — n'importe quoi, ou un site, une image, une vidéo — / pour les prompts" },
+  { id: "site", label: "🌐 Site / App", placeholder: "Décrivez le site ou l'app voulue… ou joignez une capture et dites « fais-en une comme ça »" },
+  { id: "image", label: "🖼️ Image", placeholder: "Décrivez l'image… (ex. des chameaux dans le désert du Sahara au coucher du soleil, style cinématique)" },
+  { id: "video", label: "🎬 Vidéo", placeholder: "Décrivez la vidéo… (ex. les vagues d'Essaouira au ralenti)" },
+  { id: "film", label: "🎞️ Film", placeholder: "Décrivez le court-métrage en code (sujet, 9:16 ou 16:9, 15–45 s)… ou choisissez parmi 157 styles sur la page Films" },
 ];
 
 const SUGGESTIONS: { text: string; mode: Mode; web?: boolean }[] = [
-  { text: "🌐 Build a website for a Moroccan restaurant in Casablanca: menu, photos and table booking", mode: "site" },
-  { text: "🎞️ Film: 15 seconds, vertical — Chefchaouen, the blue city, painted in watercolor", mode: "film" },
-  { text: "🖼️ Image: camels in the Merzouga desert at sunset, cinematic style", mode: "image" },
-  { text: "🎬 Video: ocean waves in Essaouira, slow motion, golden hour", mode: "video" },
-  { text: "📊 Draw a diagram of the steps to open a snack bar in Casablanca", mode: "auto" },
-  { text: "📰 What's new in Morocco today? (web)", mode: "auto", web: true },
+  { text: "🌐 Construire un site pour un restaurant marocain à Casablanca : menu, photos et réservation", mode: "site" },
+  { text: "🎞️ Film : 15 secondes, vertical — Chefchaouen, la ville bleue, en aquarelle", mode: "film" },
+  { text: "🖼️ Image : des chameaux dans le désert de Merzouga au coucher du soleil, style cinématique", mode: "image" },
+  { text: "🎬 Vidéo : les vagues d'Essaouira, au ralenti, heure dorée", mode: "video" },
+  { text: "📊 Dessine un diagramme des étapes pour ouvrir un snack à Casablanca", mode: "auto" },
+  { text: "📰 Quoi de neuf au Maroc aujourd'hui ? (web)", mode: "auto", web: true },
 ];
 
 const PROVIDER_LABELS: Record<string, string> = {
@@ -187,6 +187,62 @@ function MenuIcon() {
   return (
     <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
       <path d="M4 7h16M4 12h16M4 17h10" />
+    </svg>
+  );
+}
+
+function PencilSquareIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M12 20h9" />
+      <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L10 16l-4 1 1-4 9.5-9.5z" />
+    </svg>
+  );
+}
+
+function MagnifierIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <circle cx="11" cy="11" r="7" />
+      <path d="m21 21-4.3-4.3" />
+    </svg>
+  );
+}
+
+function AgentsGridIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <rect x="3.5" y="3.5" width="7" height="7" rx="2" />
+      <rect x="13.5" y="3.5" width="7" height="7" rx="2" />
+      <rect x="3.5" y="13.5" width="7" height="7" rx="2" />
+      <rect x="13.5" y="13.5" width="7" height="7" rx="2" />
+    </svg>
+  );
+}
+
+function GearIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <circle cx="12" cy="12" r="3.1" />
+      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+    </svg>
+  );
+}
+
+function LogOutIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M14 7V5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-2" />
+      <path d="M17 12h5M19.5 9.5 22 12l-2.5 2.5" />
+    </svg>
+  );
+}
+
+function PanelLeftIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <rect x="3" y="4" width="18" height="16" rx="3" />
+      <path d="M9 4v16" />
     </svg>
   );
 }
@@ -576,7 +632,8 @@ function previewTitle(html: string): string {
 }
 
 export function ChatClient() {
-  const isAdmin = useSession().me?.role === "admin";
+  const me = useSession().me;
+  const isAdmin = me?.role === "admin";
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [currentId, setCurrentId] = useState<string | null>(null);
   const [catalog, setCatalog] = useState<Catalog | null>(null);
@@ -1323,15 +1380,27 @@ export function ChatClient() {
         <div className="rt-side-brand">
           <span className="rt-side-logo" aria-hidden>✺</span>
           <span className="rt-side-name">Zin</span>
-          <span className="rt-side-sub">Conversations</span>
-          <button type="button" className="rt-side-collapse" onClick={toggleSide} aria-label="Masquer les conversations" title="Masquer la barre latérale">
-            «
+          <button type="button" className="rt-side-collapse" onClick={toggleSide} aria-label="Masquer la barre latérale" title="Masquer la barre latérale">
+            <PanelLeftIcon />
           </button>
         </div>
-        <button type="button" className="rt-btn rt-btn--primary" onClick={newChat} disabled={busy}>
-          + New chat
+        <button type="button" className="rt-nav-item" onClick={newChat} disabled={busy}>
+          <PencilSquareIcon />
+          Nouveau chat
         </button>
-        <input className="rt-input rt-search" type="search" placeholder="🔍 Search chats…" value={search} onChange={(event) => setSearch(event.target.value)} aria-label="Search chats" />
+        <div className="rt-search-wrap">
+          <MagnifierIcon />
+          <input id="rt-search-input" className="rt-search" type="search" placeholder="Rechercher" value={search} onChange={(event) => setSearch(event.target.value)} aria-label="Rechercher dans les conversations" />
+        </div>
+        <Link href="/agents-live" className="rt-nav-item">
+          <AgentsGridIcon />
+          Explorer les agents
+        </Link>
+        <Link href="/account" className="rt-nav-item">
+          <GearIcon />
+          Paramètres
+        </Link>
+        <p className="rt-side-label">Aujourd&apos;hui</p>
         <div className="rt-side-list">
           {shown.length ? (
             shown.map((conversation) => (
@@ -1369,7 +1438,7 @@ export function ChatClient() {
             ))
           ) : (
             <p className="rt-faint" style={{ padding: "6px 10px" }}>
-              {needle ? "No chat matches." : "Your chats stay in this browser."}
+              {needle ? "Aucune conversation trouvée." : "Vos conversations restent sur cet appareil."}
             </p>
           )}
         </div>
@@ -1409,6 +1478,17 @@ export function ChatClient() {
             if (file) void importFile(file);
           }}
         />
+        {(me?.plan ?? "free") === "free" ? <Link href="/billing" className="rt-upgrade-banner">✦ Mettre à niveau</Link> : null}
+        <div className="rt-side-foot">
+          <span className="rt-avatar" aria-hidden>{(me?.name ?? "Zin").trim().charAt(0).toUpperCase()}</span>
+          <span className="rt-side-user">
+            <b>{me?.name ?? "Zin"}</b>
+            <span>{(me?.plan ?? "free").replace(/^./, (letter) => letter.toUpperCase())} plan</span>
+          </span>
+          <button type="button" className="rt-foot-logout" title={`Se déconnecter (${me?.email ?? ""})`} aria-label="Se déconnecter" onClick={() => { void fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" }).finally(() => { window.location.href = "/login?next=/chat"; }); }}>
+            <LogOutIcon />
+          </button>
+        </div>
       </aside>
 
       <section className="rt-main">
@@ -1497,17 +1577,16 @@ export function ChatClient() {
               <div className="rt-empty">
                 {assistant.id === DEFAULT_ASSISTANT_ID ? (
                   <>
-                    <p className="rt-empty-hi">Hi, I&apos;m Zin! ✦</p>
-                    <h1>How can I help you today?</h1>
+                    <p className="rt-empty-hi">Zin ✦ Studio</p>
+                    <h1>Comment puis-je vous aider&nbsp;?</h1>
                     <p className="rt-muted">
-                      Ask anything, or ask for a <b>site / app</b>, an <b>image</b>, a <b>video</b> or a <b>diagram</b>. Attach <b>📎 pictures or PDFs</b> — send a screenshot and say “make one like this” — turn on{" "}
-                      <b>🌐 Web</b> for the latest news, or type <b>/</b> for saved prompts. Any language.
+                      Demandez n&apos;importe quoi — ou un <b>site / app</b>, une <b>image</b>, une <b>vidéo</b>, un <b>diagramme</b>. Joignez <b>📎 images ou PDFs</b>, activez <b>🌐 Web</b> pour l&apos;actualité, tapez <b>/</b> pour vos prompts. Toutes les langues.
                     </p>
                   </>
                 ) : (
                   <>
-                    <p className="rt-empty-hi">Hi, I&apos;m {assistant.name}! {assistant.emoji}</p>
-                    <h1>How can I help you today?</h1>
+                    <p className="rt-empty-hi">{assistant.emoji} {assistant.name}</p>
+                    <h1>Comment puis-je vous aider&nbsp;?</h1>
                     <p className="rt-muted">{assistant.instructions.slice(0, 220) + (assistant.instructions.length > 220 ? "…" : "")}</p>
                   </>
                 )}
@@ -1545,6 +1624,10 @@ export function ChatClient() {
                         </button>
                       ))}
                 </div>
+                <Link href="/agents-live" className="rt-live-link">
+                  <span className="rt-live-dot" aria-hidden />
+                  Essayer <b>&nbsp;Zin Live&nbsp;</b> — la salle des agents en direct
+                </Link>
               </div>
             ) : (
               path.map((message) => {

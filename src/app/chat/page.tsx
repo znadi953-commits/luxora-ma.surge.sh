@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 
 export default function ChatPage() {
   return (
-    <div className={`${shellFont.variable} ${inter.variable}`} style={{ background: "#ffffff", minHeight: "100dvh" }}>
+    <div className={`${shellFont.variable} ${inter.variable}`} style={{ background: "#212121", minHeight: "100dvh" }}>
       <SimpleChat />
     </div>
   );
