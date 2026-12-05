@@ -22,3 +22,15 @@ for p in d: print(" ", p["name"], "->", (p.get("latestDeployments") or [{}])[0].
 
 echo "== deploying"
 npx --yes vercel@latest deploy --prod --yes --token "$VERCEL_TOKEN" ${PROJECT:+--name "$PROJECT"}
+
+# NOTE: this project pins its production aliases manually (autoAssignCustomDomains=false), so a
+# "Ready" --prod deployment does NOT move the public domains by itself. Move them explicitly,
+# otherwise clients keep seeing the previous build (this is what caused the "زر ما بانش" report).
+echo "== moving public aliases to the new production deployment"
+NEW_URL=$(npx --yes vercel@latest ls luxora-studio --prod --token "$VERCEL_TOKEN" 2>/dev/null | grep -oE 'luxora-studio-[a-z0-9]+-abdelkarim2\.vercel\.app' | head -1)
+if [ -n "$NEW_URL" ]; then
+  npx --yes vercel@latest alias set "$NEW_URL" luxora-studio-blush.vercel.app --token "$VERCEL_TOKEN"
+else
+  echo "warn: could not resolve the new production URL; move the aliases manually:"
+  echo "  vercel alias set <new-deployment-url> luxora-studio-blush.vercel.app"
+fi
