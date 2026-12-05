@@ -1318,3 +1318,8 @@ Demande du proprio : « Kaml akhdma » (finis le travail). FAIT :
 - إصلاح دائم: أضفت خطوة alias تلقائية (blush) آخر scripts/deploy-vercel.sh + chmod 755؛ commit + push. ملاحظة: النشر الحي الآن = main @ a7aebc4 (يتضمن ما هو موجود فالسيت؛ سؤال CityRT لم يُحسم بعد — خاص قرار المالك).
 - luxora-sites.vercel.app: باقي 404 حتى بعد alias set (نجّح فالـcommand) — عالق على مستوى المنصة، ماشي بيد هذا الكود. الحل: إزالة + إعادة إضافة الدومين (Vercel dashboard) أو إذن صريح من المالك.
 - درس: فهذا المشروع، «Ready in 2m» لا تعني أن الدومين تحرّك؛ خاص alias صريح. تحقق empiric بـ /directory (SSR marker) بعد كل نشر.
+
+## 2026-12-05 (00:40) — «HABTHA LTAHT HDA 48 AGENT O LA CHATAGENT HIT RA MDARGA LOGO»
+- المالك طلب نقل زر Zin Live من العائم فوق يسار (كان مغطى باللوݣو) إلى صف الـcomposer: الآن Link «🔴 Zin Live» بـ .rt-tool بعد «🤖 Agents · 48» و قبل «ChatAgent» — className rt-tool--live (حدود حمراء 45%، نقطة تبض) بجانب .rt-tool الموجودة؛ أزيل العائم (live-button.tsx محذوف، .zla-btn من simple.css، use/import ف simple-page محذوفان).
+- نشر + **alias تلقائي خدم** (سكربت محدّث): luxora-studio-blush.vercel.app → arfc9ivd4 (Ready 47s) — / 200 · /casablanca 200 · /agents-live 307→login. tsc_exit=0.
+- تنبيه للمستخدم: خاصو hard reload (التاب قديمة) ثم يشوف الزر فال composer.
