@@ -10,9 +10,9 @@ import "./agents-live.css";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Zin Live — Agents de conduite d’activité technique",
+  title: "Zin Live — Zin (default) · Le Grand Chef — كل وكلاء الستوديو",
   description:
-    "Salle live du studio : sept agents techniques en temps réel — Le Grand Chef (كبير الموقع), DevOps, Guard sécurité, Réceptionniste, Qualité, Metrics, Content Factory. Parlez-leur au micro, ils répondent à voix haute, et voyez-vous en P2P.",
+    "Salle live du studio : les 48 agents du chat + l’équipe technique (Neon live_agents) — parlez à voix haute, chaque agent a son domaine et son code d’appel ; la demande part directement au chat. P2P WebRTC entre humains, appel voix avec l’agent dans l’app.",
   robots: { index: false, follow: false },
 };
 

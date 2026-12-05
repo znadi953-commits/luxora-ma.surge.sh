@@ -2,7 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import Link from "next/link";
+
 import { LIVE_AGENTS, type LiveAgent } from "./manifest";
+import { DOMAIN_UI, agentCode } from "./studio-catalog";
+import { CHAT_PREFILL_KEY } from "@/router-ui/prefill";
 import { transcribeAudio } from "@/voice-ui/audio";
 
 type ChatMsg = { id: number; who: "user" | "agent"; agentId?: string; text: string; error?: boolean; note?: boolean };
@@ -16,7 +20,65 @@ const EMOJI: Record<string, string> = {
   qualite: "🔎",
   metrics: "📊",
   content: "🎬",
+  "zin-agent": "⚡",
+  "graphe-intake": "📥",
+  "graphe-planner": "🗺️",
+  "graphe-supervisor": "🛂",
+  "graphe-researcher": "🔍",
+  "graphe-worker": "🛠️",
+  "graphe-critic": "🪓",
+  "graphe-approval": "🚦",
+  "graphe-writer": "✍️",
+  "bureau-receveur": "📥",
+  "bureau-architecte": "🏛️",
+  "bureau-chercheuse": "🔬",
+  "bureau-codeur": "🧑‍💻",
+  "bureau-operateur": "⚙️",
+  "bureau-memoire": "🧠",
+  "bureau-generatif": "✨",
+  "bureau-guichet": "💰",
+  "equipe-atelier": "🏗️",
+  "equipe-guichet": "🛎️",
+  "equipe-vigie": "👁️",
+  "equipe-scribe": "📝",
+  "roster-researcher": "🔎",
+  "roster-lead-finder": "🎯",
+  "roster-summarizer": "🗜️",
+  "roster-copywriter": "📣",
+  "roster-memory-keeper": "🧠",
+  "roster-email-writer": "📧",
+  "roster-post-writer": "📮",
+  "roster-data-analyst": "📈",
+  "roster-fact-checker": "✅",
+  "roster-support-agent": "🎧",
+  "roster-data-runner": "🛢️",
+  "roster-outreach": "🤝",
+  "roster-seo-writer": "🌐",
+  "roster-news-scanner": "📰",
+  "roster-translator": "🌍",
+  "produit-site-agent": "🤖",
+  "produit-clone-persona": "🪞",
+  "produit-bug-fixer": "🐞",
+  "produit-contract-intelligence": "📑",
+  "produit-gestion-locative": "🏠",
+  "produit-drone-insight": "🚁",
+  "produit-robot-polyvalent": "🦾",
+  "produit-production": "🏭",
+  "produit-receptionniste": "📞",
+  "produit-phone-guard": "📱",
+  "produit-lead-catcher": "🧲",
+  "produit-site-doctor": "🩺",
 };
+
+function agentEmoji(id: string): string {
+  if (EMOJI[id]) return EMOJI[id];
+  if (id.startsWith("graphe-")) return "🧩";
+  if (id.startsWith("roster-")) return "💼";
+  if (id.startsWith("bureau-")) return "🏛️";
+  if (id.startsWith("produit-")) return "📦";
+  if (id.startsWith("equipe-")) return "🍽️";
+  return "🤖";
+}
 
 const BAR_COUNT = 22;
 const CODE_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789";
@@ -25,6 +87,56 @@ function genCode(): string {
   const bytes = new Uint8Array(6);
   crypto.getRandomValues(bytes);
   return Array.from(bytes, (b) => CODE_ALPHABET[b % CODE_ALPHABET.length]).join("");
+}
+
+/* ── routage automatique حسب المجال (طلب مـا معلومة: منو خبير فـهاذ المجال؟) ── */
+const STOP_WORDS = new Set([
+  "pour", "avec", "dans", "une", "des", "les", "que", "est", "sur", "par", "pas", "qui", "quoi", "toi", "moi", "nous", "vous", "leur", "donc", "mais", "plus", "como", "comment", "quand", "combien", "pourquoi",
+  "bghit", "ana", "wahd", "li", "diali", "chi", "kayn", "ghadi", "wach", "3lach", "kifach", "chno", "bzaaf", "dima", "dima", "dyalk", "3ndi", "3lik", "3lina", "m3a", "f", "fi", "l", "dyal", "had",
+]);
+
+function normTokens(text: string): string[] {
+  return text
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[\u064B-\u0652]/g, "") /* التشكيل العربي */
+    .split(/[^a-z0-9\u0600-\u06FF]+/)
+    .filter((token) => token.length >= 3 && !STOP_WORDS.has(token));
+}
+
+/** يقلب على أحسن وكيل لطلب حر — token overlap، واللي يفوز بأكتر كلمات كيتكلف. */
+function matchAgent(text: string, pool: LiveAgent[]): LiveAgent | null {
+  const tokens = normTokens(text);
+  if (!tokens.length) return null;
+  let best: LiveAgent | null = null;
+  let bestHits = 0;
+  for (const candidate of pool) {
+    const keywords = candidate.keywords ?? [];
+    let hits = 0;
+    for (const raw of keywords) {
+      const key = raw.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[\u064B-\u0652]/g, "");
+      if (key.length < 3) continue;
+      if (tokens.some((token) => token === key || token.startsWith(key) || key.startsWith(token))) hits += 1;
+    }
+    if (hits > bestHits) {
+      bestHits = hits;
+      best = candidate;
+    }
+  }
+  return bestHits > 0 ? best : null;
+}
+
+/* طلب خدمة؟ → الطلب كيتسلّم لـ chat نيشان (CHAT_PREFILL_KEY, send:true) */
+const WORK_RE = /(بغيت|ابغي|بغيتني|صايبلي|صايب|صمّم|صميم|أنشئ|ابني|ابني ليا|دير ليا|ديرلي|دير|جهز|سولي|write|build|create|generate|coder|code[ -]?moi|fais[ -]?moi|make me|lance|crée|construis|génère|fabrique)/i;
+
+function domainsPresentFn(pool: LiveAgent[]): string[] {
+  const seen: string[] = [];
+  for (const agent of pool) {
+    const domain = agent.domain ?? "technique";
+    if (!seen.includes(domain)) seen.push(domain);
+  }
+  return seen;
 }
 
 export function AgentsLiveRoom({ agents = LIVE_AGENTS }: { agents?: LiveAgent[] }) {
@@ -65,6 +177,19 @@ export function AgentsLiveRoom({ agents = LIVE_AGENTS }: { agents?: LiveAgent[] 
   const localVideoRef = useRef<HTMLVideoElement | null>(null);
   const remoteVideoRef = useRef<HTMLVideoElement | null>(null);
   const callStartedRef = useRef(0);
+
+  /* Zin Live — التوسعة: فلتر المجال، التسليم للـ chat، كود الوكيل، والاتصال مع الوكيل */
+  const [domainFilter, setDomainFilter] = useState<string>("all");
+  const [handoff, setHandoff] = useState<{ agent: string } | null>(null);
+  const [dialOpen, setDialOpen] = useState(false);
+  const [dialCode, setDialCode] = useState("");
+  const [dialError, setDialError] = useState("");
+  const [agentCall, setAgentCall] = useState<null | { id: string; stage: "ringing" | "live"; turns: { who: "me" | "agent"; text: string }[]; started: number }>(null);
+  const [acRecording, setAcRecording] = useState(false);
+  const [acBusy, setAcBusy] = useState(false);
+  const [acElapsed, setAcElapsed] = useState(0);
+  const acRecorderRef = useRef<MediaRecorder | null>(null);
+  const acChunksRef = useRef<Blob[]>([]);
 
   const idRef = useRef(0);
   const startedRef = useRef(Date.now());
@@ -146,26 +271,42 @@ export function AgentsLiveRoom({ agents = LIVE_AGENTS }: { agents?: LiveAgent[] 
       setMessages((prev) => [...prev, { id: ++idRef.current, who: "user", text }]);
       setInput("");
       setBusy(true);
+      /* routage تلقائي حسب المجال — الوكيل المختص يكيتكلف نيشان */
+      const routed = matchAgent(text, agents);
+      const activeId = routed?.id ?? agentId;
       try {
         const history = messages.slice(-8).map((m) => ({ role: m.who === "user" ? ("user" as const) : ("assistant" as const), content: m.text }));
+        if (routed && routed.id !== agentId) {
+          const domainAr = DOMAIN_UI[(routed.domain ?? "technique") as keyof typeof DOMAIN_UI]?.ar ?? "التقنية";
+          setMessages((prev) => [...prev, { id: ++idRef.current, who: "agent", agentId: routed.id, text: `🎯 Routage حسب المجال: ${routed.nameAr} (${domainAr}) — كيتكلف بهاد الطلب.`, note: true }]);
+        }
         const response = await fetch("/api/live-agent", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ agent: agentId, text, history }),
+          body: JSON.stringify({ agent: activeId, text, history }),
         });
         const json = (await response.json().catch(() => ({}))) as { reply?: string; error?: string };
         if (!response.ok || !json.reply) throw new Error(json.error || `Agent failed (${response.status})`);
-        setMessages((prev) => [...prev, { id: ++idRef.current, who: "agent", agentId, text: json.reply! }]);
-        void speak(json.reply, agentId);
+        setMessages((prev) => [...prev, { id: ++idRef.current, who: "agent", agentId: activeId, text: json.reply! }]);
+        void speak(json.reply, activeId);
+        /* طلب خدمة؟ → نيشان لـ chat (send:true) */
+        if (WORK_RE.test(text)) {
+          try {
+            sessionStorage.setItem(CHAT_PREFILL_KEY, JSON.stringify({ text, send: true }));
+            setHandoff({ agent: findAgent(activeId).nameFr });
+          } catch {
+            /* sessionStorage ماشي متاح — نتجاوزو التسليم بصمت */
+          }
+        }
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
-        setMessages((prev) => [...prev, { id: ++idRef.current, who: "agent", agentId, text: message, error: true }]);
+        setMessages((prev) => [...prev, { id: ++idRef.current, who: "agent", agentId: activeId, text: message, error: true }]);
         setStatus({ text: message, error: true });
       } finally {
         setBusy(false);
       }
     },
-    [agentId, busy, messages, speak],
+    [agentId, agents, busy, messages, speak, findAgent],
   );
 
   const toggleRecording = useCallback(async () => {
@@ -406,11 +547,115 @@ export function AgentsLiveRoom({ agents = LIVE_AGENTS }: { agents?: LiveAgent[] 
     cleanupCall("سدّيتي المكالمة.");
   }, [cleanupCall, signalSend]);
 
+  /* مكالمة مع الوكيل: يرنّ → متصل → STT/LLM/TTS */
+  const startAgentCall = useCallback((id: string) => {
+    const target = findAgent(id);
+    setAgentCall({ id: target.id, stage: "ringing", turns: [], started: Date.now() });
+    setAcElapsed(0);
+  }, [findAgent]);
+
+  useEffect(() => {
+    if (!agentCall || agentCall.stage !== "ringing") return;
+    const timer = window.setTimeout(() => {
+      setAgentCall((prev) => {
+        if (!prev) return prev;
+        const target = findAgent(prev.id);
+        return { ...prev, stage: "live", started: Date.now(), turns: [{ who: "agent", text: `مرحباً، ${target.nameAr} كنسمعك — تقدر تتكلم دابا.` }] };
+      });
+    }, 1600);
+    return () => window.clearTimeout(timer);
+  }, [agentCall, findAgent]);
+
+  useEffect(() => {
+    if (!agentCall || agentCall.stage !== "live") return;
+    const timer = setInterval(() => setAcElapsed(Math.floor((Date.now() - agentCall.started) / 1000)), 1000);
+    return () => clearInterval(timer);
+  }, [agentCall]);
+
+  const hangupAgentCall = useCallback(() => {
+    acRecorderRef.current?.stop();
+    setAgentCall(null);
+    setAcRecording(false);
+    setAcBusy(false);
+    setAcElapsed(0);
+  }, []);
+
+  const toggleAgentCallMic = useCallback(async () => {
+    if (!agentCall || agentCall.stage !== "live") return;
+    if (acRecording) {
+      acRecorderRef.current?.stop();
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+      const recorder = new MediaRecorder(stream);
+      acChunksRef.current = [];
+      recorder.ondataavailable = (event) => { if (event.data.size) acChunksRef.current.push(event.data); };
+      recorder.onstop = async () => {
+        stream.getTracks().forEach((track) => track.stop());
+        setAcRecording(false);
+        const blob = new Blob(acChunksRef.current, { type: recorder.mimeType || "audio/webm" });
+        if (!blob.size) return;
+        try {
+          setAcBusy(true);
+          const transcript = await transcribeAudio(blob, { language: "darija", model: "fast", task: "transcribe" }, (message) => setStatus({ text: message }));
+          const heard = transcript.text.trim();
+          if (!heard) { setAcBusy(false); return; }
+          setAgentCall((prev) => (prev ? { ...prev, turns: [...prev.turns, { who: "me", text: heard }] } : prev));
+          const history = [...agentCall.turns, { who: "me" as const, text: heard }].slice(-8)
+            .map((turn) => ({ role: turn.who === "me" ? ("user" as const) : ("assistant" as const), content: turn.text }));
+          const response = await fetch("/api/live-agent", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ agent: agentCall.id, text: heard, history }),
+          });
+          const json = (await response.json().catch(() => ({}))) as { reply?: string; error?: string };
+          if (!response.ok || !json.reply) throw new Error(json.error || `Agent failed (${response.status})`);
+          setAgentCall((prev) => (prev ? { ...prev, turns: [...prev.turns, { who: "agent", text: json.reply! }] } : prev));
+          void speak(json.reply, agentCall.id);
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error);
+          setAgentCall((prev) => (prev ? { ...prev, turns: [...prev.turns, { who: "agent", text: `⚠️ ${message}` }] } : prev));
+        } finally {
+          setAcBusy(false);
+        }
+      };
+      recorder.start();
+      acRecorderRef.current = recorder;
+      setAcRecording(true);
+    } catch {
+      setStatus({ text: "المتصفح رفض الميكروفون — اسمح ليه من إعدادات الصفحة.", error: true });
+    }
+  }, [agentCall, acRecording, speak]);
+
+  const submitDial = useCallback(() => {
+    const needle = dialCode.trim().toLowerCase();
+    setDialError("");
+    const target = agents.find((candidate) => agentCode(candidate.id) === needle);
+    if (!target) {
+      setDialError("كود ماكاينش — شوف الكود فالبطاقة ديال أي وكيل.");
+      return;
+    }
+    setDialOpen(false);
+    setDialCode("");
+    startAgentCall(target.id);
+  }, [agents, dialCode, startAgentCall]);
+
+  const domainsPresent = useMemo(
+    () => domainsPresentFn(agents),
+    [agents],
+  );
+  const visibleAgents = useMemo(
+    () => (domainFilter === "all" ? agents : agents.filter((candidate) => (candidate.domain ?? "technique") === domainFilter)),
+    [agents, domainFilter],
+  );
+
   /* stop everything on unmount */
   useEffect(() => {
     return () => {
       if (shareTimerRef.current) window.clearInterval(shareTimerRef.current);
       if (pollRef.current) window.clearInterval(pollRef.current);
+      acRecorderRef.current?.stop();
       pcRef.current?.close();
       localStreamRef.current?.getTracks().forEach((track) => track.stop());
       audioRef.current?.pause();
@@ -430,8 +675,8 @@ export function AgentsLiveRoom({ agents = LIVE_AGENTS }: { agents?: LiveAgent[] 
       <header className="al-top">
         <span className="al-live"><i />LIVE</span>
         <div className="al-title">
-          Zin Live <b>— Agents de conduite d’activité technique</b>
-          <small>سبعة وكلاء ديال النشاط التقني، خدامين دابا — حضيهم وخَيّر مين كيهدر</small>
+          Zin Live <b>— Zin (default) · Le Grand Chef</b>
+          <small>كامل وكلاء الستوديو خدامين دابا — اطلب خدمة، الوكيل المختص يكيتكلف بيها نيشان، والخدمة تتنقل للـ chat</small>
         </div>
         <div className="al-top-spacer" />
         <button type="button" className={`al-sharebtn${sharing ? " on" : ""}`} onClick={() => void toggleShare()} aria-pressed={sharing} title="الوكيل كيشوف شاشتك (لقطة كل 6 ثواني، بلا ما يتخزنش)">
@@ -440,19 +685,23 @@ export function AgentsLiveRoom({ agents = LIVE_AGENTS }: { agents?: LiveAgent[] 
         <button type="button" className={`al-callbtn${callState !== "idle" ? " on" : ""}`} onClick={() => setCallOpen(true)} title="اتصال P2P حقيقي بينك وزبونك">
           📞 P2P
         </button>
+        <button type="button" className="al-dialbtn" onClick={() => setDialOpen(true)} title="الوكيل عندو كود ديالو — كتبو هنا وسمعو">
+          📟 كود وكيل
+        </button>
         <div className="al-clock" aria-label="مدة الجلسة">⏱ {mm}:{ss}</div>
         <div className="al-obs"><b>OBS؟</b> Browser Source → افتح هاد الرابط مع جلسة دخولك، والبث كيمشي بلا ما تبان الشاشة ديالك.</div>
       </header>
 
       <main className="al-main">
         <section className={`al-hero${speaking ? "" : " idle"}`} style={agentStyle} aria-live="polite">
-          {agent.boss ? <span className="al-hero-badge">👑 كبير الموقع</span> : null}
+          {agent.boss ? <span className="al-hero-badge">👑 كبير الموقع · ⚡ Zin (default)</span> : null}
           <div className="al-hero-row">
-            <div className="al-avatar" aria-hidden>{EMOJI[agent.id] ?? "🤖"}</div>
+            <div className="al-avatar" aria-hidden>{agentEmoji(agent.id)}</div>
             <div>
               <div className="al-hero-name">{agent.nameFr}<small>{agent.nameAr}</small></div>
               <p className="al-hero-role">{agent.roleAr} · <span style={{ opacity: .8 }}>{agent.mission}</span></p>
               <div className="al-skills">{agent.skills.map((skill) => <span key={skill} className="al-skill">{skill}</span>)}</div>
+              <div className="al-codechip"><span>📞 كودي <b>{agentCode(agent.id)}</b></span><button type="button" onClick={() => startAgentCall(agent.id)}>📞 اتصل بي</button></div>
             </div>
           </div>
 
@@ -483,7 +732,7 @@ export function AgentsLiveRoom({ agents = LIVE_AGENTS }: { agents?: LiveAgent[] 
                   <div key={message.id} className="al-msg user"><span className="al-msg-who">أنت</span>{message.text}</div>
                 ) : (
                   <div key={message.id} className={`al-msg agent${message.error ? " err" : ""}${message.note ? " note" : ""}`}>
-                    <span className="al-msg-who">{findAgent(message.agentId).nameAr} · {findAgent(message.agentId).nameFr}{message.note ? " · لقطة" : ""}</span>{message.text}
+                    <span className="al-msg-who">{findAgent(message.agentId).nameAr} · {findAgent(message.agentId).nameFr}{message.note ? (message.text.startsWith("👁") ? " · لقطة" : " · توجيه") : ""}</span>{message.text}
                   </div>
                 ),
               )
@@ -512,21 +761,87 @@ export function AgentsLiveRoom({ agents = LIVE_AGENTS }: { agents?: LiveAgent[] 
         </aside>
       </main>
 
+      <div className="al-domain-row" role="tablist" aria-label="المجال">
+        <button type="button" className={`al-domain-chip${domainFilter === "all" ? " on" : ""}`} role="tab" aria-selected={domainFilter === "all"} onClick={() => setDomainFilter("all")}>الكل · {agents.length}</button>
+        {domainsPresent.map((domain) => (
+          <button key={domain} type="button" className={`al-domain-chip${domainFilter === domain ? " on" : ""}`} role="tab" aria-selected={domainFilter === domain} onClick={() => setDomainFilter(domain)}>
+            {DOMAIN_UI[domain as keyof typeof DOMAIN_UI]?.ar ?? domain} · {agents.filter((candidate) => (candidate.domain ?? "technique") === domain).length}
+          </button>
+        ))}
+      </div>
+
       <nav className="al-grid" style={{ maxWidth: 1380, margin: "0 auto", padding: "0 22px 18px", width: "100%" }} aria-label="اختيار الوكيل">
-        {agents.map((candidate) => {
+        {visibleAgents.map((candidate) => {
           const active = candidate.id === agentId;
           const style = { ["--agent-color" as string]: candidate.color } as React.CSSProperties;
           return (
             <button key={candidate.id} type="button" className={`al-tile${active ? " on" : ""}`} style={style} onClick={() => setAgentId(candidate.id)} aria-pressed={active} title={`${candidate.nameAr} — ${candidate.roleFr}`}>
               {candidate.boss ? <span className="al-tile-boss" aria-hidden>👑</span> : null}
-              <span className="al-tile-emoji" aria-hidden>{EMOJI[candidate.id] ?? "🤖"}</span>
+              <span className="al-tile-emoji" aria-hidden>{agentEmoji(candidate.id)}</span>
               <span className="al-tile-name">{candidate.nameAr}</span>
+              <span className="al-tile-code">📞 {agentCode(candidate.id)}</span>
             </button>
           );
         })}
       </nav>
 
-      <footer className="al-foot">الوكلاء ما عندهمش كاميرا حقيقية — avatar حي يقرأ صوت الرد · «شوف شاشتي» = لقطة كل 6 ثواني عبر Gemini vision (ما تتخزنش) · اتصال P2P بين بنادم بلا سيرفر وسيط · الصوت: Whisper (Groq) + Gemini TTS · العقل: الـ router الحر ديال السيت · الأدوار محفوظة فـ Neon (جدول live_agents)</footer>
+      <footer className="al-foot">كل وكيل عندو كود اتصال فالداخل ديال السيت (STT → العقل → Gemini TTS) — ماشي WebRTC؛ P2P WebRTC غير بين بنادم؛ Apple/FaceTime ما كاين عندهمش API فيه وكيل (كيبغي فالداخل ديال السيت فقط) · طلب الخدمة ينتقل نيشان لـ chat عبر «send» · الأدوار محفوظة فـ Neon (live_agents) + كتالوج الستوديو (studio-catalog)</footer>
+
+      {handoff ? (
+        <div className="al-handoff" role="status">
+          <span>✅ سلّمت المهمة للـ chat — <b>{handoff.agent}</b> كيتكلف بيها تماك</span>
+          <Link href="/chat" className="al-handoff-cta">افتح الـ chat ←</Link>
+          <button type="button" className="al-handoff-x" onClick={() => setHandoff(null)} aria-label="سكر">✕</button>
+        </div>
+      ) : null}
+
+      {dialOpen ? (
+        <div className="al-modal" role="dialog" aria-modal="true" aria-label="دخل بكود وكيل">
+          <div className="al-modal-card">
+            <button type="button" className="al-modal-x" onClick={() => setDialOpen(false)} aria-label="سكر">✕</button>
+            <div className="al-modal-title">📞 دخل بكود وكيل</div>
+            <div className="al-callstate">الكود (6 حروف/أرقام، كايتبان فالبطاقة ديال كل وكيل):</div>
+            <div className="al-row">
+              <input className="al-codeinput" value={dialCode} maxLength={6} spellCheck={false} autoCapitalize="off" placeholder="x7k2qm"
+                onChange={(e) => { setDialCode(e.target.value.toLowerCase().replace(/[^a-z0-9]/g, "")); setDialError(""); }}
+                onKeyDown={(e) => { if (e.key === "Enter") submitDial(); }} />
+              <button type="button" className="al-cta" onClick={submitDial}>دخل وهضر</button>
+            </div>
+            {dialError ? <p className="al-call-err">{dialError}</p> : null}
+          </div>
+        </div>
+      ) : null}
+
+      {agentCall ? (
+        <div className="al-modal al-acall" role="dialog" aria-modal="true" aria-label={`مكالمة مع ${findAgent(agentCall.id).nameFr}`}>
+          <div className="al-modal-card al-acall-card">
+            <button type="button" className="al-modal-x" onClick={hangupAgentCall} aria-label="سد المكالمة">✕</button>
+            <div className="al-acall-avatar" style={{ ["--agent-color" as string]: findAgent(agentCall.id).color }} aria-hidden>{agentEmoji(agentCall.id)}</div>
+            <div className="al-modal-title">{findAgent(agentCall.id).nameFr} <small>{findAgent(agentCall.id).nameAr}</small></div>
+            <div className="al-callstate">
+              {agentCall.stage === "ringing" ? "📞 يرنّ…" : `✅ متصل — ⏱ ${String(Math.floor(acElapsed / 60)).padStart(2, "0")}:${String(acElapsed % 60).padStart(2, "0")}`}
+            </div>
+            {agentCall.stage === "live" && agentCall.turns.length ? (
+              <div className="al-acall-turns" aria-live="polite">
+                {agentCall.turns.map((turn, index) => (
+                  <p key={index} className={turn.who}>{turn.text}</p>
+                ))}
+              </div>
+            ) : null}
+            {agentCall.stage === "live" ? (
+              <>
+                <button type="button" className={`al-mic al-acall-mic${acRecording ? " rec" : ""}`} onClick={() => void toggleAgentCallMic()} disabled={acBusy} aria-label={acRecording ? "سكر الميكروفون" : "تكلم"} title={acRecording ? "سكر الميكروفون" : "تكلم"}>
+                  {acRecording ? "⏹" : acBusy ? "…" : "🎙️"}
+                </button>
+                <div className="al-acall-note">مكالمة صوتية مع الوكيل داخل السيت — نفس عقل Zin Live (STT/TTS)، ماشي WebRTC</div>
+              </>
+            ) : null}
+            <div className="al-row" style={{ justifyContent: "center", marginTop: 10 }}>
+              <button type="button" className="al-cta danger" onClick={hangupAgentCall}>📞 سد المكالمة</button>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {/* عناصر خفية للشاشة/الاتصال */}
       <video ref={shareVideoRef} muted playsInline autoPlay style={{ display: "none" }} />

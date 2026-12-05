@@ -1,6 +1,7 @@
 import { dbConfigured, ensureSchema, query, t } from "@/db";
 
 import { LIVE_AGENTS, type LiveAgent } from "./manifest";
+import { STUDIO_AGENTS } from "./studio-catalog";
 
 /* Server-side loader for the agents-live roster. Reads the live_agents table (seeded by the
    migration in src/db/index.ts). Falls back to the bundled manifest on any failure — the room
@@ -48,7 +49,7 @@ const TTL_MS = 60_000;
 export async function loadLiveAgents(): Promise<LiveAgent[]> {
   const now = Date.now();
   if (cache && now - cache.at < TTL_MS) return cache.agents;
-  if (!dbConfigured()) return LIVE_AGENTS;
+  if (!dbConfigured()) return [...LIVE_AGENTS.map((a) => ({ domain: "technique", ...a })), ...STUDIO_AGENTS];
   try {
     await ensureSchema();
     const rows = await query<Row>(
@@ -71,10 +72,14 @@ export async function loadLiveAgents(): Promise<LiveAgent[]> {
         starters: asStringArray(row.starters),
         system: COMMON + String(row.system ?? ""),
         boss: Boolean(row.boss),
+        domain: "technique",
+        keywords: [String(row.id).toLowerCase(), String(row.name_fr ?? "").toLowerCase(), ...asStringArray(row.skills).map((skill) => skill.toLowerCase())].filter(Boolean),
       }));
-    cache = { at: now, agents: agents.length > 0 ? agents : LIVE_AGENTS };
-    return cache.agents;
+    /* les 48 du studio (chat) rejoints à l'équipe technique — Zin Live = TOUT le studio */
+    const full = [...(agents.length > 0 ? agents : LIVE_AGENTS).map((a) => ({ domain: "technique", ...a })), ...STUDIO_AGENTS];
+    cache = { at: now, agents: full };
+    return full;
   } catch {
-    return LIVE_AGENTS;
+    return [...LIVE_AGENTS.map((a) => ({ domain: "technique", ...a })), ...STUDIO_AGENTS];
   }
 }

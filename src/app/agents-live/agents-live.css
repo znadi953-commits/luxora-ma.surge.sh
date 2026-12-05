@@ -113,3 +113,36 @@
 .al-calltimer { text-align: center; font-variant-numeric: tabular-nums; font-weight: 800; color: #a7f3d0; margin: 8px 0 0; font-size: 13px; }
 .al-call-err { color: #fca5a5; font-size: 11.5px; margin-top: 8px; line-height: 1.5; }
 .al-msg.note { align-self: flex-start; background: rgba(52,211,153,.07); border: 1px solid rgba(52,211,153,.25); }
+
+/* ═══ Zin Live — التوسعة: 55 وكيل، كود لكل وكيل، مجال chips، تسليم للـ chat، واتصال وكيل ═══ */
+.al-dialbtn { border: 1px solid rgba(56,189,248,.4); background: rgba(56,189,248,.08); color: #7dd3fc; border-radius: 12px; padding: 9px 12px; font-size: 12px; font-weight: 800; cursor: pointer; transition: all .15s; font-family: inherit; white-space: nowrap; }
+.al-dialbtn:hover { border-color: #38bdf8; color: #e0f2fe; transform: translateY(-1px); }
+
+.al-codechip { display: flex; align-items: center; gap: 10px; margin-top: 12px; flex-wrap: wrap; font-size: 13px; color: #c8d3e6; }
+.al-codechip b { font-family: ui-monospace, monospace; letter-spacing: .18em; color: var(--gold); background: #0b1120; border: 1px dashed rgba(251,191,36,.4); border-radius: 8px; padding: 3px 10px; font-size: 14px; }
+.al-codechip button { border: 1px solid rgba(52,211,153,.45); background: rgba(52,211,153,.12); color: #a7f3d0; border-radius: 10px; padding: 6px 12px; font-size: 12px; font-weight: 800; cursor: pointer; font-family: inherit; transition: all .15s; }
+.al-codechip button:hover { background: rgba(52,211,153,.2); transform: translateY(-1px); }
+
+.al-tile-code { font-size: 9px; letter-spacing: .08em; opacity: .55; font-family: ui-monospace, monospace; margin-top: 3px; }
+
+.al-domain-row { display: flex; gap: 8px; flex-wrap: wrap; max-width: 1380px; margin: 0 auto; padding: 2px 22px 10px; width: 100%; }
+.al-domain-chip { border: 1px solid var(--line); background: rgba(148,163,184,.08); color: #c2cde0; border-radius: 999px; padding: 6px 14px; font-size: 11.5px; font-weight: 800; cursor: pointer; font-family: inherit; transition: all .15s; }
+.al-domain-chip:hover { border-color: var(--gold); color: #fff; }
+.al-domain-chip.on { background: rgba(251,191,36,.14); border-color: rgba(251,191,36,.55); color: var(--gold); box-shadow: 0 0 14px rgba(251,191,36,.18); }
+
+.al-handoff { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); z-index: 80; display: flex; align-items: center; gap: 12px; background: #0b1120; border: 1px solid rgba(52,211,153,.5); color: #d9fbe8; border-radius: 14px; padding: 10px 14px; font-size: 13px; box-shadow: 0 18px 50px rgba(0,0,0,.5), 0 0 24px rgba(52,211,153,.15); max-width: min(560px, 94vw); }
+.al-handoff b { color: #6ee7b7; }
+.al-handoff-cta { background: rgba(52,211,153,.18); border: 1px solid rgba(52,211,153,.5); color: #a7f3d0; border-radius: 10px; padding: 6px 10px; font-size: 12px; font-weight: 800; text-decoration: none; white-space: nowrap; }
+.al-handoff-cta:hover { background: rgba(52,211,153,.28); }
+.al-handoff-x { background: none; border: none; color: #7de3ac; cursor: pointer; font-size: 15px; }
+
+.al-acall-card { width: min(460px, 94vw); text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.al-acall-avatar { --agent-color: #fbbf24; width: 104px; height: 104px; border-radius: 50%; display: grid; place-items: center; font-size: 46px; background: radial-gradient(circle at 35% 32%, color-mix(in srgb, var(--agent-color) 38%, #0b1120), #0b1120 78%); border: 2px solid color-mix(in srgb, var(--agent-color) 60%, transparent); box-shadow: 0 0 44px color-mix(in srgb, var(--agent-color) 40%, transparent); animation: al-acall-pulse 1.5s ease-in-out infinite; }
+@keyframes al-acall-pulse { 0%, 100% { box-shadow: 0 0 22px color-mix(in srgb, var(--agent-color) 35%, transparent); } 50% { box-shadow: 0 0 58px color-mix(in srgb, var(--agent-color) 60%, transparent); } }
+.al-acall-turns { width: 100%; max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin: 6px 0; text-align: start; }
+.al-acall-turns p { margin: 0; padding: 8px 12px; border-radius: 14px; font-size: 13.5px; line-height: 1.5; max-width: 92%; }
+.al-acall-turns p.me { align-self: flex-end; background: rgba(56,189,248,.16); border: 1px solid rgba(56,189,248,.35); color: #dff1ff; }
+.al-acall-turns p.agent { align-self: flex-start; background: rgba(148,163,184,.1); border: 1px solid var(--line); color: #e7edf7; }
+.al-acall-mic { width: 64px !important; height: 64px !important; border-radius: 50% !important; font-size: 24px !important; margin: 4px 0; }
+.al-acall-mic.rec { background: rgba(239,68,68,.25) !important; border-color: #ef4444 !important; }
+.al-acall-note { font-size: 11px; color: #8b98ad; max-width: 380px; }

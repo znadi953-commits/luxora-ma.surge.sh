@@ -31,6 +31,10 @@ export type LiveAgent = {
   system: string;
   /** true for «كبير الموقع» — the only agent allowed to take a «video» call */
   boss?: boolean;
+  /** which corner of the studio this agent covers (see studio-catalog.ts) — routage automatique */
+  domain?: string;
+  /** words (FR/دارجة/EN) used by the router to pick the right agent for a free-text request */
+  keywords?: string[];
 };
 
 const COMMON =
