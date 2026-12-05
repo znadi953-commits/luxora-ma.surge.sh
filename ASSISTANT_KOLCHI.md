@@ -1311,3 +1311,10 @@ Demande du proprio : « Kaml akhdma » (finis le travail). FAIT :
 - prerender المحلي للفرع المسجل الدخول غير قابل للوصول بكوكي مزوّر (useSession يتطلب uid موجود فالديتابيس → يسقط لفرع التجربة بلا زر)؛ التحقق من الفرع authed تم عبر كود + النشر الحي.
 - sw.js (chatagent-shell-v2): navigations network-first (جديدة online)، _next/static cache-first بأسماء مبنية على المحتوى → آمنة. لم أعد النشر؛ reload كافية. إذا استمر المشكل: bump v2→v3 + redeploy.
 - درس: `pkill -f "next dev"` داخل bash يقتل جلسة bash نفسها (نمط داخل سطر الأمر) — خاص باستعمال PID أو pkill -x مع تصفية دقيقة.
+
+## 2026-12-05 (00:12) — الجدر الحقيقي لبلاغ «الزر ما بانش»: الـproduction alias مثبّت على نشر قديم
+- فحص عبر Vercel API: المشروع luxora-studio فيه autoAssignCustomDomains=false؛ targets.production كانت مثبّتة على dpl_GYaVR82g (cca6633, حزمة CityRT-grade) بـ alias [blush, sites, abdelkarim2] aliasAssigned=1796419549 — أي أن حتى واحد من نشرات اليوم (a2ede5e, 6950ae2, a7aebc4) **لم يصل إلى الدومين العمومي**. blush كان يخدم نشرة قديمة لا تتضمن الزر.
+- دليل empiric: /directory على blush (SSR) كان فيه /agents-gallery و/news بلا /agents-live؛ بعد `vercel alias set luxora-studio-nw5p6tpoc-abdelkarim2.vercel.app luxora-studio-blush.vercel.app` صار يحتوي «/agents-live · Zin Live · الوكلاء حيّة». / 200 · /casablanca 200 · /chat و/agents-live → 307→login (تصميم).
+- إصلاح دائم: أضفت خطوة alias تلقائية (blush) آخر scripts/deploy-vercel.sh + chmod 755؛ commit + push. ملاحظة: النشر الحي الآن = main @ a7aebc4 (يتضمن ما هو موجود فالسيت؛ سؤال CityRT لم يُحسم بعد — خاص قرار المالك).
+- luxora-sites.vercel.app: باقي 404 حتى بعد alias set (نجّح فالـcommand) — عالق على مستوى المنصة، ماشي بيد هذا الكود. الحل: إزالة + إعادة إضافة الدومين (Vercel dashboard) أو إذن صريح من المالك.
+- درس: فهذا المشروع، «Ready in 2m» لا تعني أن الدومين تحرّك؛ خاص alias صريح. تحقق empiric بـ /directory (SSR marker) بعد كل نشر.
