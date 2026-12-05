@@ -1390,3 +1390,9 @@ Demande du proprio : « Kaml akhdma » (finis le travail). FAIT :
 - تحقق محلي: dashboard مفتوح (skills-open.png — grid 3×3 بأزرار موصلة)، panel Notion + خطا gracefully محارب، panel Vercel نفسه؛ tsc_exit=0؛ 0 console errors.
 - TO DO للمالك (ضروري): زيد فـVercel env: NOTION_TOKEN (secret_… من notion.so/my-integrations + share الصفحات مع الـintegration؛ اختياري NOTION_PARENT_PAGE_ID) + VERCEL_TOKEN (vcp_…) — ومن بعد env changes خاصها redeploy باش تسري (ممكن تطلب deployment جديد من Zin ما تكمل: «⚡ المهارات → Deploy Radar → عاود نشر» 🙂 ما خدم إلا من بعد ما التوكن تقرى فالenv).
 - **2026-12-05 (07:00)** — نشر prod: dzwval21m (Ready ~50s)؛ alias → blush؛ / 200 · /agents-live 307 · POST /api/live-skills/notion|vercel بدون جلسة → 401 {«Sign in to continue.»} ✓ (requireAdmin خدامة فprod؛ الحساب admin هو لي كيمر). commit cf47d02.
+
+## 2026-12-05 (07:30) — التوكنات وصّلات: Notion «Zin» + Vercel — env متزادين فـ prod + redeploy
+- المالك عطى التوكنات مباشرة (ntn_… لـ Notion [bot «Zin»] و vcp_… لـ Vercel). زدتهم فـ env ديال luxora-studio عبر API: NOTION_TOKEN + VERCEL_TOKEN (target production+preview، encrypted). حتى فـ .env.local المحلية.
+- تحقق مباشر (بلا الموقع): Notion auth OK (bot: Zin) — بصح /v1/search رجع **0 صفحة** — لازم المالك يشار الصفحات/DBs مع الـintegration فـ Notion (الصفحة → ··· → Connections → Add connections → Zin). Vercel: v9 project lookup luxora-studio ✓ + v6 prod deployments = 3 (آخرهم jtqn232ay READY) ✓ — نفس الـendpoints اللي الـroute كيخدم بيهم.
+- redeploy حتى حط envs: jtqn232ay (alias blush) — / 200 · /agents-live 307 · /robots/zin-chef.webp 200.
+- متبقي للمالك: (1) شارك صفحات Notion مع integration «Zin» باش Brain Brain يخدم؛ (2) اختياري: NOTION_PARENT_PAGE_ID للزر + صفحة؛ (3) rotation التوكنات (تباينا فالجلسة).
