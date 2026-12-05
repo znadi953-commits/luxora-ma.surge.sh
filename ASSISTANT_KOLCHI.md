@@ -1358,3 +1358,8 @@ Demande du proprio : « Kaml akhdma » (finis le travail). FAIT :
 - تحقق محلي (dev:3000 + Playwright): حالتا ringing وconnected — الروبوت كتابع كتحوم بلا أي مربع/دائرة كتحالة، orb كيبان زخرفة ضوئية فالزاوية بلا حدود. tsc غير مشروط ما خصوش (CSS فقط + avatar classes ديال قبل). أخطاء console: 0.
 - النشر prod: خاص vcp_ (القديم redacted من اللوقز) — استُعمل التوكن اللي عطاه المالك لهاد الغرض.
 - **2026-12-05 (04:00)** — نشر prod للإصلاح: hnj3gefzj (Ready ~50s)؛ alias → luxora-studio-blush.vercel.app؛ / 200 · /casablanca 200 · /robots/*.jpg 200 · /agents-live 307. commit 0f39769.
+
+## 2026-12-05 (04:30) — «MINI KAT DAWZ L'APPEL KATLA3A KHALFIYA 3AWTANI» — بقايا مربّع الـ orb فالزاوية
+- المالك مازال شايف خلفية باينة فالمكالمة حتى بعد fix ديال z-index. الفحص المحلي بين أن الروبوت نظيف، غير الـ orb الدوّار (/robots/orb.jpg بخليفية كحلة) حتى مع blend screen كيخلي حدود مربّع خفيف تبان فالزاوية (الصورة ماشي كحلة 100% فالحدود — gradient).
+- الحل: mask-image radial-gradient على al-acall-orb (يحيد الحدود مربع بالكامل) + opacity .4. وباش نكاون مزيان ضد الكاش القديم: bump على sw.js v2→v3 (chatagent-shell) — i niveau PWA خاصها تجدد.
+- إشعار للمستخدم: hard reload (Ctrl+Shift+R) أو، إلا كان مثبّت PWA، مسح الكاش ولا تحديث السيت — sw v3 غادي يمسح v2 أوتوماتيكياً.

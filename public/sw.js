@@ -2,7 +2,7 @@
    - navigations : réseau d'abord, repli sur le shell caché (jamais de fausse réponse) ;
    - assets statiques (icônes, manifest, _next/static) : cache d'abord ;
    - API : JAMAIS interceptées (données, jetons, SSE doivent rester live). */
-const CACHE = "chatagent-shell-v2";
+const CACHE = "chatagent-shell-v3";
 const SHELL = ["/chat", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png", "/icon-maskable-512.png"];
 
 self.addEventListener("install", (event) => {

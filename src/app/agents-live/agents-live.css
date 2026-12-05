@@ -163,7 +163,7 @@
 .al-tile-robot { width: 64px; height: 64px; object-fit: contain; mix-blend-mode: screen; background: transparent; border: none; }
 .al-acall-card { position: relative; overflow: hidden; }
 .al-acall-card > *:not(.al-acall-orb) { position: relative; } /* بدون z-index: باش mix-blend ديال الروبوت يشوف الخلفية الحقيقية ديال الكارد */
-.al-acall-orb { position: absolute !important; inset: -40% -30% auto auto; width: 260px; height: 260px; opacity: 0.32; pointer-events: none; animation: al-orb-spin 12s linear infinite; z-index: 0; mix-blend-mode: screen; }
+.al-acall-orb { position: absolute !important; inset: -40% -30% auto auto; width: 260px; height: 260px; opacity: 0.4; pointer-events: none; animation: al-orb-spin 12s linear infinite; z-index: 0; mix-blend-mode: screen; -webkit-mask-image: radial-gradient(circle at center, #000 52%, transparent 74%); mask-image: radial-gradient(circle at center, #000 52%, transparent 74%); }
 @keyframes al-orb-spin { to { transform: rotate(360deg); } }
 .al-acall-avatar { overflow: visible !important; padding: 0; border-radius: 0 !important; background: transparent !important; border: none !important; box-shadow: none !important; width: 132px !important; height: 132px !important; }
 .al-acall-avatar img { width: 100%; height: 100%; object-fit: contain; display: block; border-radius: inherit; mix-blend-mode: screen; animation: al-robot-float 3.2s ease-in-out infinite; }
