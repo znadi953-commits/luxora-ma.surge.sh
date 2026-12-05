@@ -1343,3 +1343,4 @@ Demande du proprio : « Kaml akhdma » (finis le travail). FAIT :
 - zin-core و ouvrier مراجعة مباشرة (نقيين بحلة كحلة)؛ الباقي نفس الستايل؛ tsc_exit=0؛ dev تحقق (port 3000): /agents-live و/chat 0 console errors، 49 robot فقائمة AGENT. PROD: deploy نشر7ruwucjpu (Ready 45s)؛ alias أوتوماتيكي → luxora-studio-blush.vercel.app؛ / 200 · /casablanca 200 · /agents-live 307 · /robots/*.jpg 200 image/jpeg.
 - GitHub push باقي معطّل (التوكن ghp_ مابقاش متاح فالجلسة — mdarghech) — خاص المالك يعاود يدي push-github.sh بتوكن جديد (ومن الأحسن rotater على التوكنات اللي بانوا).
 - درس: art بخلفية كحلة + screen blend > فلوس ووقت ديال segmentation؛ وصافي من حجم النشر (1024px ~500KB المجموع).
+- **2026-12-05 (02:40)** — push OK عبر التوكن الجديد: 288c7cd..cb546a5 main→main (روبوتات بلا خلفية + journal). تحقق: alias luxora-studio-blush.vercel.app → 7ruwucjpu.
