@@ -103,7 +103,7 @@ export function AgentMenu({ variant = "floating" }: { variant?: "floating" | "to
             {!needle && (
               <>
                 <Group title="L'agent principal" href="/agent">
-                  <Card name="Zin Agent" role="L'agent qui exécute : recherche, site, image, vidéo, leads — chaque outil nommé" href="/agent" robot="/robots/zin-core.webp" />
+                  <Card name="Zin Agent" role="L'agent qui exécute : recherche, site, image, vidéo, leads — chaque outil nommé" href="/agent" robot="/robots/zin-chef.webp" />
                 </Group>
                 <Group title="L'équipe complète · 25 agents" href="/team">
                   <Card name="Les 25 agents" role="Marketing, ventes, opérations, design, polyvalents — la carte de toute l'équipe" href="/team" robot="/robots/equipe.webp" />

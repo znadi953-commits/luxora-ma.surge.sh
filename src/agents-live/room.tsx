@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
 import Link from "next/link";
 
@@ -13,7 +13,7 @@ type ChatMsg = { id: number; who: "user" | "agent"; agentId?: string; text: stri
 type CallState = "idle" | "waiting" | "connected";
 
 const ROBOT: Record<string, string> = {
-  core: "/robots/zin-core.webp",
+  core: "/robots/zin-chef.webp",
   bureau: "/robots/bureau.webp",
   equipe: "/robots/equipe.webp",
   graphe: "/robots/graphe.webp",
@@ -23,8 +23,54 @@ const ROBOT: Record<string, string> = {
 };
 
 function robotFor(agent: LiveAgent): string {
-  if (agent.boss) return "/robots/zin-core.webp";
+  if (agent.boss) return "/robots/zin-chef.webp";
   return ROBOT[agent.domain ?? "technique"] ?? "/robots/technique.webp";
+}
+
+/* Zin Chef — الروبوت الحقيقي (كونبوت): عينين «حياوات» — glow كتبع level ديال الصوت + blink عشوائي + translate مع السكرول */
+function ZinChefRobot({ level, speaking }: { level: number; speaking: boolean }) {
+  const [scrollY, setScrollY] = useState(0);
+  const [closing, setClosing] = useState(false);
+  const blinkTimer = useRef<number | null>(null);
+
+  useEffect(() => {
+    const onScroll = () => setScrollY(window.scrollY);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  useEffect(() => {
+    let alive = true;
+    let timer: number;
+    const loop = () => {
+      timer = window.setTimeout(() => {
+        if (!alive) return;
+        setClosing(true);
+        blinkTimer.current = window.setTimeout(() => setClosing(false), 150);
+        loop();
+      }, 2400 + Math.random() * 2600);
+    };
+    loop();
+    return () => {
+      alive = false;
+      window.clearTimeout(timer);
+      if (blinkTimer.current) window.clearTimeout(blinkTimer.current);
+    };
+  }, []);
+
+  const shift = Math.max(-6, Math.min(26, scrollY * 0.045));
+  const eyesStyle = { transform: `translateY(${shift}px)`, "--lvl": level } as CSSProperties;
+
+  return (
+    <span className={`zinchef${speaking ? " zinchef--speaking" : ""}`} aria-hidden>
+      <img className="zinchef-body" src="/robots/zin-chef.webp" alt="" width={176} height={264} />
+      <span className={`zinchef-eyes${closing ? " closing" : ""}`} style={eyesStyle}>
+        <span className="zinchef-eye zinchef-eye--l"><i className="zinchef-glow" /><i className="zinchef-lid" /></span>
+        <span className="zinchef-eye zinchef-eye--r"><i className="zinchef-glow" /><i className="zinchef-lid" /></span>
+      </span>
+    </span>
+  );
 }
 
 const BAR_COUNT = 22;
@@ -645,12 +691,12 @@ export function AgentsLiveRoom({ agents = LIVE_AGENTS }: { agents?: LiveAgent[] 
           <div className="al-hero-row">
             <button
               type="button"
-              className={`al-avatar al-avatar--robot${speaking ? " speaking" : ""}`}
+              className={`al-avatar al-avatar--robot${agent.boss ? " zinchef-btn" : ""}${speaking ? " speaking" : ""}`}
               onClick={() => void speak(`Salam! ana ${agent.nameAr} — t9addar tsa2elni fhad l'majal: ${agent.roleAr}. أنا هنا.`, agent.id)}
               aria-label={`${agent.nameFr} — كليكي باش يسلّم عليك بصوت`}
               title="كليكي عليا — غادي نسلم عليك بصوت"
             >
-              <img src={robotFor(agent)} alt={agent.nameFr} />
+              {agent.boss ? <ZinChefRobot level={level} speaking={speaking} /> : <img src={robotFor(agent)} alt={agent.nameFr} />}
             </button>
             <div>
               <div className="al-hero-name">{agent.nameFr}<small>{agent.nameAr}</small></div>
@@ -777,7 +823,7 @@ export function AgentsLiveRoom({ agents = LIVE_AGENTS }: { agents?: LiveAgent[] 
               style={{ ["--agent-color" as string]: findAgent(agentCall.id).color }}
               aria-hidden
             >
-              <img src={robotFor(findAgent(agentCall.id))} alt="" />
+              {findAgent(agentCall.id).boss ? <ZinChefRobot level={level} speaking={speakingAgent === agentCall.id} /> : <img src={robotFor(findAgent(agentCall.id))} alt="" />}
             </div>
             <div className="al-modal-title">{findAgent(agentCall.id).nameFr} <small>{findAgent(agentCall.id).nameAr}</small></div>
             <div className="al-callstate">
