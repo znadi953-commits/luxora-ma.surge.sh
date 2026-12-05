@@ -1684,6 +1684,15 @@ export function ChatClient() {
                 🧰<span className="rt-tool-label">Tools</span>
               </button>
               <AgentMenu variant="tool" />
+              <Link
+                href="/agents-live"
+                className="rt-tool rt-tool--live"
+                title="Zin Live — غرفة الوكلاء الحيّة: كلّم فريق النشاط التقني مباشرة بالصوت"
+                aria-label="Zin Live — غرفة الوكلاء الحيّة"
+              >
+                <span className="rt-live-dot" aria-hidden />
+                <span className="rt-tool-label">Zin Live</span>
+              </Link>
               <ChatAgentHub
                 variant="tool"
                 onSendChatPrompt={(p) => {

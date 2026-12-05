@@ -822,8 +822,3 @@ body:has(.zcs-simple) { background: #0a0618; }
   display: inline-grid !important; place-items: center;
 }
 
-/* LIVE button inside /chat — twin of .zsm-btn, Zin lime skin */
-.zla-btn { position: fixed; top: calc(12px + env(safe-area-inset-top)); left: 66px; z-index: 90; display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 9px 15px; border-radius: 999px; border: 1.5px solid #c6f52e; background: linear-gradient(135deg, #14101f, #07070a); color: #c6f52e; font-size: 13px; font-weight: 900; letter-spacing: .03em; text-decoration: none; box-shadow: 0 10px 30px rgba(123, 63, 242, .35); transition: transform .18s ease, box-shadow .18s ease; }
-.zla-btn:hover { transform: translateY(-1px) scale(1.04); box-shadow: 0 14px 36px rgba(198, 245, 46, .28); }
-.zla-dot { width: 9px; height: 9px; border-radius: 50%; background: #ef4444; box-shadow: 0 0 10px rgba(239, 68, 68, .75); animation: zla-blink 1.15s steps(2, start) infinite; }
-@keyframes zla-blink { to { visibility: hidden; } }
