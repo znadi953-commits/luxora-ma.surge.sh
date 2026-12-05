@@ -1,0 +1,253 @@
+/* manygpt.css — le skin « ManyGPT » (d'après les captures du propriétaire) :
+   fond noir de jais, sidebar arrondie, glow cyan→bleu, halo neural, pointeur
+   d'accueil « Bonsoir, Prénom ». Chargé uniquement par /chat.
+   Activé via la classe .manygpt sur le conteneur .rt du chat connecté. */
+
+.manygpt {
+  --bg: #050505;
+  --s1: #0d0d0d;
+  --s2: #141414;
+  --s3: #1c1c1c;
+  --s4: #232323;
+  --line: rgba(255, 255, 255, 0.07);
+  --line-2: rgba(255, 255, 255, 0.12);
+  --tx: #e8e8e8;
+  --tx2: #a3a3a3;
+  --tx3: #6d6d6d;
+  --cy: #67e8f9;
+  --bl: #3b82f6;
+  --ok: #4ade80;
+  --warn: #ffd479;
+  --bad: #ff7a7a;
+  background: var(--bg);
+  color: var(--tx);
+}
+.manygpt :focus-visible { outline: 2px solid var(--cy); outline-offset: 2px; border-radius: 6px; }
+
+.manygpt .rt-chat { background: var(--bg); height: 100dvh; }
+
+/* ── sidebar (à la ManyGPT) ─────────────────────────────── */
+.manygpt .rt-side {
+  background: var(--s1);
+  border-right: 1px solid var(--line);
+  padding: 12px 10px;
+  gap: 4px;
+  display: flex;
+  flex-direction: column;
+}
+.manygpt .rt-side-brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px 12px; }
+.manygpt .rt-side-logo {
+  width: 28px; height: 28px; border-radius: 9px;
+  background: linear-gradient(135deg, #67e8f9 0%, #3b82f6 100%);
+  color: #04121f; display: grid; place-items: center;
+  font-size: 16px; font-weight: 900;
+  box-shadow: 0 0 18px rgba(59, 130, 246, 0.45);
+}
+.manygpt .rt-side-name {
+  font-size: 17px; font-weight: 800; letter-spacing: -0.03em; color: #fff;
+}
+.manygpt .rt-side-sub { display: none; }
+.manygpt .rt-side-collapse {
+  margin-left: auto; width: 30px; height: 30px;
+  display: grid; place-items: center;
+  border: 0; background: transparent; color: var(--tx2);
+  border-radius: 8px; cursor: pointer;
+}
+.manygpt .rt-side-collapse:hover { background: var(--s3); color: var(--tx); }
+
+.manygpt .rt-nav-item {
+  display: flex; align-items: center; gap: 12px;
+  height: 36px; padding: 0 10px; border-radius: 9px;
+  color: var(--tx); font-size: 13.5px; font-weight: 470;
+  text-decoration: none; border: 0; background: transparent;
+  cursor: pointer; width: 100%; text-align: left;
+}
+.manygpt .rt-nav-item:hover { background: var(--s3); }
+.manygpt .rt-nav-item svg { width: 17px; height: 17px; flex: 0 0 auto; }
+
+.manygpt .rt-side-label {
+  padding: 12px 10px 4px; font-size: 10.5px; font-weight: 600;
+  letter-spacing: 0.14em; text-transform: uppercase; color: var(--tx3);
+  user-select: none;
+}
+
+.manygpt .rt-side-list { gap: 1px; }
+.manygpt .rt-side-item {
+  border-radius: 9px; padding: 8px 10px; min-height: 34px;
+  font-size: 13px; color: var(--tx2);
+  background: transparent; border: 0; align-items: center;
+}
+.manygpt .rt-side-item:hover { background: var(--s3); color: var(--tx); }
+.manygpt .rt-side-item[aria-current="true"] { background: var(--s3); color: #fff; }
+.manygpt .rt-side-del { color: var(--tx3); }
+.manygpt .rt-side-del:hover { color: #fff; background: var(--s4); }
+
+.manygpt .rt-search {
+  width: 100%; height: 34px;
+  border: 0; background: transparent;
+  border-radius: 9px; padding: 0 12px 0 34px;
+  color: var(--tx); font-size: 13px; outline: none;
+}
+.manygpt .rt-search::placeholder { color: var(--tx3); }
+.manygpt .rt-search:hover, .manygpt .rt-search:focus { background: var(--s3); }
+.manygpt .rt-search-wrap { position: relative; padding: 0 2px; }
+.manygpt .rt-search-wrap svg {
+  position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+  width: 15px; height: 15px; color: var(--tx3); pointer-events: none;
+}
+
+.manygpt .rt-side .rt-btn--primary { display: none; }
+
+/* outils studio — rangée 2 colonnes resserrée */
+.manygpt .rt-side-tools { gap: 2px; }
+.manygpt .rt-side-tools .rt-btn {
+  width: 100%; justify-content: flex-start; gap: 10px;
+  height: 32px; padding: 0 10px; border: 0; background: transparent;
+  border-radius: 9px; color: var(--tx2); font-size: 12.5px; font-weight: 470;
+}
+.manygpt .rt-side-tools .rt-btn:hover { background: var(--s3); color: var(--tx); }
+
+/* bannière upgrade — pilule discrète */
+.manygpt .rt-upgrade-banner {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  height: 36px; margin: 6px 2px 2px;
+  border-radius: 999px; background: var(--s3); color: var(--tx);
+  border: 1px solid var(--line-2);
+  font-size: 12.5px; font-weight: 600; text-decoration: none;
+}
+.manygpt .rt-upgrade-banner:hover { background: var(--s4); border-color: rgba(255,255,255,0.2); color: #fff; }
+
+/* footer utilisateur — avatar + badge LIFETIME/plan façon ManyGPT */
+.manygpt .rt-side-foot {
+  margin-top: auto;
+  display: flex; align-items: center; gap: 10px;
+  padding: 12px 10px;
+  border-top: 1px solid var(--line);
+}
+.manygpt .rt-avatar {
+  width: 32px; height: 32px; border-radius: 999px;
+  display: grid; place-items: center;
+  font-size: 13px; font-weight: 800; color: #04121f;
+  background: linear-gradient(135deg, #67e8f9, #3b82f6);
+  flex: 0 0 auto; text-transform: uppercase;
+}
+.manygpt .rt-side-user { display: flex; flex-direction: column; min-width: 0; }
+.manygpt .rt-side-user b { font-size: 13px; font-weight: 560; color: var(--tx); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.manygpt .rt-side-user span { font-size: 10px; color: var(--tx3); text-transform: uppercase; letter-spacing: 0.1em; }
+.manygpt .rt-foot-logout {
+  margin-left: auto; width: 32px; height: 32px;
+  border-radius: 9px; display: grid; place-items: center;
+  border: 0; background: transparent; color: var(--tx2); cursor: pointer; flex: 0 0 auto;
+}
+.manygpt .rt-foot-logout:hover { background: var(--s3); color: #fecaca; }
+
+/* ── zone principale ─────────────────────────────────────── */
+.manygpt .rt-main { background: var(--bg); }
+.manygpt .rt-head { background: transparent; border: 0; height: 52px; padding: 0 14px; gap: 8px; }
+@media (min-width: 821px) {
+  .manygpt .rt-head { display: none; }
+}
+.manygpt .rt-head .rt-side-toggle { border-radius: 10px; }
+.manygpt .rt-head .rt-side-toggle:hover { background: var(--s3); }
+@media (max-width: 820px) {
+  .manygpt .rt-head { display: flex; }
+}
+
+.manygpt .rt-thread-inner { max-width: 740px; padding: 0 24px; }
+
+/* ── accueil façon ManyGPT : halo neural + greeting ─────── */
+.manygpt .rt-empty { padding-top: 11vh; gap: 12px; align-items: center; }
+.manygpt .mgh-home { position: relative; }
+.manygpt .mgh-logo {
+  width: 68px; height: 68px; border-radius: 20px;
+  display: grid; place-items: center; font-size: 38px; color: #04121f;
+  background: linear-gradient(135deg, #67e8f9, #3b82f6);
+  box-shadow: 0 0 60px rgba(59, 130, 246, 0.5), 0 0 140px rgba(103, 232, 249, 0.25);
+  margin-bottom: 10px;
+}
+.manygpt .mgh-home h1 {
+  font-size: clamp(30px, 4.6vw, 44px); line-height: 1.12; font-weight: 800;
+  letter-spacing: -0.035em; color: #fff; margin: 0; text-align: center;
+}
+.manygpt .mgh-tag { color: var(--tx2); font-size: 14.5px; margin: 0; }
+.manygpt .rt-error { font-size: 13px; }
+
+/* bulles */
+.manygpt .rt-msg--user .rt-bubble {
+  background: var(--s3); color: var(--tx);
+  border-radius: 20px; padding: 10px 17px; font-size: 14.5px; max-width: 620px;
+}
+
+/* ── composer (à la ManyGPT) ─────────────────────────────── */
+.manygpt .rt-composer { background: transparent; border: 0; }
+.manygpt .rt-composer-box {
+  background: var(--s2);
+  border: 1px solid var(--line-2);
+  border-radius: 24px;
+  box-shadow: 0 0 0 1px rgba(0,0,0,0.4), 0 18px 60px rgba(0, 0, 0, 0.55), 0 0 90px rgba(59, 130, 246, 0.08);
+  padding: 8px 10px 10px;
+}
+.manygpt .rt-composer-box:focus-within { border-color: rgba(103, 232, 249, 0.35); }
+.manygpt .rt-composer-box[data-drag="true"] { border-color: var(--ok); }
+.manygpt .rt-composer textarea {
+  background: transparent; color: var(--tx);
+  font-size: 15px; line-height: 1.55; padding: 8px 6px 2px; min-height: 28px;
+}
+.manygpt .rt-composer textarea::placeholder { color: var(--tx3); }
+
+.manygpt .rt-modes { gap: 6px; padding: 4px 2px 2px; }
+.manygpt .rt-mode {
+  height: 30px; padding: 0 12px; border-radius: 999px;
+  border: 1px solid rgba(255,255,255,0.09); background: transparent;
+  color: var(--tx2); font-size: 12px;
+}
+.manygpt .rt-mode:hover { border-color: rgba(255,255,255,0.2); color: var(--tx); }
+.manygpt .rt-mode[aria-checked="true"] { background: var(--s4); border-color: rgba(103,232,249,.35); color: var(--cy); }
+
+.manygpt .rt-tool {
+  width: 32px; height: 32px; border-radius: 999px;
+  color: var(--tx2); border: 0; background: transparent;
+}
+.manygpt .rt-tool:hover:not(:disabled) { background: var(--s4); color: var(--cy); }
+.manygpt .rt-tool[aria-pressed="true"] { background: rgba(103, 232, 249, 0.12); color: var(--cy); }
+.manygpt .rt-tool-label { display: none; }
+.manygpt .rt-tool--live { border: 0; background: var(--s4); }
+
+.manygpt .rt-send {
+  width: 34px; height: 34px; border-radius: 999px;
+  background: #ececec; border: 0;
+  display: grid; place-items: center;
+  transition: background 0.15s ease, transform 0.06s ease;
+}
+.manygpt .rt-send svg { width: 18px; height: 18px; stroke: #0d0d0d; stroke-width: 2.3; }
+.manygpt .rt-send:hover { background: #ffffff; }
+.manygpt .rt-send:active { transform: scale(0.94); }
+.manygpt .rt-send:disabled { background: var(--s4); }
+.manygpt .rt-send:disabled svg { stroke: #5f5f5f; }
+
+/* dialogues */
+.manygpt .rt-dialog, .manygpt [role="dialog"] {
+  background: #0d0d0d; border: 1px solid var(--s4); border-radius: 18px;
+}
+
+/* scrollbars */
+.manygpt ::-webkit-scrollbar { width: 9px; height: 9px; }
+.manygpt ::-webkit-scrollbar-thumb { background: #232323; border-radius: 999px; }
+.manygpt ::-webkit-scrollbar-track { background: transparent; }
+
+.manygpt .rt-head-model {
+  max-width: 225px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+/* chrome flottant du site — ramené dans le noir */
+body:has(.manygpt) .zsm-btn {
+  top: 12px; left: 12px; width: 42px; height: 42px;
+  background: #141414; border: 1px solid var(--line-2);
+  color: var(--tx2); backdrop-filter: blur(10px); border-radius: 12px;
+}
+body:has(.manygpt) .zlo-out { display: none; } /* logout dans le footer sidebar */
+
+@media (max-width: 900px) {
+  .manygpt .rt-thread-inner { padding: 0 10px; }
+  .manygpt .rt-empty { padding-top: 6vh; }
+}

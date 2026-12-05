@@ -67,14 +67,6 @@ const MODES: { id: Mode; label: string; placeholder: string }[] = [
   { id: "film", label: "🎞️ Film", placeholder: "Décrivez le court-métrage en code (sujet, 9:16 ou 16:9, 15–45 s)… ou choisissez parmi 157 styles sur la page Films" },
 ];
 
-const SUGGESTIONS: { text: string; mode: Mode; web?: boolean }[] = [
-  { text: "🌐 Construire un site pour un restaurant marocain à Casablanca : menu, photos et réservation", mode: "site" },
-  { text: "🎞️ Film : 15 secondes, vertical — Chefchaouen, la ville bleue, en aquarelle", mode: "film" },
-  { text: "🖼️ Image : des chameaux dans le désert de Merzouga au coucher du soleil, style cinématique", mode: "image" },
-  { text: "🎬 Vidéo : les vagues d'Essaouira, au ralenti, heure dorée", mode: "video" },
-  { text: "📊 Dessine un diagramme des étapes pour ouvrir un snack à Casablanca", mode: "auto" },
-  { text: "📰 Quoi de neuf au Maroc aujourd'hui ? (web)", mode: "auto", web: true },
-];
 
 const PROVIDER_LABELS: Record<string, string> = {
   pollinations: "Pollinations",
@@ -209,31 +201,48 @@ function MagnifierIcon() {
   );
 }
 
-function AgentsGridIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <rect x="3.5" y="3.5" width="7" height="7" rx="2" />
-      <rect x="13.5" y="3.5" width="7" height="7" rx="2" />
-      <rect x="3.5" y="13.5" width="7" height="7" rx="2" />
-      <rect x="13.5" y="13.5" width="7" height="7" rx="2" />
-    </svg>
-  );
-}
-
-function GearIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <circle cx="12" cy="12" r="3.1" />
-      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
-    </svg>
-  );
-}
-
 function LogOutIcon() {
   return (
     <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
       <path d="M14 7V5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-2" />
       <path d="M17 12h5M19.5 9.5 22 12l-2.5 2.5" />
+    </svg>
+  );
+}
+
+function MediaImageIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <rect x="3" y="5" width="18" height="14" rx="2" />
+      <circle cx="8.5" cy="10" r="1.4" />
+      <path d="m21 15-4.5-4.5a2 2 0 0 0-2.8 0L9 15" />
+    </svg>
+  );
+}
+
+function KeyIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <circle cx="7.5" cy="15.5" r="4" />
+      <path d="m10.5 12.5 9-9M17 6l3 3M14 9l2.5 2.5" />
+    </svg>
+  );
+}
+
+function TagIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z" />
+      <circle cx="7.5" cy="7.5" r="1.3" />
+    </svg>
+  );
+}
+
+function BrainIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M9.5 4.5A2.8 2.8 0 0 0 6.7 7.3 3 3 0 0 0 4.2 10a3 3 0 0 0 .9 3.4 3 3 0 0 0-.4 2.6 3 3 0 0 0 2.5 2.5A3 3 0 0 0 10.2 21a3 3 0 0 0 1.8-.9V6.4a2.9 2.9 0 0 0-2.5-1.9Z" />
+      <path d="M14.5 4.5A2.8 2.8 0 0 1 17.3 7.3a3 3 0 0 1 2.5 2.7 3 3 0 0 1-.9 3.4 3 3 0 0 1 .4 2.6 3 3 0 0 1-2.5 2.5A3 3 0 0 1 13.8 21a3 3 0 0 1-1.8-.9" />
     </svg>
   );
 }
@@ -633,6 +642,9 @@ function previewTitle(html: string): string {
 
 export function ChatClient() {
   const me = useSession().me;
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? "Bonjour" : hour < 18 ? "Bon après-midi" : "Bonsoir";
+  const firstName = (me?.name ?? "").trim().split(/\s+/)[0] ?? "";
   const isAdmin = me?.role === "admin";
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [currentId, setCurrentId] = useState<string | null>(null);
@@ -1388,19 +1400,28 @@ export function ChatClient() {
           <PencilSquareIcon />
           Nouveau chat
         </button>
+        <Link href="/media" className="rt-nav-item" title="Galerie d'images et médias vérifiés">
+          <MediaImageIcon />
+          Galerie d&apos;images
+        </Link>
+        <Link href="/account" className="rt-nav-item" title="Profil, sécurité et clés de votre compte">
+          <KeyIcon />
+          Clés API
+        </Link>
+        <Link href="/billing" className="rt-nav-item">
+          <TagIcon />
+          Tarifs
+        </Link>
+        <Link href="/memory" className="rt-nav-item" title="Une mémoire partagée entre tous les modèles">
+          <BrainIcon />
+          Mémoires
+        </Link>
+        <p className="rt-side-label">Récents</p>
         <div className="rt-search-wrap">
           <MagnifierIcon />
-          <input id="rt-search-input" className="rt-search" type="search" placeholder="Rechercher" value={search} onChange={(event) => setSearch(event.target.value)} aria-label="Rechercher dans les conversations" />
+          <input id="rt-search-input" className="rt-search" type="search" placeholder="Rechercher des messages" value={search} onChange={(event) => setSearch(event.target.value)} aria-label="Rechercher dans les conversations" />
         </div>
-        <Link href="/agents-live" className="rt-nav-item">
-          <AgentsGridIcon />
-          Explorer les agents
-        </Link>
-        <Link href="/account" className="rt-nav-item">
-          <GearIcon />
-          Paramètres
-        </Link>
-        <p className="rt-side-label">Aujourd&apos;hui</p>
+        <p className="rt-side-label">Chats</p>
         <div className="rt-side-list">
           {shown.length ? (
             shown.map((conversation) => (
@@ -1442,7 +1463,11 @@ export function ChatClient() {
             </p>
           )}
         </div>
+        <p className="rt-side-label">Studio</p>
         <div className="rt-side-tools">
+          <Link href="/agents-live" className="rt-btn rt-btn--ghost rt-btn--sm" style={{ textDecoration: "none" }}>
+            🧭 Agents
+          </Link>
           <button type="button" className="rt-btn rt-btn--ghost rt-btn--sm" onClick={() => setDialog("assistants")}>
             🤖 Assistants
           </button>
@@ -1574,14 +1599,12 @@ export function ChatClient() {
         >
           <div className="rt-thread-inner">
             {!path.length ? (
-              <div className="rt-empty">
+              <div className="rt-empty mgh-home">
                 {assistant.id === DEFAULT_ASSISTANT_ID ? (
                   <>
-                    <p className="rt-empty-hi">Zin ✦ Studio</p>
-                    <h1>Comment puis-je vous aider&nbsp;?</h1>
-                    <p className="rt-muted">
-                      Demandez n&apos;importe quoi — ou un <b>site / app</b>, une <b>image</b>, une <b>vidéo</b>, un <b>diagramme</b>. Joignez <b>📎 images ou PDFs</b>, activez <b>🌐 Web</b> pour l&apos;actualité, tapez <b>/</b> pour vos prompts. Toutes les langues.
-                    </p>
+                    <div className="mgh-logo" aria-hidden>✺</div>
+                    <h1 suppressHydrationWarning>{greeting}{firstName ? `, ${firstName}` : ""}</h1>
+                    <p className="mgh-tag">Votre contexte vous suit — d&apos;un modèle à l&apos;autre.</p>
                   </>
                 ) : (
                   <>
@@ -1602,32 +1625,6 @@ export function ChatClient() {
                     )}
                   </p>
                 ) : null}
-                <div className="rt-chips">
-                  {assistant.starters.length
-                    ? assistant.starters.map((starter) => (
-                        <button key={starter} type="button" className="rt-chip" onClick={() => void send(starter, "auto")} disabled={busy}>
-                          {starter}
-                        </button>
-                      ))
-                    : SUGGESTIONS.map((suggestion) => (
-                        <button
-                          key={suggestion.text}
-                          type="button"
-                          className="rt-chip"
-                          onClick={() => {
-                            if (suggestion.web) setWeb(true);
-                            void send(suggestion.text.replace(/\s*\(web\)$/, ""), suggestion.mode);
-                          }}
-                          disabled={busy}
-                        >
-                          {suggestion.text}
-                        </button>
-                      ))}
-                </div>
-                <Link href="/agents-live" className="rt-live-link">
-                  <span className="rt-live-dot" aria-hidden />
-                  Essayer <b>&nbsp;Zin Live&nbsp;</b> — la salle des agents en direct
-                </Link>
               </div>
             ) : (
               path.map((message) => {

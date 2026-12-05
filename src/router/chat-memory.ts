@@ -47,6 +47,19 @@ export async function addMemory(userId: string, text: string): Promise<boolean> 
   }
 }
 
+/** Supprimer UN souvenir — toujours scopé user_id : on n'efface jamais la mémoire de quelqu'un d'autre. */
+export async function deleteMemory(userId: string, id: number): Promise<boolean> {
+  try {
+    const rows = await query<{ id: number }>(
+      `delete from ${t("chat_memories")} where id = $1 and user_id = $2 returning id`,
+      [id, userId],
+    );
+    return rows.length > 0;
+  } catch {
+    return false;
+  }
+}
+
 export async function clearMemories(userId: string): Promise<number> {
   try {
     const rows = await query<{ count: string }>(

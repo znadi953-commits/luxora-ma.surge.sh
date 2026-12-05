@@ -9,7 +9,7 @@ import { ChatMic } from "@/voice-ui/chat-mic";
 import { AiTransparencyBar } from "@/handoff/human-handoff";
 
 import "@/router-ui/router-ui.css";
-import "@/router-ui/chatgpt.css";
+import "@/router-ui/manygpt.css";
 import { AgentMenu } from "@/chat-simple/agent-menu";
 import { ChatAgentHub } from "@/chatagent/hub";
 import { DarijaOnboarding } from "@/chat-simple/darija-onboarding";
@@ -38,7 +38,7 @@ export function SimpleChat() {
 
   if (me) {
     return (
-      <div className="rt cgpt">
+      <div className="rt manygpt">
         <DarijaOnboarding />
         <ChatClient />
         <SiteMenu />
