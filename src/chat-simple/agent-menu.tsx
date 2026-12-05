@@ -31,12 +31,10 @@ function Group({ title, href, children }: { title: string; href: string; childre
   );
 }
 
-function Card({ name, role, href }: { name: string; role: string; href: string }) {
+function Card({ name, role, href, robot }: { name: string; role: string; href: string; robot: string }) {
   return (
     <Link href={href} className="zam-card">
-      <span className="zam-orb" aria-hidden>
-        {name.trim().charAt(0).toUpperCase()}
-      </span>
+      <img className="zam-orb zam-orb--robot" src={robot} alt="" width={46} height={46} loading="lazy" />
       <span className="zam-card-text">
         <b>{name}</b>
         <span>{role}</span>
@@ -105,10 +103,10 @@ export function AgentMenu({ variant = "floating" }: { variant?: "floating" | "to
             {!needle && (
               <>
                 <Group title="L'agent principal" href="/agent">
-                  <Card name="Zin Agent" role="L'agent qui exécute : recherche, site, image, vidéo, leads — chaque outil nommé" href="/agent" />
+                  <Card name="Zin Agent" role="L'agent qui exécute : recherche, site, image, vidéo, leads — chaque outil nommé" href="/agent" robot="/robots/zin-core.jpg" />
                 </Group>
                 <Group title="L'équipe complète · 25 agents" href="/team">
-                  <Card name="Les 25 agents" role="Marketing, ventes, opérations, design, polyvalents — la carte de toute l'équipe" href="/team" />
+                  <Card name="Les 25 agents" role="Marketing, ventes, opérations, design, polyvalents — la carte de toute l'équipe" href="/team" robot="/robots/equipe.jpg" />
                 </Group>
               </>
             )}
@@ -116,7 +114,7 @@ export function AgentMenu({ variant = "floating" }: { variant?: "floating" | "to
             {graph.length ? (
               <Group title={`L'équipe graphe · ${graph.length}`} href="/agents">
                 {graph.map((n) => (
-                  <Card key={n} name={n} role="Nœud du graphe, checkpointé" href="/agents" />
+                  <Card key={n} name={n} role="Nœud du graphe, checkpointé" href="/agents" robot="/robots/graphe.jpg" />
                 ))}
               </Group>
             ) : null}
@@ -124,7 +122,7 @@ export function AgentMenu({ variant = "floating" }: { variant?: "floating" | "to
             {crew.length ? (
               <Group title={`L'équipe · ${crew.length} agents`} href="/equipe">
                 {crew.map((a) => (
-                  <Card key={a.id} name={a.name} role={a.role.fr} href="/equipe" />
+                  <Card key={a.id} name={a.name} role={a.role.fr} href="/equipe" robot="/robots/equipe.jpg" />
                 ))}
               </Group>
             ) : null}
@@ -132,7 +130,7 @@ export function AgentMenu({ variant = "floating" }: { variant?: "floating" | "to
             {roles.length ? (
               <Group title={`Le bureau · ${roles.length} rôles`} href="/bureau">
                 {roles.map((r) => (
-                  <Card key={r.id} name={r.name} role={r.title.fr} href="/bureau" />
+                  <Card key={r.id} name={r.name} role={r.title.fr} href="/bureau" robot="/robots/bureau.jpg" />
                 ))}
               </Group>
             ) : null}
@@ -140,7 +138,7 @@ export function AgentMenu({ variant = "floating" }: { variant?: "floating" | "to
             {roster.length ? (
               <Group title={`La boucle · ${roster.length} workers`} href="/agents">
                 {roster.map((w) => (
-                  <Card key={w.id} name={w.name} role={w.role} href="/agents" />
+                  <Card key={w.id} name={w.name} role={w.role} href="/agents" robot="/robots/ouvrier.jpg" />
                 ))}
               </Group>
             ) : null}
@@ -148,7 +146,7 @@ export function AgentMenu({ variant = "floating" }: { variant?: "floating" | "to
             {products.length ? (
               <Group title="Agents produits" href="/nexus">
                 {products.map((p) => (
-                  <Card key={p.name} name={p.name} role={p.role} href={p.href} />
+                  <Card key={p.name} name={p.name} role={p.role} href={p.href} robot="/robots/produit.jpg" />
                 ))}
               </Group>
             ) : null}

@@ -822,3 +822,6 @@ body:has(.zcs-simple) { background: #0a0618; }
   display: inline-grid !important; place-items: center;
 }
 
+
+/* روبوتات الوكلاء (توليد 3D) — نفس هوية «Orbi» */
+.zam-orb--robot { padding: 0; border-radius: 12px; overflow: hidden; background: #0b1120; border: 1px solid rgba(255, 255, 255, 0.14); object-fit: cover; box-shadow: 0 8px 22px rgba(20, 30, 60, 0.45); }

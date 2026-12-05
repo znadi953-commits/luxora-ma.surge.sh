@@ -12,72 +12,19 @@ import { transcribeAudio } from "@/voice-ui/audio";
 type ChatMsg = { id: number; who: "user" | "agent"; agentId?: string; text: string; error?: boolean; note?: boolean };
 type CallState = "idle" | "waiting" | "connected";
 
-const EMOJI: Record<string, string> = {
-  boss: "👑",
-  devops: "🚀",
-  guard: "🛡️",
-  receptionniste: "☎️",
-  qualite: "🔎",
-  metrics: "📊",
-  content: "🎬",
-  "zin-agent": "⚡",
-  "graphe-intake": "📥",
-  "graphe-planner": "🗺️",
-  "graphe-supervisor": "🛂",
-  "graphe-researcher": "🔍",
-  "graphe-worker": "🛠️",
-  "graphe-critic": "🪓",
-  "graphe-approval": "🚦",
-  "graphe-writer": "✍️",
-  "bureau-receveur": "📥",
-  "bureau-architecte": "🏛️",
-  "bureau-chercheuse": "🔬",
-  "bureau-codeur": "🧑‍💻",
-  "bureau-operateur": "⚙️",
-  "bureau-memoire": "🧠",
-  "bureau-generatif": "✨",
-  "bureau-guichet": "💰",
-  "equipe-atelier": "🏗️",
-  "equipe-guichet": "🛎️",
-  "equipe-vigie": "👁️",
-  "equipe-scribe": "📝",
-  "roster-researcher": "🔎",
-  "roster-lead-finder": "🎯",
-  "roster-summarizer": "🗜️",
-  "roster-copywriter": "📣",
-  "roster-memory-keeper": "🧠",
-  "roster-email-writer": "📧",
-  "roster-post-writer": "📮",
-  "roster-data-analyst": "📈",
-  "roster-fact-checker": "✅",
-  "roster-support-agent": "🎧",
-  "roster-data-runner": "🛢️",
-  "roster-outreach": "🤝",
-  "roster-seo-writer": "🌐",
-  "roster-news-scanner": "📰",
-  "roster-translator": "🌍",
-  "produit-site-agent": "🤖",
-  "produit-clone-persona": "🪞",
-  "produit-bug-fixer": "🐞",
-  "produit-contract-intelligence": "📑",
-  "produit-gestion-locative": "🏠",
-  "produit-drone-insight": "🚁",
-  "produit-robot-polyvalent": "🦾",
-  "produit-production": "🏭",
-  "produit-receptionniste": "📞",
-  "produit-phone-guard": "📱",
-  "produit-lead-catcher": "🧲",
-  "produit-site-doctor": "🩺",
+const ROBOT: Record<string, string> = {
+  core: "/robots/zin-core.jpg",
+  bureau: "/robots/bureau.jpg",
+  equipe: "/robots/equipe.jpg",
+  graphe: "/robots/graphe.jpg",
+  ouvrier: "/robots/ouvrier.jpg",
+  produit: "/robots/produit.jpg",
+  technique: "/robots/technique.jpg",
 };
 
-function agentEmoji(id: string): string {
-  if (EMOJI[id]) return EMOJI[id];
-  if (id.startsWith("graphe-")) return "🧩";
-  if (id.startsWith("roster-")) return "💼";
-  if (id.startsWith("bureau-")) return "🏛️";
-  if (id.startsWith("produit-")) return "📦";
-  if (id.startsWith("equipe-")) return "🍽️";
-  return "🤖";
+function robotFor(agent: LiveAgent): string {
+  if (agent.boss) return "/robots/zin-core.jpg";
+  return ROBOT[agent.domain ?? "technique"] ?? "/robots/technique.jpg";
 }
 
 const BAR_COUNT = 22;
@@ -696,7 +643,7 @@ export function AgentsLiveRoom({ agents = LIVE_AGENTS }: { agents?: LiveAgent[] 
         <section className={`al-hero${speaking ? "" : " idle"}`} style={agentStyle} aria-live="polite">
           {agent.boss ? <span className="al-hero-badge">👑 كبير الموقع · ⚡ Zin (default)</span> : null}
           <div className="al-hero-row">
-            <div className="al-avatar" aria-hidden>{agentEmoji(agent.id)}</div>
+            <div className="al-avatar al-avatar--robot" aria-hidden><img src={robotFor(agent)} alt="" /></div>
             <div>
               <div className="al-hero-name">{agent.nameFr}<small>{agent.nameAr}</small></div>
               <p className="al-hero-role">{agent.roleAr} · <span style={{ opacity: .8 }}>{agent.mission}</span></p>
@@ -777,7 +724,7 @@ export function AgentsLiveRoom({ agents = LIVE_AGENTS }: { agents?: LiveAgent[] 
           return (
             <button key={candidate.id} type="button" className={`al-tile${active ? " on" : ""}`} style={style} onClick={() => setAgentId(candidate.id)} aria-pressed={active} title={`${candidate.nameAr} — ${candidate.roleFr}`}>
               {candidate.boss ? <span className="al-tile-boss" aria-hidden>👑</span> : null}
-              <span className="al-tile-emoji" aria-hidden>{agentEmoji(candidate.id)}</span>
+              <img className="al-tile-robot" src={robotFor(candidate)} alt="" loading="lazy" />
               <span className="al-tile-name">{candidate.nameAr}</span>
               <span className="al-tile-code">📞 {agentCode(candidate.id)}</span>
             </button>
@@ -816,7 +763,8 @@ export function AgentsLiveRoom({ agents = LIVE_AGENTS }: { agents?: LiveAgent[] 
         <div className="al-modal al-acall" role="dialog" aria-modal="true" aria-label={`مكالمة مع ${findAgent(agentCall.id).nameFr}`}>
           <div className="al-modal-card al-acall-card">
             <button type="button" className="al-modal-x" onClick={hangupAgentCall} aria-label="سد المكالمة">✕</button>
-            <div className="al-acall-avatar" style={{ ["--agent-color" as string]: findAgent(agentCall.id).color }} aria-hidden>{agentEmoji(agentCall.id)}</div>
+            <img src="/robots/orb.jpg" className="al-acall-orb" alt="" aria-hidden />
+            <div className="al-acall-avatar" style={{ ["--agent-color" as string]: findAgent(agentCall.id).color }} aria-hidden><img src={robotFor(findAgent(agentCall.id))} alt="" /></div>
             <div className="al-modal-title">{findAgent(agentCall.id).nameFr} <small>{findAgent(agentCall.id).nameAr}</small></div>
             <div className="al-callstate">
               {agentCall.stage === "ringing" ? "📞 يرنّ…" : `✅ متصل — ⏱ ${String(Math.floor(acElapsed / 60)).padStart(2, "0")}:${String(acElapsed % 60).padStart(2, "0")}`}
