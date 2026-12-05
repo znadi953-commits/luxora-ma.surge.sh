@@ -1406,3 +1406,4 @@ Demande du proprio : « Kaml akhdma » (finis le travail). FAIT :
   • room.tsx: ChatMsg.trace + فقاعات <details className="al-kawalis"> «🧠 الكواليس — N خطوات» (gold border RTL، أسماء + أدوار + مدة كل مرحلة). سؤال الزبون صار جاوبو lكبير وراه d lفريق من كواليس.
 - تحقق محلي (dev + forge cookie): السؤال «بغيت خطة هبوط… 30 يوم» رجع unified reply من Le Grand Chef مع الكواليس: Plan 4.3s → مسؤول النشر 2.4s → المحلل timeout/route (graceful — «مشي ليه») → تدقيق 3.2s مع نقاط قوة/ضعف → تجميع. tsc فوق Vercel فقط (الـsandbox فيه غير 2GB — tsc المحلي قتل OOM؛ استبدلت بـ esbuild syntax checks + next build على Vercel).
 - npm ci رجع node_modules (الماب بقا خارج اللقطة)؛ git status = التغييرات فظيعة فقط (scripts mode drift 755 كما العادة).
+- **2026-12-05 (08:30)** — نشر prod: bfl5ar3ho (alias blush) — orchestration lكبير فprod. / 200 · /agents-live 307. git: origin رجع يتسجل (اللقطة مسحات .git/config). commit 18cc4aa.
