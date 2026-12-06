@@ -1401,6 +1401,10 @@ export function ChatClient() {
           <PencilSquareIcon />
           Nouveau chat
         </button>
+        <Link href="/copilot" className="rt-nav-item" title="Zin Copilot — la version app : voix, web et écran noir installable sur téléphone">
+          <span aria-hidden style={{ fontSize: 18, lineHeight: 1 }}>📱</span>
+          Zin Copilot
+        </Link>
         <Link href="/media" className="rt-nav-item" title="Galerie d'images et médias vérifiés">
           <MediaImageIcon />
           Galerie d&apos;images
