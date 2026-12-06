@@ -119,6 +119,60 @@ export function CopilotApp() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  /* file_handlers + protocol_handlers : quand Zin Copilot est installée,
+     le système peut lui ouvrir des images (launchQueue) et des liens web+zin://. */
+  useEffect(() => {
+    const w = window as unknown as {
+      launchQueue?: { setConsumer: (cb: (params: { files?: { getFile: () => Promise<File> }[] }) => void) => void };
+    };
+    if (!w.launchQueue?.setConsumer) return;
+    w.launchQueue.setConsumer((params) => {
+      void (async () => {
+        for (const handle of params.files ?? []) {
+          try {
+            await addImageFile(await handle.getFile());
+          } catch {
+            /* fichier illisible — ignoré */
+          }
+        }
+      })();
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [me]);
+
+  /* Bandeau hors-ligne — l'app a besoin du réseau pour répondre. */
+  const [offline, setOffline] = useState<boolean>(() => (typeof navigator !== "undefined" ? !navigator.onLine : false));
+  useEffect(() => {
+    const on = () => setOffline(false);
+    const off = () => setOffline(true);
+    window.addEventListener("online", on);
+    window.addEventListener("offline", off);
+    return () => {
+      window.removeEventListener("online", on);
+      window.removeEventListener("offline", off);
+    };
+  }, []);
+
+  /* Partage la réponse : navigator.share (mobile) ou presse-papier. */
+  async function shareAnswer(text: string) {
+    const clean = text.replace(/```[\s\S]*?(?:```|$)/g, " ").replace(/\s+/g, " ").trim().slice(0, 1200);
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: "Zin Copilot", text: clean, url: "https://luxora-studio-blush.vercel.app/copilot" });
+        return;
+      }
+    } catch {
+      /* annulé par l'utilisateur */
+      return;
+    }
+    try {
+      await navigator.clipboard?.writeText(clean);
+      setToast("Copié — colle où tu veux.");
+    } catch {
+      /* clipboard indisponible */
+    }
+  }
+
   useEffect(() => {
     if (!toast) return;
     const t = setTimeout(() => setToast(""), 5200);
@@ -290,22 +344,24 @@ export function CopilotApp() {
     setTurns([]);
   }
 
-  async function onPickImage(e: React.ChangeEvent<HTMLInputElement>) {
-    const files = e.target.files;
-    e.target.value = "";
-    if (!files?.length) return;
+  async function addImageFile(file: File) {
     if (!me) {
       setToast("Ajoute une image après connexion — c'est plus sûr pour ta galerie.");
       return;
     }
-    for (const file of Array.from(files).slice(0, 4)) {
-      try {
-        const url = await fileToDataUrl(file);
-        setPendingImages((prev) => [...prev, { id: uid(), url }].slice(0, 4));
-      } catch {
-        setToast("Image illisible — essaie une autre photo.");
-      }
+    try {
+      const url = await fileToDataUrl(file);
+      setPendingImages((prev) => [...prev, { id: uid(), url }].slice(0, 4));
+    } catch {
+      setToast("Image illisible — essaie une autre photo.");
     }
+  }
+
+  async function onPickImage(e: React.ChangeEvent<HTMLInputElement>) {
+    const files = e.target.files;
+    e.target.value = "";
+    if (!files?.length) return;
+    for (const file of Array.from(files).slice(0, 4)) await addImageFile(file);
   }
 
   async function install() {
@@ -353,9 +409,11 @@ export function CopilotApp() {
               ⬇ Installer
             </button>
           )}
-          <Link href="/" className="cpb-iconbtn" aria-label="Retour au site" title="Retour au site">
-            ⌂
-          </Link>
+          {!isStandalone && (
+            <Link href="/" className="cpb-iconbtn" aria-label="Retour au site" title="Retour au site">
+              ⌂
+            </Link>
+          )}
         </div>
       </header>
 
@@ -424,6 +482,7 @@ export function CopilotApp() {
                   <div className="cpb-msg-meta">
                     <button type="button" className="cpb-speak" onClick={() => speak(turn.content)}>🔊 Lire</button>
                     <button type="button" className="cpb-speak" onClick={() => void navigator.clipboard?.writeText(turn.content).catch(() => undefined)}>📋 Copier</button>
+                    <button type="button" className="cpb-speak" onClick={() => void shareAnswer(turn.content)}>📤 Partager</button>
                   </div>
                 )}
               </div>
@@ -439,6 +498,9 @@ export function CopilotApp() {
 
       {/* ─── bottom : tone + pending images + composer ─── */}
       <div className="cpb-bottom">
+        {offline && (
+          <p className="cpb-offline" role="alert">📡 Hors connexion — Zin a besoin du réseau pour répondre.</p>
+        )}
         {/* tone segmented control */}
         <div className="cpb-tone" role="group" aria-label="Style de réponse">
           {TONE_LABEL.map((t) => (

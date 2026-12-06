@@ -79,5 +79,29 @@
       "text": "text",
       "url": "url"
     }
-  }
+  },
+  "protocol_handlers": [
+    {
+      "protocol": "web+zin",
+      "url": "/copilot?text=%s"
+    }
+  ],
+  "file_handlers": [
+    {
+      "action": "/copilot",
+      "accept": {
+        "image/png": [
+          ".png"
+        ],
+        "image/jpeg": [
+          ".jpg",
+          ".jpeg"
+        ],
+        "image/webp": [
+          ".webp"
+        ]
+      },
+      "launch_type": "single-client"
+    }
+  ]
 }
