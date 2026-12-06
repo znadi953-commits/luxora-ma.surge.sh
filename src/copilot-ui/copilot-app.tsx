@@ -26,7 +26,13 @@ type Turn = {
   status?: string;
   error?: string;
   images?: string[];
+  /** filled when the turn IS a generated picture */
+  picture?: { url: string; model?: string; note?: string };
 };
+
+/* « ارسم ليا … » / « create an image … » → توليد صورة عبر سلسلة الـfree models (بحال Bing Image Creator) */
+const IMAGE_INTENT =
+  /(ارسم|صوّر?\s*(ليا|لي|لينا|لنا)|ولّد?\s*صورة|دير(ي)?\s*(ليا\s*)?صورة|create\s+(an?\s+)?(image|picture|photo)|generate\s+(an?\s+)?(image|picture|photo)|draw\s+(me\s+)?(an?\s+)?|paint\s+(me\s+)?|make\s+an?\s+(image|picture)|dessine|génère?r?\s+une\s+image)/i;
 
 const TONE_TEMP: Record<Tone, number> = { creative: 0.95, balanced: 0.6, precise: 0.15 };
 const TONE_LABEL: { id: Tone; small: string; big: string }[] = [
@@ -40,6 +46,7 @@ const IDEAS = [
   { icon: "✍️", text: "عاونّي نكتب وصف منتج بالدارجة" },
   { icon: "🧮", text: "كنشري بـ 80 درهم وأبيع بـ 129 — هامش الربح؟" },
   { icon: "⚖️", text: "شنو خاصّني باش نبيع أونلاين فالمغرب؟" },
+  { icon: "🎨", text: "ارسم ليا قصبة مغربية فالغروب" },
 ];
 
 type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
@@ -66,6 +73,7 @@ export function CopilotApp() {
   const [busy, setBusy] = useState(false);
   const [tone, setTone] = useState<Tone>("balanced");
   const [web, setWeb] = useState(true);
+  const [imageMode, setImageMode] = useState(false);
   const [pendingImages, setPendingImages] = useState<{ id: string; url: string }[]>([]);
   const [installEvt, setInstallEvt] = useState<InstallPromptEvent | null>(null);
   const [toast, setToast] = useState("");
@@ -335,8 +343,20 @@ export function CopilotApp() {
     const userTurn: Turn = { role: "user", content: question, images: images.length ? images : undefined };
     const pendingId = uid();
     const history = [...turnsRef.current, userTurn];
-    setTurns((prev) => [...prev, userTurn, { id: pendingId, role: "assistant", content: "", pending: true, status: me ? "Zin cherche…" : "Zin répond…" }]);
-    void (me ? streamAuthed(history, pendingId) : askGuest(history, pendingId)).finally(() => setBusy(false));
+    const wantsImage = imageMode || IMAGE_INTENT.test(question);
+    if (wantsImage && !me) {
+      setToast("🎨 الصور تحتاج حساب — سجّل مجاناً وتعاود.");
+      setBusy(false);
+      return;
+    }
+    setImageMode(false);
+    setTurns((prev) => [
+      ...prev,
+      userTurn,
+      { id: pendingId, role: "assistant", content: "", pending: true, status: wantsImage ? "Zin يرسم…" : me ? "Zin cherche…" : "Zin répond…" },
+    ]);
+    const job = wantsImage ? imageFlow(question, pendingId) : me ? streamAuthed(history, pendingId) : askGuest(history, pendingId);
+    void job.finally(() => setBusy(false));
   }
 
   function clearConversation() {
@@ -386,6 +406,41 @@ export function CopilotApp() {
       synth.speak(utterance);
     } catch {
       /* lecture audio non offerte ici */
+    }
+  }
+
+  /* 🎨 وضع الصورة : يبعت للسلسلة ديال الصور (/api/router/media — FLUX/Gemini/إلخ) ويعرض النتيجة فالمحادثة */
+  async function imageFlow(question: string, pendingId: string) {
+    try {
+      const res = await fetch("/api/router/media", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kind: "image", prompt: question, ratio: "1:1" }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { url?: string; model?: string; note?: string; error?: string };
+      if (!res.ok) {
+        const msg =
+          res.status === 401
+            ? "الصور تحتاج حساب — سجّل مجاناً وتعاود."
+            : res.status === 429 || res.status === 402
+              ? data.error ?? "نفذت الحصة ديال الصور الآن — عاود من بعد."
+              : data.error ?? `فشل توليد الصورة (${res.status})`;
+        patchTurn(pendingId, (t) => ({ ...t, pending: false, status: undefined, error: msg }));
+        return;
+      }
+      if (!data.url) {
+        patchTurn(pendingId, (t) => ({ ...t, pending: false, status: undefined, error: "ما رجعاتش شي صورة — عاود المحاولة." }));
+        return;
+      }
+      patchTurn(pendingId, (t) => ({
+        ...t,
+        pending: false,
+        status: undefined,
+        content: `🎨 ${data.model ?? "الصورة واجدة"}`,
+        picture: { url: data.url!, model: data.model, note: data.note },
+      }));
+    } catch {
+      patchTurn(pendingId, (t) => ({ ...t, pending: false, status: undefined, error: "انقطع الاتصال — عاود المحاولة." }));
     }
   }
 
@@ -470,6 +525,13 @@ export function CopilotApp() {
                   // eslint-disable-next-line @next/next/no-img-element
                   <img key={j} className="cpb-attach-thumb" src={url} alt="pièce jointe" />
                 ))}
+                {turn.picture && (
+                  <a href={turn.picture.url} target="_blank" rel="noreferrer" className="cpb-gen" title="فتح الصورة بالحجم الكامل">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img className="cpb-gen-img" src={turn.picture.url} alt="صورة مولّدة بـ Zin" loading="lazy" />
+                    <span className="cpb-gen-note">{turn.picture.model} · {turn.picture.note}</span>
+                  </a>
+                )}
                 {turn.pending && !turn.content
                   ? (
                     <span className="cpb-status">
@@ -478,11 +540,20 @@ export function CopilotApp() {
                     </span>
                   )
                   : turn.error ?? turn.content}
-                {turn.role === "assistant" && !turn.pending && turn.content && !turn.error && (
+                {turn.role === "assistant" && !turn.pending && !turn.error && (turn.picture || turn.content) && (
                   <div className="cpb-msg-meta">
-                    <button type="button" className="cpb-speak" onClick={() => speak(turn.content)}>🔊 Lire</button>
-                    <button type="button" className="cpb-speak" onClick={() => void navigator.clipboard?.writeText(turn.content).catch(() => undefined)}>📋 Copier</button>
-                    <button type="button" className="cpb-speak" onClick={() => void shareAnswer(turn.content)}>📤 Partager</button>
+                    {turn.picture ? (
+                      <>
+                        <a className="cpb-speak" href={turn.picture.url} download target="_blank" rel="noreferrer">⬇ Télécharger</a>
+                        <button type="button" className="cpb-speak" onClick={() => void shareAnswer(turn.picture!.url)}>📤 Partager</button>
+                      </>
+                    ) : (
+                      <>
+                        <button type="button" className="cpb-speak" onClick={() => speak(turn.content)}>🔊 Lire</button>
+                        <button type="button" className="cpb-speak" onClick={() => void navigator.clipboard?.writeText(turn.content).catch(() => undefined)}>📋 Copier</button>
+                        <button type="button" className="cpb-speak" onClick={() => void shareAnswer(turn.content)}>📤 Partager</button>
+                      </>
+                    )}
                   </div>
                 )}
               </div>
@@ -537,6 +608,17 @@ export function CopilotApp() {
         >
           {/* image attach */}
           <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={(e) => void onPickImage(e)} aria-hidden />
+          <button
+            type="button"
+            className="cpb-attach"
+            aria-pressed={imageMode}
+            aria-label={imageMode ? "Mode image activé — Zin يرسم" : "Activer le mode image (Zin يرسم)"}
+            title={imageMode ? "Mode image activé — Zin يرسم بدل ما يجاوب" : "Mode image : اكتب وصف الصورة وغ Zin يرسمها (بحال Bing Image Creator)"}
+            onClick={() => setImageMode((v) => !v)}
+            style={imageMode ? { borderColor: "#f0b429", color: "#ffd97a", background: "rgba(240,180,41,0.16)" } : undefined}
+          >
+            🎨
+          </button>
           <button type="button" className="cpb-attach" aria-label="Joindre une image" title="Joindre une image" onClick={() => (me ? fileRef.current?.click() : setToast("Connecte-toi pour joindre une image."))}>
             📷
           </button>

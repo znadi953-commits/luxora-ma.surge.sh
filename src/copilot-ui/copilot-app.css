@@ -264,3 +264,8 @@
   background: rgba(255, 170, 60, 0.12);
   border-radius: 12px; padding: 7px 12px;
 }
+/* generated picture — صورة مولّدة بـ Zin */
+.cpb-gen { display: block; text-decoration: none; margin: 6px 0 2px; }
+.cpb-gen-img { display: block; width: 100%; max-width: 420px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.14); }
+.cpb-gen-note { display: block; margin-top: 6px; font-size: 10.5px; color: #85858f; }
+.cpb-speak { text-decoration: none; }
