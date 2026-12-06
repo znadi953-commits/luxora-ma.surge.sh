@@ -67,7 +67,8 @@ export function t(
     | "company_agents"
     | "company_agent_docs"
     | "live_agents"
-    | "live_rtc_signals",
+    | "live_rtc_signals"
+    | "published_sites",
 ): string {
   return `"${SCHEMA}".${name}`;
 }
@@ -696,6 +697,15 @@ const MIGRATIONS = [
      created_at timestamptz not null default now()
    )`,
   `create index if not exists live_rtc_signals_room on ${t("live_rtc_signals")} (room, id asc)`,
+  `create table if not exists ${t("published_sites")} (
+     id text primary key,
+     user_id text references ${t("users")}(id) on delete set null,
+     title text not null default '',
+     bytes integer not null default 0,
+     disabled boolean not null default false,
+     created_at timestamptz not null default now()
+   )`,
+  `create index if not exists published_sites_created on ${t("published_sites")} (created_at desc)`,
 ];
 
 let ready: Promise<void> | null = null;

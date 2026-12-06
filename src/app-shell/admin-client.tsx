@@ -8,12 +8,13 @@ import { FEATURES, formatTokens, type Pricing } from "@/billing/catalog";
 import { Icons } from "./icons";
 import { refreshMe, useSession } from "./session-store";
 
-type Tab = "overview" | "users" | "prices" | "payments" | "integrations";
+type Tab = "overview" | "users" | "prices" | "payments" | "integrations" | "sites";
 
 type Stats = { users: number; newToday: number; activeToday: number; tokensSpentToday: number; revenueCents30d: number; paying: number };
 type PaymentRow = { id: string; email: string | null; provider: string; kind: string; product: string | null; amount: number; currency: string | null; tokens: number; status: string; at: string };
 type UserRow = { id: string; email: string; name: string; tokens: number; plan: string; planStatus: string | null; role: "user" | "admin"; createdAt: string; banned: boolean; lastSeenAt: string | null };
 type Ledger = { id: string; delta: number; balance: number; kind: string; note: string | null; at: string };
+type SiteRow = { id: string; userId: string | null; email: string | null; name: string | null; title: string; bytes: number; disabled: boolean; createdAt: string; url: string };
 
 type MaskedBilling = {
   active: "none" | "stripe" | "cmi" | "both" | "lemonsqueezy" | "paddle";
@@ -345,6 +346,98 @@ function Users() {
           </table>
         </div>
         {selected ? <UserPanel id={selected} onChanged={() => load(query)} onClose={() => setSelected(null)} /> : null}
+      </div>
+    </div>
+  );
+}
+
+/* ───────── sites publiés ───────── */
+
+function formatBytes(bytes: number): string {
+  if (!bytes) return "—";
+  if (bytes < 1024) return `${bytes} o`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} Ko`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} Mo`;
+}
+
+function Sites() {
+  const [data, setData] = useState<{ sites: SiteRow[] } | null>(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState<string | null>(null);
+  const load = useCallback(() => {
+    api<{ sites: SiteRow[] }>("/api/admin/sites").then(setData).catch((caught) => setError(String(caught instanceof Error ? caught.message : caught)));
+  }, []);
+  useEffect(load, [load]);
+
+  const toggle = async (row: SiteRow) => {
+    setBusy(row.id);
+    setError("");
+    try {
+      await api("/api/admin/sites", { id: row.id, action: row.disabled ? "enable" : "disable" });
+      load();
+    } catch (caught) {
+      setError(String(caught instanceof Error ? caught.message : caught));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const sites = data?.sites ?? [];
+  const live = sites.filter((site) => !site.disabled).length;
+  return (
+    <div className="zn-stack">
+      <div className="zn-faint" style={{ fontSize: 13 }}>
+        المواقع اللي نشراتيها من السيت ({sites.length} — {live} حيين). «أوقف» كيحبس الرابط فورياً (404)؛ «رجع» يرجعه كيف كان.
+      </div>
+      <div className="zn-error" style={{ fontSize: 12 }}>
+        المواقع اللي نشراتيهم قبل هاد التحديث (2026-12-06) ما كاينوش متتبعين هنا — ما نقدرش نوقفهم من هاد اللوحة.
+      </div>
+      {error ? <div className="zn-error">{error}</div> : null}
+      <div className="zn-table-wrap">
+        <table className="zn-table">
+          <thead>
+            <tr>
+              <th>الموقع</th>
+              <th>الناشر</th>
+              <th className="zn-num">الحجم</th>
+              <th>التاريخ</th>
+              <th>الحالة</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {sites.length === 0 ? (
+              <tr>
+                <td colSpan={6} className="zn-faint" style={{ padding: 24, textAlign: "center" }}>
+                  {data ? "ما كاين حتى موقع متتبع دابا — أول نشر من بعد اليوم غيبان هنا." : "Loading…"}
+                </td>
+              </tr>
+            ) : (
+              sites.map((site) => (
+                <tr key={site.id}>
+                  <td>
+                    <a href={site.url} target="_blank" rel="noreferrer noopener" style={{ fontWeight: 600 }}>
+                      {site.title} ↗
+                    </a>
+                    <div className="zn-faint" style={{ fontSize: 12 }}>{site.id}</div>
+                  </td>
+                  <td className="zn-faint" style={{ fontSize: 13 }}>
+                    {site.email ?? "—"}
+                    {site.name ? <div style={{ fontSize: 12 }}>{site.name}</div> : null}
+                  </td>
+                  <td className="zn-num">{formatBytes(site.bytes)}</td>
+                  <td className="zn-faint">{when(site.createdAt)}</td>
+                  <td>{site.disabled ? <span className="zn-badge zn-badge-bad">متوقف</span> : <span className="zn-badge zn-badge-ok">حي</span>}</td>
+                  <td>
+                    <button type="button" className="zn-btn zn-btn-sm" disabled={busy === site.id} onClick={() => void toggle(site)}>
+                      {busy === site.id ? "…" : site.disabled ? "رجع" : "أوقف"}
+                    </button>
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
       </div>
     </div>
   );
@@ -986,6 +1079,7 @@ export function AdminClient() {
             ["prices", "Prices & plans"],
             ["payments", "Payments"],
             ["integrations", "Integrations"],
+            ["sites", "Sites publiés"],
           ] as const
         ).map(([id, label]) => (
           <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => go(id)}>
@@ -996,7 +1090,7 @@ export function AdminClient() {
           AI providers →
         </Link>
       </div>
-      {tab === "overview" ? <Overview go={go} /> : tab === "users" ? <Users /> : tab === "prices" ? <Prices /> : tab === "payments" ? <Payments /> : <Integrations />}
+      {tab === "overview" ? <Overview go={go} /> : tab === "users" ? <Users /> : tab === "prices" ? <Prices /> : tab === "payments" ? <Payments /> : tab === "sites" ? <Sites /> : <Integrations />}
     </main>
   );
 }

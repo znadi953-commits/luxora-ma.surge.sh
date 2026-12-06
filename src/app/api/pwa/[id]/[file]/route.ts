@@ -1,5 +1,5 @@
 import { appNameFromHtml, iconPng, manifestFor } from "@/router/pwa";
-import { isSiteId, readSite } from "@/router/sites";
+import { isSiteId, readSite, siteDisabled } from "@/router/sites";
 
 /* Les pièces de l'app installable d'une page publiée : manifest et icônes.
    Public, comme la page elle-même. */
@@ -9,6 +9,9 @@ export const dynamic = "force-dynamic";
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string; file: string }> }) {
   const { id, file } = await params;
   if (!isSiteId(id)) return new Response("Not found", { status: 404 });
+
+  const stopped = await siteDisabled(id).catch(() => false);
+  if (stopped) return new Response("Not found", { status: 404 });
 
   if (file === "manifest.webmanifest") {
     const html = (await readSite(id)) ?? "";

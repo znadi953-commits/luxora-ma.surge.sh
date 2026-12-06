@@ -1,6 +1,6 @@
 import { withNavScrollFix } from "@/router-ui/site-tools";
 import { withInstallableApp } from "@/router/pwa";
-import { isSiteId, readSite, sitesOrigin, withStorageShim } from "@/router/sites";
+import { isSiteId, readSite, siteDisabled, sitesOrigin, withStorageShim } from "@/router/sites";
 
 /* A published page (see src/router/sites.ts). Public: the password gate lets
    /p/ through so the link can be shared. */
@@ -24,6 +24,14 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   if (origin && new URL(origin).host !== forwardedHost) {
     return Response.redirect(`${origin}/p/${id}`, 308);
   }
+
+  /* The owner can stop a client's site (unpaid). Unknown/untracked ids keep working; a database
+     hiccup fails open so a paying client's page never dies because of infrastructure. */
+  const stopped = await siteDisabled(id).catch((error) => {
+    console.error(`[p/${id}] could not read the disable flag — serving anyway:`, error instanceof Error ? error.message : error);
+    return false;
+  });
+  if (stopped) return notFound();
 
   const stored = await readSite(id);
   if (stored === null) return notFound();
