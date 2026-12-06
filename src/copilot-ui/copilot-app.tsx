@@ -13,6 +13,8 @@ import Link from "next/link";
 
 import { useSession } from "@/app-shell/session-store";
 import { ChatMic } from "@/voice-ui/chat-mic";
+import { JARVIS_WAKE_HINT, type JarvisMode } from "./jarvis";
+import { useJarvis } from "./use-jarvis";
 
 import "./copilot-app.css";
 
@@ -140,6 +142,8 @@ export function CopilotApp() {
   const [agent, setAgent] = useState(false);
   const [designMode, setDesignMode] = useState(false);
   const [imageMode, setImageMode] = useState(false);
+  const [jarvis, setJarvis] = useState(false);
+  const spokenRef = useRef<Set<string>>(new Set());
   const [pendingImages, setPendingImages] = useState<{ id: string; url: string }[]>([]);
   const [installEvt, setInstallEvt] = useState<InstallPromptEvent | null>(null);
   const [toast, setToast] = useState("");
@@ -176,6 +180,7 @@ export function CopilotApp() {
       const toneParam = q.get("tone");
       if (toneParam === "creative" || toneParam === "balanced" || toneParam === "precise") setTone(toneParam);
       if (q.get("voice") === "1") setToast("🎤 Touche le gros micro et parle — Darija, français, English");
+      if (q.get("jarvis") === "1") setJarvis(true);
       const prefill = [q.get("title"), q.get("text"), q.get("url")]
         .map((v) => v?.trim())
         .filter(Boolean)
@@ -655,6 +660,61 @@ export function CopilotApp() {
     }
   }
 
+  /* 🎙️ Zin JARVIS — الحلقة الصوتية : « يا زين » → أمر → صوت يجاوب. تفعيلها من زر 🎙️ فالـ composer ولا ?jarvis=1 */
+  const jarvisCtl = useJarvis({
+    active: jarvis,
+    busy,
+    onCommand: (text) => {
+      if (busy) return;
+      void send(text);
+    },
+    onMode: (mode: JarvisMode) => {
+      if (mode === "image") { setAgent(false); setDesignMode(false); setImageMode(true); setToast("🎨 وضع الصورة شغال — وصف وغ Zin يرسم."); }
+      else if (mode === "design") { setAgent(false); setImageMode(false); setDesignMode(true); setToast("✨ وضع التصميم شغال — وصف الواجهة."); }
+      else if (mode === "agent") { setImageMode(false); setDesignMode(false); setAgent(true); setToast("🤖 وضع العميل شغال — التيم يخطط وينفذ."); }
+      else { setAgent(false); setDesignMode(false); setImageMode(false); setToast("رجعنا للوضع العادي."); }
+    },
+    onExit: () => {
+      setJarvis(false);
+      setToast("🎙️ JARVIS وقف — رجعنا للمحادثة العادية.");
+    },
+  });
+  const speakRef = useRef(jarvisCtl.speak);
+  speakRef.current = jarvisCtl.speak;
+
+  /* أول مرة تفعّل JARVIS : نزرعو الأجوبات القديمة كـ «متقراية" باش مايعاودش يقراهم كلهوم، ونسلّمو بجملة وحدة قصيرة */
+  const jarvisGreetedRef = useRef(false);
+  useEffect(() => {
+    if (!jarvis) {
+      jarvisGreetedRef.current = false;
+      return;
+    }
+    for (const turn of turns) {
+      if (turn.role === "assistant" && turn.id) spokenRef.current.add(turn.id);
+    }
+    if (!jarvisGreetedRef.current) {
+      jarvisGreetedRef.current = true;
+      speakRef.current("أهلاً — أنا زين. واخا، قول الطلب ديالك ونسمعك. و « وقف » باش تسد الوضع.");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [jarvis]);
+
+  /* كل جواب جديد كيوصل وهو JARVIS مفعّل : Zin كيقراه بصوت (التصميم/الصورة كيختصر بجملة برك) */
+  useEffect(() => {
+    if (!jarvis) return;
+    for (const turn of turns) {
+      if (turn.role !== "assistant" || turn.pending || !turn.id) continue;
+      if (spokenRef.current.has(turn.id)) continue;
+      spokenRef.current.add(turn.id);
+      if (turn.error) speakRef.current("وقع مشكل — شوف المحادثة.");
+      else if (turn.design) speakRef.current("التصميم جاهز — تشوفو فالمحادثة، وتقدر تحملو HTML و PDF.");
+      else if (turn.picture) speakRef.current("الصورة ولات واجدة — شوفها فالمحادثة.");
+      else if (turn.interrupt) speakRef.current("Zin وقف يسولك قبل ما يكتب — شوف المحادثة.");
+      else if (turn.content) speakRef.current(turn.content);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [turns, jarvis]);
+
   /* 🎨 وضع الصورة : يبعت للسلسلة ديال الصور (/api/router/media — FLUX/Gemini/إلخ) ويعرض النتيجة فالمحادثة */
   async function imageFlow(question: string, pendingId: string) {
     try {
@@ -906,6 +966,23 @@ export function CopilotApp() {
         {/* toast */}
         {toast && <p className="cpb-ios-hint" role="status" style={{ marginBottom: 8 }}>{toast}</p>}
 
+        {/* 🎙️ JARVIS HUD — كيتبان غير فالوضع الصوتي */}
+        {jarvis && (
+          <div className={`cpb-jarvis cpb-jarvis--${jarvisCtl.state}`} role="status" aria-live="polite">
+            <span className="cpb-jarvis-eq" aria-hidden="true"><i /><i /><i /><i /><i /></span>
+            <span className="cpb-jarvis-text">
+              {jarvisCtl.state === "idle" && <>🎙️ JARVIS — قول <b>« {JARVIS_WAKE_HINT} »</b> وطلبك</>}
+              {jarvisCtl.state === "engaged" && <>🎧 سمعت — قول الطلب…</>}
+              {jarvisCtl.state === "speaking" && <>🔊 Zin كيهضر…</>}
+              {jarvisCtl.state === "off" && <>🎙️ Zin JARVIS</>}
+            </span>
+            {!jarvisCtl.supported && <span className="cpb-jarvis-warn">المتصفح ما عطش التعرف على الصوت — جرّب Chrome/Edge</span>}
+            <button type="button" className="cpb-jarvis-stop" onClick={() => setJarvis(false)} aria-label="وقف JARVIS">
+              ✕ وقف
+            </button>
+          </div>
+        )}
+
         {/* composer */}
         <form
           className="cpb-composer"
@@ -963,6 +1040,23 @@ export function CopilotApp() {
             style={agent ? { borderColor: "#ff8a3c", color: "#ffb066", background: "rgba(255,138,60,0.14)" } : undefined}
           >
             🤖
+          </button>
+          <button
+            type="button"
+            className="cpb-attach"
+            aria-pressed={jarvis}
+            aria-label={jarvis ? "JARVIS شغال — وقف الوضع الصوتي" : "Zin JARVIS — الوضع الصوتي hands-free"}
+            title={jarvis ? "JARVIS شغال — « يا زين » وطلبك · « وقف » للخروج (Chrome/Edge)" : "Zin JARVIS: Zin كيسمع بلا ضغاط — قول « يا زين » وطلبك؛ الأجوبات كيقراهم بصوت. أوامر: وضع الصورة/التصميم/الوكيل/العادي · وقف"}
+            onClick={() => {
+              if (!jarvis && typeof window !== "undefined" && !("SpeechRecognition" in window || "webkitSpeechRecognition" in window)) {
+                setToast("هاد المتصفح ما كيدعمش التعرف على الصوت — جرّب Chrome أو Edge.");
+                return;
+              }
+              setJarvis((v) => !v);
+            }}
+            style={jarvis ? { borderColor: "#c084fc", color: "#e9c2ff", background: "rgba(192,132,252,0.16)" } : undefined}
+          >
+            🎙️
           </button>
           <button
             type="button"

@@ -49,6 +49,17 @@
       ]
     },
     {
+      "name": "🎙️ JARVIS — تحدث مع زين",
+      "short_name": "JARVIS",
+      "url": "/copilot?jarvis=1",
+      "icons": [
+        {
+          "src": "/copilot/zin-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
       "name": "🎤 Parler à Zin",
       "short_name": "Voice",
       "url": "/copilot?voice=1",
