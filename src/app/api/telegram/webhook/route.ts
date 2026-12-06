@@ -1,4 +1,5 @@
 import { handleTelegramTask, sendTelegram } from "@/telegram/bot";
+import { analyzePhoto, telegramFileBytes, transcribeVoice } from "@/telegram/richmedia";
 import { sendWeeklyReport } from "@/telegram/report";
 import { listRevisionCards, setRevisionStatus } from "@/router/chat-revisions";
 import { leadsSummaryText, setLeadStatus } from "@/leads/inbound";
@@ -9,12 +10,22 @@ import { leadsSummaryText, setLeadStatus } from "@/leads/inbound";
  *     (إلا كان مهيأً — Telegram كيبعثو مع كل تحديث) ؛
  *  2) chat_id == TELEGRAM_CHAT_ID : غير محادثة المالك كتجاوب، الباقي
  *     كيتجاهل بصمت (200 بلا معلومة).
- * منع التكرار : update_id محفوظ في الذاكرة (Telegram كيعاود المحاولة). */
+ * منع التكرار : update_id محفوظ في الذاكرة (Telegram كيعاود المحاولة).
+ * الغنى 2026-12-06 (openclaw-parity): أصوات ← transcription بالدارجة/العربية/FR/EN،
+ * صور ← vision، و/image ← سلسلة الصور المجانية ديال الاستوديو. */
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
 const seen = new Set<number>();
+
+type TgMessage = {
+  text?: string;
+  caption?: string;
+  chat?: { id?: number | string };
+  voice?: { file_id?: string; mime_type?: string; duration?: number };
+  photo?: { file_id?: string; width?: number; height?: number }[];
+};
 
 export async function POST(request: Request) {
   const secret = process.env.TELEGRAM_WEBHOOK_SECRET?.trim();
@@ -22,7 +33,7 @@ export async function POST(request: Request) {
     return Response.json({ ok: false }, { status: 403 });
   }
   const update = (await request.json().catch(() => null)) as
-    | { update_id?: number; message?: { text?: string; chat?: { id?: number | string } } }
+    | { update_id?: number; message?: TgMessage }
     | null;
   if (!update) return Response.json({ ok: true });
 
@@ -71,10 +82,52 @@ export async function POST(request: Request) {
     return Response.json({ ok: true });
   }
 
-  const chatId = update.message?.chat?.id !== undefined ? String(update.message.chat.id) : "";
-  const text = update.message?.text?.trim() ?? "";
-  if (!chatId || !text) return Response.json({ ok: true });
-  if (ownerChat && chatId !== ownerChat) return Response.json({ ok: true }); // ماشي المالك — تجاهل صامت
+  const message = update.message;
+  const chatId = message?.chat?.id !== undefined ? String(message.chat.id) : "";
+  if (!chatId || !message) return Response.json({ ok: true });
+  /* الحاجز ديال المالك قبل أي تحميل وسائط — ما خصرناش GPU/api quota على أغلفة ماشي المالك */
+  if (ownerChat && chatId !== ownerChat) return Response.json({ ok: true });
+
+  const origin = new URL(request.url).origin;
+  const text = message.text?.trim() ?? message.caption?.trim() ?? "";
+
+  /* 🎤 رسالة صوتية → نص → نفس خط الأنابيب. */
+  if (message.voice?.file_id) {
+    await sendTelegram(chatId, "🎤 وصلتني الرسالة — كانحولها لنص…");
+    const file = await telegramFileBytes(message.voice.file_id);
+    const transcript = file ? await transcribeVoice(file.bytes, file.mime) : null;
+    if (!transcript) {
+      await sendTelegram(chatId, "⚠️ ما فهمتش المقطع — عاود أو كتب ليا الطلب نص.");
+      return Response.json({ ok: true });
+    }
+    await sendTelegram(chatId, `🎤 سمعت: «${transcript.slice(0, 200)}»`);
+    const reply = await handleTelegramTask(transcript, { origin, chatId });
+    await sendTelegram(chatId, reply);
+    return Response.json({ ok: true });
+  }
+
+  /* 🖼 صورة → تحليل بالرؤية. الـ caption هو السؤال (إن وجد). */
+  if (Array.isArray(message.photo) && message.photo.length > 0) {
+    const largest = message.photo[message.photo.length - 1];
+    if (largest?.file_id) {
+      const file = await telegramFileBytes(largest.file_id);
+      if (!file) {
+        await sendTelegram(chatId, "⚠️ ما قدرتش نجيب الصورة — عاود حاول.");
+        return Response.json({ ok: true });
+      }
+      const question = text || "شنو هاد الصورة؟ وصفها وحللها باختصار.";
+      await sendTelegram(chatId, "🖼 كنشوف الصورة…");
+      try {
+        const analysis = await analyzePhoto(file.bytes, file.mime, question);
+        await sendTelegram(chatId, analysis || "ما فهمتش الصورة — عاود بسؤال محدد.");
+      } catch {
+        await sendTelegram(chatId, "⚠️ الرؤية فشلت هاد المرة — عاود حاول ولا كتب ليا السؤال.");
+      }
+      return Response.json({ ok: true });
+    }
+  }
+
+  if (!text) return Response.json({ ok: true });
 
   /* التقرير الأسبوعي عند الطلب — مع أزرار، بلا رسالة « كنخدم » قبلو. */
   if (/^\/rapport\b/.test(text.toLowerCase())) {
@@ -90,7 +143,7 @@ export async function POST(request: Request) {
 
   await sendTelegram(chatId, "⏳ وصلاتني المهمة — كنختار الأدوات وكنخدم…");
   try {
-    const reply = await handleTelegramTask(text);
+    const reply = await handleTelegramTask(text, { origin, chatId });
     await sendTelegram(chatId, reply);
   } catch {
     await sendTelegram(chatId, "⚠️ وقع مشكل في التنفيذ — عاود المحاولة، وإلا استمر قولي « /statut » باش نتأكد من الحالة.");

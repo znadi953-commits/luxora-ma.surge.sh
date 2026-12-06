@@ -29,6 +29,23 @@ export async function sendTelegram(chatId: string, text: string): Promise<void> 
   }
 }
 
+/** بعت صورة عادية برابط (الاستوديو كيولدها فالسلسلة المجانية وTelegram كيجيبها براسها). */
+export async function sendTelegramPhoto(chatId: string, photoUrl: string, caption?: string): Promise<boolean> {
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  if (!token) return false;
+  try {
+    const response = await fetch(`https://api.telegram.org/bot${token}/sendPhoto`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ chat_id: chatId, photo: photoUrl, ...(caption ? { caption: caption.slice(0, 900) } : {}) }),
+      signal: AbortSignal.timeout(30_000),
+    });
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
 /** رسالة مع أزرار موافقة (inline keyboard) — لقرارات المالك. */
 export async function sendTelegramKeyboard(
   chatId: string,
@@ -59,10 +76,13 @@ const MENU = `🤖 ZIN — وكيل Luxora في Telegram
 • /check <هدف> — فحص SENTINEL فوري (حكم + بصمة أداة)
 • /sentinel — آخر الهجمات المكتشفة على موقعك
 • /clients — عملاء خدمة SENTINEL واستعمالهم
+• /image <وصف> — صورة من المكتبة المجانية ديال الاستوديو (جرب: /image مقهى تقليدي فمراكش)
 • /statut — حالة الاستوديو
 • /rapport — تقرير الاكتشافات (شنو تعلم + شنو مقترح + أزرار موافقة)
 • /leads — آخر leads ديال الموقع (التصنيف والوضعية)
 
+🎤 صوت: سجل ليا أي رسالة صوتية — كنحولها لنص (دارجة/عربية/فرنسية/إنجليزية) وكننفذها بحال النص.
+🖼 صورة: صيفط ليا أي صورة (مع سؤال في الـ caption) — كنحللها بالرؤية ونرجع ليك الجواب.
 أو اكتب المهمة حرة، مثل: «فحص ليا هاد الموقع example.com وقول ليا شنو نصلح أولًا» / «لخص ليا…» / «قلب ليا على…».`;
 
 function checkTarget(target: string): string {
@@ -80,12 +100,34 @@ function checkTarget(target: string): string {
   return `🛡️ SENTINEL على « ${target} »:\n${lines.join("\n")}\nالحكم: ${threats.some((t) => t.severity === "high") ? "⛔ block" : "🐌 tarpit"}`;
 }
 
-export async function handleTelegramTask(rawText: string): Promise<string> {
+export async function handleTelegramTask(rawText: string, opts: { origin?: string; chatId?: string } = {}): Promise<string> {
   const text = rawText.trim();
   if (!text) return MENU;
   const lower = text.toLowerCase();
 
   if (/^\/(start|aide|help|menu)\b/.test(lower) || text === "مساعدة") return MENU;
+
+  /* /image <وصف> — صورة من السلسلة المجانية ديال الاستوديو (FLUX/Pollinations/…) بلا توكنز ديالك. */
+  const imageMatch = /^\/(?:image|photo|صورة)\s+([\s\S]+)/i.exec(text);
+  if (imageMatch) {
+    const prompt = imageMatch[1].trim().slice(0, 900);
+    if (!prompt) return "الاستعمال: /image <وصف ديال الصورة> — مثلاً: /image مقهى تقليدي فمراكش، ضوء الغروب";
+    try {
+      const [{ pictureWithFallbacks }, { freeDimensions, freeHdDimensions }, { storeFreeMedia }] = await Promise.all([
+        import("@/generation/free/image-chain"),
+        import("@/generation/catalog/free"),
+        import("@/generation/free/results"),
+      ]);
+      const picture = await pictureWithFallbacks({ prompt, keyless: freeDimensions("1:1"), hd: freeHdDimensions("1:1") });
+      const name = `tg_${Date.now().toString(36)}.${picture.ext ?? "png"}`;
+      const stored = await storeFreeMedia(name, picture.bytes, picture.contentType ?? "image/png", prompt);
+      const absolute = /^https?:\/\//i.test(stored) ? stored : new URL(stored, opts.origin ?? "https://luxora-studio-blush.vercel.app").toString();
+      const sent = opts.chatId ? await sendTelegramPhoto(opts.chatId, absolute, `🎨 ${prompt.slice(0, 120)}`) : false;
+      return sent ? `🎨 تصايب الصورة (${picture.provider}).` : `🎨 الصورة هنا: ${absolute}`;
+    } catch (error) {
+      return `⚠️ الصورة ما طلعتش: ${error instanceof Error ? error.message.slice(0, 200) : "فشل غير متوقع"} — عاود بوصف آخر.`;
+    }
+  }
 
   if (/^\/statut\b/.test(lower) || lower === "الحالة") {
     const s = await listSentinel(5).catch(() => ({ events: [], blocks: [] }));
