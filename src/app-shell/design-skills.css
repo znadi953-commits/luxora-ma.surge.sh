@@ -1,0 +1,62 @@
+/* /design-skills — كتل خاصة بالصفحة: خط الأنابيب المصغّر + أمثلة البرومبت */
+
+.zn-ds-flow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 0 auto 10px;
+}
+.zn-ds-flow span {
+  border: 1px solid var(--line-2);
+  background: var(--s2);
+  border-radius: 12px;
+  padding: 10px 16px;
+  font-size: 13.5px;
+  font-weight: 650;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.zn-ds-flow i {
+  color: var(--accent);
+  font-style: normal;
+}
+@media (max-width: 600px) {
+  .zn-ds-flow {
+    flex-direction: column;
+  }
+  .zn-ds-flow i {
+    transform: rotate(90deg);
+  }
+}
+
+.zn-ds-skill {
+  display: grid;
+  gap: 8px;
+}
+.zn-ds-skill .zn-ds-ico {
+  font-size: 22px;
+  line-height: 1;
+}
+.zn-ds-prompt {
+  background: #060809;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  line-height: 1.6;
+  color: #b7e3ff;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.zn-ds-skill h3 {
+  margin: 0;
+}
+.zn-ds-skill p {
+  margin: 0;
+  color: var(--tx2);
+  font-size: 13.5px;
+}

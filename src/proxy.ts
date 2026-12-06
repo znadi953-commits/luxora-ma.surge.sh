@@ -151,6 +151,9 @@ const PUBLIC_PAGES = new Set([
      /agents dans l'esprit, en vitrine publique (constant tables, zéro donnée de qui que ce soit,
      CTA /copilot derrière la connexion). Publique et indexable pour la même raison que /agents. */
   "/managed-agents",
+  /* /design-skills — «Skills that make it better» (تكييف Claude Design skills): جداول ثابتة
+     وبرومبتات جاهزة، لا بيانات لأحد — نفس فئة /guide و /managed-agents. */
+  "/design-skills",
   /* the desk stays behind the account on purpose: it lists the runs of a person's own work, and
      those are read with the account's id. The face is the open door; the desk is the room. */
   "/robots.txt",

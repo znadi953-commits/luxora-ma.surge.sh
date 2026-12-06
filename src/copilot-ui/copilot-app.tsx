@@ -94,6 +94,40 @@ async function fileToDataUrl(file: File): Promise<string> {
   return canvas.toDataURL("image/jpeg", 0.85);
 }
 
+/* « Zin Design » — تصدير الـ HTML ديال التصميم: تحميل، نسخ، تبويب جديد، طباعة/PDF */
+function downloadDesign(html: string) {
+  try {
+    const url = URL.createObjectURL(new Blob([html], { type: "text/html" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "zin-design.html";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  } catch {
+    /* التحميل ممنوع هنا — الزر الآخر كايبقى يخدم */
+  }
+}
+
+function openDesign(html: string) {
+  try {
+    const url = URL.createObjectURL(new Blob([html], { type: "text/html" }));
+    window.open(url, "_blank", "noopener");
+  } catch {
+    /* النافذة انسداد — غير مشكل، استعمل 📋 Copy */
+  }
+}
+
+function printDesign(html: string) {
+  const win = window.open("", "_blank", "width=1000,height=760");
+  if (!win) return;
+  win.document.write(html);
+  win.document.close();
+  win.focus();
+  setTimeout(() => win.print(), 300);
+}
+
 export function CopilotApp() {
   const { me, loaded } = useSession();
   const [turns, setTurns] = useState<Turn[]>([]);
@@ -102,6 +136,7 @@ export function CopilotApp() {
   const [tone, setTone] = useState<Tone>("balanced");
   const [web, setWeb] = useState(true);
   const [agent, setAgent] = useState(false);
+  const [designMode, setDesignMode] = useState(false);
   const [imageMode, setImageMode] = useState(false);
   const [pendingImages, setPendingImages] = useState<{ id: string; url: string }[]>([]);
   const [installEvt, setInstallEvt] = useState<InstallPromptEvent | null>(null);
@@ -445,6 +480,43 @@ export function CopilotApp() {
     }
   }
 
+  /* ✨ Zin Design : وصف واجهة → HTML واحد self-contained (بحال Claude Design، بلا Figma).
+     التحديث بالتكرار: الإصدار السابق كيتبعث كسياق ويدير refine بالمحادثة. */
+  async function designFlow(prompt: string, pendingId: string) {
+    try {
+      const current = [...turnsRef.current].reverse().find((t) => t.design?.html)?.design?.html;
+      const res = await fetch("/api/router/design", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt, ...(current ? { currentHtml: current } : {}) }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { html?: string; model?: string; error?: string };
+      if (!res.ok) {
+        const detail =
+          res.status === 401
+            ? "سجّل الدخول من جديد — الجلسة ختمات."
+            : res.status === 402
+              ? data.error ?? "التوكنز خلصو — عبّي الحساب وكمل."
+              : data.error ?? `Zin Design فشل (${res.status})`;
+        patchTurn(pendingId, (t) => ({ ...t, pending: false, status: undefined, error: detail }));
+        return;
+      }
+      if (!data.html) {
+        patchTurn(pendingId, (t) => ({ ...t, pending: false, status: undefined, error: "ما رجعش شي تصميم — عاود المحاولة بوصف أدق." }));
+        return;
+      }
+      patchTurn(pendingId, (t) => ({
+        ...t,
+        pending: false,
+        status: undefined,
+        content: `✨ Zin Design${data.model ? ` — ${data.model}` : ""}`,
+        design: { html: data.html!, model: data.model, prompt },
+      }));
+    } catch {
+      patchTurn(pendingId, (t) => ({ ...t, pending: false, status: undefined, error: "انقطع الاتصال بـ Zin Design — عاود المحاولة." }));
+    }
+  }
+
   /* جواب على سؤال الوكيل — نفس الـrun كيستأنف من الـcheckpoint ديالو */
   async function resumeAgent(turnId: string, answer: string) {
     const turn = turnsRef.current.find((t) => t.id === turnId);
@@ -496,12 +568,17 @@ export function CopilotApp() {
   async function send(raw?: string) {
     const question = (raw ?? input).trim();
     if ((!question && pendingImages.length === 0) || busy) return;
-    if (!loaded) return;
+    if (!loaded) {
+      /* الجلسة عاد كتتحمل — بلاش يبان الزر مقطوع بلا سبب */
+      setToast("ثواني — Zin يتحقق من الجلسة…");
+      return;
+    }
     const images = pendingImages.map((p) => p.url);
     const wantsAgent = agent;
-    /* وضع العميل كيشتغل بأهداف كتابية — الصور ماتدخلوش فيه */
-    if (wantsAgent && images.length) {
-      setToast("🤖 وضع العميل كيشتغل بالنص — حيد الصور ولا عطّل وضع العميل.");
+    const wantsDesign = designMode;
+    /* وضع العميل / وضع التصميم كيخدمو بالنص — الصور ماتدخلوش فيهم */
+    if ((wantsAgent || wantsDesign) && images.length) {
+      setToast(wantsAgent ? "🤖 وضع العميل كيشتغل بالنص — حيد الصور ولا عطّل وضع العميل." : "✨ Zin Design كيشتغل بالنص — حيد الصور ولا عطّل وضع التصميم.");
       return;
     }
     setInput("");
@@ -510,7 +587,7 @@ export function CopilotApp() {
     const userTurn: Turn = { role: "user", content: question, images: images.length ? images : undefined };
     const pendingId = uid();
     const history = [...turnsRef.current, userTurn];
-    const wantsImage = !wantsAgent && (imageMode || IMAGE_INTENT.test(question));
+    const wantsImage = !wantsAgent && !wantsDesign && (imageMode || IMAGE_INTENT.test(question));
     if (wantsImage && !me) {
       setToast("🎨 الصور تحتاج حساب — سجّل مجاناً وتعاود.");
       setBusy(false);
@@ -520,9 +597,9 @@ export function CopilotApp() {
     setTurns((prev) => [
       ...prev,
       userTurn,
-      { id: pendingId, role: "assistant", content: "", pending: true, status: wantsAgent ? "Zin يخطط…" : wantsImage ? "Zin يرسم…" : me ? "Zin cherche…" : "Zin répond…" },
+      { id: pendingId, role: "assistant", content: "", pending: true, status: wantsAgent ? "Zin يخطط…" : wantsDesign ? "Zin يصمم…" : wantsImage ? "Zin يرسم…" : me ? "Zin cherche…" : "Zin répond…" },
     ]);
-    const job = wantsAgent ? agentFlow(question, pendingId) : wantsImage ? imageFlow(question, pendingId) : me ? streamAuthed(history, pendingId) : askGuest(history, pendingId);
+    const job = wantsDesign ? designFlow(question, pendingId) : wantsAgent ? agentFlow(question, pendingId) : wantsImage ? imageFlow(question, pendingId) : me ? streamAuthed(history, pendingId) : askGuest(history, pendingId);
     void job.finally(() => setBusy(false));
   }
 
@@ -749,6 +826,18 @@ export function CopilotApp() {
                     </div>
                   </div>
                 )}
+                {turn.design && (
+                  <div className="cpb-design" data-testid="zin-design-artifact">
+                    <iframe className="cpb-design-frame" title="Zin Design — المعاينة" sandbox="" srcDoc={turn.design.html} />
+                    <div className="cpb-design-bar">
+                      <span className="cpb-design-note">{turn.design.model ?? "Zin Design"}</span>
+                      <button type="button" className="cpb-speak" onClick={() => downloadDesign(turn.design!.html)}>⬇ HTML</button>
+                      <button type="button" className="cpb-speak" onClick={() => void navigator.clipboard?.writeText(turn.design!.html).catch(() => undefined)}>📋 Copy</button>
+                      <button type="button" className="cpb-speak" onClick={() => printDesign(turn.design!.html)}>🖨 PDF</button>
+                      <button type="button" className="cpb-speak" onClick={() => openDesign(turn.design!.html)}>↗ فتح</button>
+                    </div>
+                  </div>
+                )}
                 {turn.pending && !turn.content
                   ? (
                     <span className="cpb-status">
@@ -831,10 +920,29 @@ export function CopilotApp() {
             aria-pressed={imageMode}
             aria-label={imageMode ? "Mode image activé — Zin يرسم" : "Activer le mode image (Zin يرسم)"}
             title={imageMode ? "Mode image activé — Zin يرسم بدل ما يجاوب" : "Mode image : اكتب وصف الصورة وغ Zin يرسمها (بحال Bing Image Creator)"}
-            onClick={() => setImageMode((v) => !v)}
+            onClick={() => {
+              setAgent(false);
+              setDesignMode(false);
+              setImageMode((v) => !v);
+            }}
             style={imageMode ? { borderColor: "#f0b429", color: "#ffd97a", background: "rgba(240,180,41,0.16)" } : undefined}
           >
             🎨
+          </button>
+          <button
+            type="button"
+            className="cpb-attach"
+            aria-pressed={designMode}
+            aria-label={designMode ? "Zin Design فعال" : "Zin Design — فعّل وضع التصميم"}
+            title={designMode ? "Zin Design شغال — صف الواجهة وق Zin يرجع HTML كامل (prompt → design → refine)" : "Zin Design: وصف الواجهة (landing, dashboard, menu…) → HTML كامل self-contained يتعرض هنا — refine بالمحادثة و export HTML/PDF"}
+            onClick={() => {
+              setAgent(false);
+              setImageMode(false);
+              setDesignMode((v) => !v);
+            }}
+            style={designMode ? { borderColor: "#d1fe17", color: "#d1fe17", background: "rgba(209,254,23,0.13)" } : undefined}
+          >
+            ✨
           </button>
           <button type="button" className="cpb-attach" aria-label="Joindre une image" title="Joindre une image" onClick={() => (me ? fileRef.current?.click() : setToast("Connecte-toi pour joindre une image."))}>
             📷
@@ -845,7 +953,11 @@ export function CopilotApp() {
             aria-pressed={agent}
             aria-label={agent ? "Mode agent actif" : "Activer le mode agent"}
             title={agent ? "وضع العميل شغال — التيم كيخطط وينفذ ويوقف يسولك قبل ما يكتب" : "وضع العميل: تيم الوكلاء يخطط وينفذ على هدفك (بحال Managed Agents) — يوقف يسولك قبل الجواب النهائي"}
-            onClick={() => setAgent((v) => !v)}
+            onClick={() => {
+              setImageMode(false);
+              setDesignMode(false);
+              setAgent((v) => !v);
+            }}
             style={agent ? { borderColor: "#ff8a3c", color: "#ffb066", background: "rgba(255,138,60,0.14)" } : undefined}
           >
             🤖
@@ -889,7 +1001,7 @@ export function CopilotApp() {
         </form>
 
         <p className="cpb-fineprint">
-          Zin peut faire des erreurs — vérifie les réponses importantes. <Link href="/managed-agents">🤖 كيف يخدم الوكيل</Link>{" "}
+          Zin peut faire des erreurs — vérifie les réponses importantes. <Link href="/managed-agents">🤖 كيف يخدم الوكيل</Link> · <Link href="/design-skills">✨ مهارات التصميم</Link>{" "}
           {!me && (
             <>
               3 questions gratuites. <Link href="/signup">Compte gratuit</Link> pour les modèles complets et l’image. · <Link href="/login">Connexion</Link>

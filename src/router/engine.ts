@@ -42,6 +42,11 @@ export interface ChatOptions {
   /** hold the answer back until it passes the check (films): a test card is not handed over,
       the next model gets a turn. */
   buffer?: boolean;
+  /** code-heavy document generation (a whole site): the Arabic-script demotion of Gemini is NOT
+      applied. That demotion exists because the filter cuts conversational Darija mid-sentence; an
+      HTML/CSS document is mostly ASCII code with a few Arabic strings, and Gemini demonstrably
+      completes it — demoting it here just breaks a working chain. */
+  skipArabicDemotion?: boolean;
 }
 
 export type RouterEvent =
@@ -854,7 +859,7 @@ export async function* routeChat(
      reste disponible en secours. Un modèle Gemini choisi explicitement par
      le visiteur n'est pas déplacé. */
   const lastUserText = [...messages].reverse().find((message) => message.role === "user")?.content ?? "";
-  if (/[؀-ۿ]/.test(lastUserText) && ordered.length > 1 && /auto/i.test(requested || "auto")) {
+  if (!options.skipArabicDemotion && /[؀-ۿ]/.test(lastUserText) && ordered.length > 1 && /auto/i.test(requested || "auto")) {
     const others = ordered.filter((entry) => entry.provider !== "gemini");
     const Geminis = ordered.filter((entry) => entry.provider === "gemini");
     if (others.length && Geminis.length) ordered = [...others, ...Geminis];

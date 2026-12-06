@@ -291,3 +291,9 @@
 .cpb-interrupt-btn { border: 1px solid rgba(255,138,60,0.5); background: rgba(255,138,60,0.16); color: #ffc98f; font-weight: 700; font-size: 12px; border-radius: 999px; padding: 7px 14px; cursor: pointer; transition: background 0.15s ease; }
 .cpb-interrupt-btn:hover:not(:disabled) { background: rgba(255,138,60,0.28); }
 .cpb-interrupt-btn:disabled { opacity: 0.5; cursor: default; }
+
+/* ---------- Zin Design : الـ artifact ديال الـ HTML (iframe sandbox) ---------- */
+.cpb-design { margin: 8px 0 4px; border: 1px solid rgba(209, 254, 23, 0.35); border-radius: 16px; overflow: hidden; background: #fff; box-shadow: 0 10px 34px rgba(209,254,23,0.07); }
+.cpb-design-frame { display: block; width: 100%; height: 380px; border: 0; background: #fff; }
+.cpb-design-bar { display: flex; align-items: center; gap: 12px; padding: 8px 12px; background: #0e1013; border-top: 1px solid rgba(209,254,23,0.22); }
+.cpb-design-note { font-size: 10.5px; color: #a9b37a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-right: auto; }

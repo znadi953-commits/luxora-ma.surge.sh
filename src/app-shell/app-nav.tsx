@@ -113,6 +113,7 @@ export type NavPage =
   | "free"
   | "agentic"
   | "managed-agents"
+  | "design-skills"
   | "diagram"
   | "content"
   | "services"
