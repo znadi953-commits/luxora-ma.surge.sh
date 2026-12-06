@@ -114,14 +114,6 @@ export function Landing() {
         </div>
       </section>
 
-      {/* MEILLEURE IA — bannière générée (affiche « WHY ZIN… بحال Claude »، مكيّفة لهوية السيت) — click → /signup */}
-      <section className="lx-poster" aria-label="علاش ZIN أحسن أداة ديال الذكاء الاصطناعي؟">
-        <Link href="/signup" className="lx-poster-link" title="سجّل وجرب Zin مجاناً">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/assets/zin-best-ai-tool.jpg" alt="علاش ZIN أحسن أداة ديال الذكاء الاصطناعي؟ — دارجة بطلاقة 500/500، 576 وكيل حقيقي، بأثمنة بالدرهم" width={1680} height={945} loading="lazy" />
-        </Link>
-      </section>
-
       {/* STRENGTHS — carrousel immersif (carte centrale + voisines) */}
       <section className="lx-band lx-coversec" id="strengths">
         <div className="lx-band-head" style={{ textAlign: "center", marginInline: "auto" }}>
