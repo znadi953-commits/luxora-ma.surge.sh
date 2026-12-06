@@ -37,6 +37,8 @@ type Turn = {
   agentPhases?: string[];
   currentNode?: string;
   interrupt?: AgentInterrupt;
+  /** design mode: the generated self-contained HTML document + model that made it */
+  design?: { html: string; model?: string; prompt?: string };
 };
 
 /* الطور الحالي للتيم — chips ديال «كيف يعمل الوكيل» (perception → reasoning → planning → action → evaluation) */
