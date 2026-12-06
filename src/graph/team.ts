@@ -81,17 +81,21 @@ function clip(text: string, max: number): string {
   return clean.length <= max ? clean : `${clean.slice(0, max)}…`;
 }
 
-/** Darija in Latin letters is written with digits standing in for letters — no model needed. */
+/** Darija — whether the user wrote in Latin letters (with digits standing in for letters) or in
+ *  Arabic script (Darija مكتوب بأحرف عربية). No model needed either way. */
 function writesDarija(text: string): boolean {
+  const arabicWords = text.match(/[\u0600-\u06ff]{2,}/g) ?? [];
+  if (arabicWords.length >= 2) return true;
   const words = text.toLowerCase().match(/[a-z3][a-z0-9'’3]{1,}/g) ?? [];
   const markers = new Set(["wach", "ash", "kifach", "bghit", "dir", "liya", "dyal", "had", "hadi", "mzyan", "3afak", "safi", "walakin", "khask", "3andek", "mabghitch", "zwin", "daba", "ghadi", "kayen"]);
   return words.filter((word) => markers.has(word) || /\d/.test(word)).length >= 2;
 }
 
 function asked(text: string, userGoal: string): string {
-  return writesDarija(userGoal)
-    ? `Write in Darija, Latin letters, the way the user wrote it. ${text}`
-    : text;
+  if (!writesDarija(userGoal)) return text;
+  return /[\u0600-\u06ff]/.test(userGoal)
+    ? `Write in Darija, the way the user wrote it (Arabic letters). ${text}`
+    : `Write in Darija, Latin letters, the way the user wrote it. ${text}`;
 }
 
 async function ask(model: Model, system: string, user: string, signal?: AbortSignal, maxTokens = 900) {

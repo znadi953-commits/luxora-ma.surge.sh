@@ -18,6 +18,9 @@ import "./copilot-app.css";
 
 type Wire = { role: "user" | "assistant"; content: string };
 type Tone = "creative" | "balanced" | "precise";
+type AgentStep = { label: string; ms?: number; note?: string };
+type AgentTool = { name: string; ok: boolean; ms: number; summary: string };
+type AgentInterrupt = { threadId: string; key: string; question: string; options: string[]; detail?: string };
 type Turn = {
   id?: string;
   role: "user" | "assistant";
@@ -28,6 +31,31 @@ type Turn = {
   images?: string[];
   /** filled when the turn IS a generated picture */
   picture?: { url: string; model?: string; note?: string };
+  /** agent mode: the live trace of the team run (nodes + tools) */
+  agentTrace?: AgentStep[];
+  agentTools?: AgentTool[];
+  agentPhases?: string[];
+  currentNode?: string;
+  interrupt?: AgentInterrupt;
+};
+
+/* الطور الحالي للتيم — chips ديال «كيف يعمل الوكيل» (perception → reasoning → planning → action → evaluation) */
+const PHASES = [
+  { id: "perceive", label: "Perception" },
+  { id: "reason", label: "Reasoning" },
+  { id: "plan", label: "Planning" },
+  { id: "action", label: "Action" },
+  { id: "eval", label: "Évaluation" },
+] as const;
+const NODE_PHASE: Record<string, string> = {
+  intake: "perceive",
+  plan: "plan",
+  supervisor: "reason",
+  research: "perceive",
+  work: "action",
+  critique: "eval",
+  approve: "eval",
+  write: "action",
 };
 
 /* « ارسم ليا … » / « create an image … » → توليد صورة عبر سلسلة الـfree models (بحال Bing Image Creator) */
@@ -73,6 +101,7 @@ export function CopilotApp() {
   const [busy, setBusy] = useState(false);
   const [tone, setTone] = useState<Tone>("balanced");
   const [web, setWeb] = useState(true);
+  const [agent, setAgent] = useState(false);
   const [imageMode, setImageMode] = useState(false);
   const [pendingImages, setPendingImages] = useState<{ id: string; url: string }[]>([]);
   const [installEvt, setInstallEvt] = useState<InstallPromptEvent | null>(null);
@@ -295,6 +324,138 @@ export function CopilotApp() {
     }
   }
 
+  /* 🤖 وضع العميل : الهدف يمشي لـ /api/graph (kind team, supervised) — intake → plan → research → work
+     → critique → approve → write. كل عقدة checkpointed، وعقدة approve توقف التشغيل وتسولنا
+     (human-in-the-loop) قبل ما يكتب الجواب النهائي. */
+  async function agentFlow(goal: string, pendingId: string, resume?: { threadId: string; key?: string; answer: string }) {
+    try {
+      const response = await fetch("/api/graph", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(resume ? { resume } : { goal, mode: "supervised" }),
+      });
+      if (!response.ok || !response.body) {
+        const data = (await response.json().catch(() => null)) as { error?: string } | null;
+        const detail =
+          response.status === 429
+            ? data?.error ?? "ستة تشغيلات حيّة فالساعة بلا حساب — سجّل مجاناً وكمل بلا حدود."
+            : data?.error ?? `الوكيل فشل (${response.status})`;
+        patchTurn(pendingId, (t) => ({ ...t, pending: false, status: undefined, error: detail }));
+        return;
+      }
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      let threadId = "";
+      const pushStep = (step: AgentStep) => patchTurn(pendingId, (t) => ({ ...t, agentTrace: [...(t.agentTrace ?? []), step] }));
+      const pushTool = (tool: AgentTool) => patchTurn(pendingId, (t) => ({ ...t, agentTools: [...(t.agentTools ?? []), tool] }));
+      const pushPhase = (phase?: string) => {
+        if (!phase) return;
+        patchTurn(pendingId, (t) => ({ ...t, agentPhases: [...new Set([...(t.agentPhases ?? []), phase])] }));
+      };
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        let split: number;
+        while ((split = buffer.indexOf("\n\n")) !== -1) {
+          const frame = buffer.slice(0, split).trim();
+          buffer = buffer.slice(split + 2);
+          if (!frame.startsWith("data:")) continue;
+          let event: { type: string; [key: string]: unknown };
+          try {
+            event = JSON.parse(frame.slice(5).trim());
+          } catch {
+            continue;
+          }
+          switch (event.type) {
+            case "run_start":
+              threadId = String(event.threadId ?? "");
+              break;
+            case "node_start": {
+              const node = String(event.node ?? "");
+              const label = String(event.label ?? node);
+              pushPhase(NODE_PHASE[node]);
+              patchTurn(pendingId, (t) => ({ ...t, currentNode: node, status: `${label}…` }));
+              break;
+            }
+            case "node_end": {
+              const node = String(event.node ?? "");
+              const label = String(event.label ?? node);
+              pushStep({ label, ms: typeof event.ms === "number" ? event.ms : undefined, note: typeof event.note === "string" ? event.note : undefined });
+              patchTurn(pendingId, (t) => ({ ...t, currentNode: undefined, status: undefined }));
+              break;
+            }
+            case "tool": {
+              const call = (event.call ?? {}) as Record<string, unknown>;
+              pushTool({
+                name: String(call.name ?? "tool"),
+                ok: call.ok !== false,
+                ms: typeof call.ms === "number" ? call.ms : 0,
+                summary: String(call.summary ?? ""),
+              });
+              break;
+            }
+            case "interrupt":
+              /* الوكيل وقف وسولانا — الـrun محفوظ فالcheckpoint، الجواب غادي يستأنفو */
+              patchTurn(pendingId, (t) => ({
+                ...t,
+                pending: false,
+                status: undefined,
+                interrupt: {
+                  threadId,
+                  key: String(event.key ?? ""),
+                  question: String(event.question ?? ""),
+                  options: Array.isArray(event.options) ? event.options.map(String).slice(0, 4) : ["ship", "revise"],
+                  detail: typeof event.detail === "string" ? event.detail : undefined,
+                },
+              }));
+              return;
+            case "run_end": {
+              const answer = typeof event.answer === "string" ? event.answer.trim() : "";
+              const ok = event.status === "done";
+              patchTurn(pendingId, (t) => ({
+                ...t,
+                pending: false,
+                currentNode: undefined,
+                status: undefined,
+                ...(answer
+                  ? { content: answer }
+                  : ok
+                    ? { content: "✅ التيم كمّل — الجواب طاح بلا نص. عاود المحاولة." }
+                    : { error: "ما كملش التشغيل — عاود المحاولة." }),
+              }));
+              return;
+            }
+            case "meta":
+              if (typeof event.error === "string") {
+                patchTurn(pendingId, (t) => ({ ...t, pending: false, status: undefined, error: String(event.error) }));
+                return;
+              }
+              break;
+            default:
+              break;
+          }
+        }
+      }
+      /* الـstream سد بلا run_end — نوقف الـpending باش ما يبقاش يدور */
+      patchTurn(pendingId, (t) => (t.pending ? { ...t, pending: false, status: undefined } : t));
+    } catch {
+      patchTurn(pendingId, (t) => ({ ...t, pending: false, status: undefined, error: "انقطع الاتصال بالتيم — عاود المحاولة." }));
+    }
+  }
+
+  /* جواب على سؤال الوكيل — نفس الـrun كيستأنف من الـcheckpoint ديالو */
+  async function resumeAgent(turnId: string, answer: string) {
+    const turn = turnsRef.current.find((t) => t.id === turnId);
+    const interrupt = turn?.interrupt;
+    if (!interrupt || busy) return;
+    setBusy(true);
+    patchTurn(turnId, (t) => ({ ...t, interrupt: undefined, pending: true, status: "Zin يكمّل…" }));
+    await agentFlow("", turnId, { threadId: interrupt.threadId, key: interrupt.key, answer });
+    setBusy(false);
+  }
+
   async function askGuest(history: Turn[], pendingId: string) {
     const wire: Wire[] = history
       .filter((t) => t.role === "user" || t.role === "assistant")
@@ -337,13 +498,19 @@ export function CopilotApp() {
     if ((!question && pendingImages.length === 0) || busy) return;
     if (!loaded) return;
     const images = pendingImages.map((p) => p.url);
+    const wantsAgent = agent;
+    /* وضع العميل كيشتغل بأهداف كتابية — الصور ماتدخلوش فيه */
+    if (wantsAgent && images.length) {
+      setToast("🤖 وضع العميل كيشتغل بالنص — حيد الصور ولا عطّل وضع العميل.");
+      return;
+    }
     setInput("");
     setPendingImages([]);
     setBusy(true);
     const userTurn: Turn = { role: "user", content: question, images: images.length ? images : undefined };
     const pendingId = uid();
     const history = [...turnsRef.current, userTurn];
-    const wantsImage = imageMode || IMAGE_INTENT.test(question);
+    const wantsImage = !wantsAgent && (imageMode || IMAGE_INTENT.test(question));
     if (wantsImage && !me) {
       setToast("🎨 الصور تحتاج حساب — سجّل مجاناً وتعاود.");
       setBusy(false);
@@ -353,9 +520,9 @@ export function CopilotApp() {
     setTurns((prev) => [
       ...prev,
       userTurn,
-      { id: pendingId, role: "assistant", content: "", pending: true, status: wantsImage ? "Zin يرسم…" : me ? "Zin cherche…" : "Zin répond…" },
+      { id: pendingId, role: "assistant", content: "", pending: true, status: wantsAgent ? "Zin يخطط…" : wantsImage ? "Zin يرسم…" : me ? "Zin cherche…" : "Zin répond…" },
     ]);
-    const job = wantsImage ? imageFlow(question, pendingId) : me ? streamAuthed(history, pendingId) : askGuest(history, pendingId);
+    const job = wantsAgent ? agentFlow(question, pendingId) : wantsImage ? imageFlow(question, pendingId) : me ? streamAuthed(history, pendingId) : askGuest(history, pendingId);
     void job.finally(() => setBusy(false));
   }
 
@@ -532,6 +699,56 @@ export function CopilotApp() {
                     <span className="cpb-gen-note">{turn.picture.model} · {turn.picture.note}</span>
                   </a>
                 )}
+                {turn.agentPhases && (
+                  <div className="cpb-agent" aria-label="Trace de l'équipe d'agents">
+                    <div className="cpb-agent-phases" aria-hidden>
+                      {PHASES.map((phase) => {
+                        const done = turn.agentPhases?.includes(phase.id);
+                        const current = turn.currentNode ? NODE_PHASE[turn.currentNode] === phase.id : false;
+                        return (
+                          <span key={phase.id} className="cpb-agent-phase" data-state={current ? "current" : done ? "done" : "idle"}>{phase.label}</span>
+                        );
+                      })}
+                    </div>
+                    {turn.agentTrace?.map((step, stepIndex) => (
+                      <div key={stepIndex} className="cpb-agent-step">
+                        <span className="cpb-agent-dot" aria-hidden />
+                        <span className="cpb-agent-step-label">{step.label}</span>
+                        {typeof step.ms === "number" && <span className="cpb-agent-ms">{(step.ms / 1000).toFixed(1)}s</span>}
+                      </div>
+                    ))}
+                    {turn.agentTools?.map((tool, toolIndex) => (
+                      <div key={toolIndex} className="cpb-agent-tool">
+                        <span aria-hidden>{tool.ok ? "✓" : "✕"}</span> {tool.name}
+                        <span className="cpb-agent-ms"> · {(tool.ms / 1000).toFixed(1)}s{tool.summary ? ` · ${tool.summary.slice(0, 80)}` : ""}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {turn.interrupt && (
+                  <div className="cpb-interrupt" role="group" aria-label="سؤال من الوكيل — واقف تسنى جوابك">
+                    <p className="cpb-interrupt-q">⏸ {turn.interrupt.question}</p>
+                    {turn.interrupt.detail && (
+                      <details className="cpb-interrupt-draft">
+                        <summary>شوف المسودة قبل ما تجاوب</summary>
+                        <pre>{turn.interrupt.detail}</pre>
+                      </details>
+                    )}
+                    <div className="cpb-interrupt-actions">
+                      {turn.interrupt.options.map((opt) => (
+                        <button
+                          key={opt}
+                          type="button"
+                          className="cpb-interrupt-btn"
+                          disabled={busy}
+                          onClick={() => turn.id && void resumeAgent(turn.id, opt)}
+                        >
+                          {opt.toLowerCase() === "ship" ? "✓ ship — كمّل واكتب" : opt.toLowerCase() === "revise" ? "↻ revise — بدّل المسودة" : opt}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
                 {turn.pending && !turn.content
                   ? (
                     <span className="cpb-status">
@@ -625,6 +842,17 @@ export function CopilotApp() {
           <button
             type="button"
             className="cpb-attach"
+            aria-pressed={agent}
+            aria-label={agent ? "Mode agent actif" : "Activer le mode agent"}
+            title={agent ? "وضع العميل شغال — التيم كيخطط وينفذ ويوقف يسولك قبل ما يكتب" : "وضع العميل: تيم الوكلاء يخطط وينفذ على هدفك (بحال Managed Agents) — يوقف يسولك قبل الجواب النهائي"}
+            onClick={() => setAgent((v) => !v)}
+            style={agent ? { borderColor: "#ff8a3c", color: "#ffb066", background: "rgba(255,138,60,0.14)" } : undefined}
+          >
+            🤖
+          </button>
+          <button
+            type="button"
+            className="cpb-attach"
             aria-pressed={web}
             aria-label={web ? "Recherche web activée" : "Recherche web désactivée"}
             title={web ? "Web activé — Zin cherche sur Internet" : "Web désactivé"}
@@ -661,7 +889,7 @@ export function CopilotApp() {
         </form>
 
         <p className="cpb-fineprint">
-          Zin peut faire des erreurs — vérifie les réponses importantes.{" "}
+          Zin peut faire des erreurs — vérifie les réponses importantes. <Link href="/managed-agents">🤖 كيف يخدم الوكيل</Link>{" "}
           {!me && (
             <>
               3 questions gratuites. <Link href="/signup">Compte gratuit</Link> pour les modèles complets et l’image. · <Link href="/login">Connexion</Link>

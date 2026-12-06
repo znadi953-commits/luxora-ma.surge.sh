@@ -147,6 +147,10 @@ const PUBLIC_PAGES = new Set([
      under a device id, their runs are theirs to read, and the live lane is capped per device
      inside /api/graph (the dry run is free and uncapped, because it calls no model). */
   "/agents",
+  /* /managed-agents — « Décris l'objectif, l'équipe d'agents s'occupe du reste » : la même page que
+     /agents dans l'esprit, en vitrine publique (constant tables, zéro donnée de qui que ce soit,
+     CTA /copilot derrière la connexion). Publique et indexable pour la même raison que /agents. */
+  "/managed-agents",
   /* the desk stays behind the account on purpose: it lists the runs of a person's own work, and
      those are read with the account's id. The face is the open door; the desk is the room. */
   "/robots.txt",

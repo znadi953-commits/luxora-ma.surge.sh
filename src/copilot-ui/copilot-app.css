@@ -269,3 +269,25 @@
 .cpb-gen-img { display: block; width: 100%; max-width: 420px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.14); }
 .cpb-gen-note { display: block; margin-top: 6px; font-size: 10.5px; color: #85858f; }
 .cpb-speak { text-decoration: none; }
+
+/* ---------- agent mode : la trace du team runs, le interrupt ---------- */
+.cpb-agent { margin: 2px 0 8px; padding: 8px 10px; border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; background: rgba(255,255,255,0.03); display: grid; gap: 4px; }
+.cpb-agent-phases { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 2px; }
+.cpb-agent-phase { font-size: 9.5px; letter-spacing: 0.07em; text-transform: uppercase; font-weight: 750; padding: 2px 8px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.12); color: #7d7d88; }
+.cpb-agent-phase[data-state="done"] { color: #8ec5ff; border-color: rgba(142,197,255,0.35); background: rgba(142,197,255,0.08); }
+.cpb-agent-phase[data-state="current"] { color: #ffd9a8; border-color: rgba(255,138,60,0.55); background: rgba(255,138,60,0.12); animation: cpbPhasePulse 1.5s ease-in-out infinite; }
+@keyframes cpbPhasePulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(255,138,60,0.35); } 50% { box-shadow: 0 0 0 3px rgba(255,138,60,0.16); } }
+.cpb-agent-step { display: flex; align-items: center; gap: 7px; font-size: 11px; color: #b9b9c4; }
+.cpb-agent-dot { width: 6px; height: 6px; border-radius: 999px; background: #58a6f0; flex: none; }
+.cpb-agent-step-label { font-weight: 650; }
+.cpb-agent-ms { margin-left: auto; color: #6f6f7a; font-variant-numeric: tabular-nums; font-size: 10px; }
+.cpb-agent-tool { font-size: 10.5px; color: #c8c8d2; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.cpb-interrupt { margin-top: 8px; border: 1px solid rgba(255,138,60,0.42); background: rgba(255,138,60,0.08); border-radius: 14px; padding: 10px 12px; display: grid; gap: 8px; }
+.cpb-interrupt-q { margin: 0; font-size: 13px; font-weight: 700; color: #ffd3a0; line-height: 1.5; }
+.cpb-interrupt-draft summary { cursor: pointer; font-size: 11px; color: #9b9ba4; }
+.cpb-interrupt-draft pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 11px; line-height: 1.55; max-height: 180px; overflow: auto; background: rgba(0,0,0,0.35); border-radius: 10px; padding: 8px 10px; margin: 6px 0 0; border: 1px solid rgba(255,255,255,0.08); font-family: inherit; color: #d8d8de; }
+.cpb-interrupt-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.cpb-interrupt-btn { border: 1px solid rgba(255,138,60,0.5); background: rgba(255,138,60,0.16); color: #ffc98f; font-weight: 700; font-size: 12px; border-radius: 999px; padding: 7px 14px; cursor: pointer; transition: background 0.15s ease; }
+.cpb-interrupt-btn:hover:not(:disabled) { background: rgba(255,138,60,0.28); }
+.cpb-interrupt-btn:disabled { opacity: 0.5; cursor: default; }

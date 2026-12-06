@@ -112,6 +112,7 @@ export type NavPage =
   | "skills"
   | "free"
   | "agentic"
+  | "managed-agents"
   | "diagram"
   | "content"
   | "services"

@@ -37,6 +37,7 @@ export function SiteFooter({ lang }: { lang?: Lang } = {}) {
           <Link href="/refunds">{w ? w.refunds : "Refunds"}</Link>
           <Link href="/tools">{w ? w.tools : "Tools"}</Link>
           <Link href="/copilot">Copilot</Link>
+          <Link href="/managed-agents">Managed agents</Link>
           <Link href="/rea">RE lab</Link>
           <Link href="/support">{w ? w.support : "Support"}</Link>
           {email ? <a href={`mailto:${email}`}>Contact</a> : null}
