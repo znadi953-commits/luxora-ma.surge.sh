@@ -664,6 +664,7 @@ export function ChatClient() {
   const [preview, setPreview] = useState<{ html: string; title: string } | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewDevice, setPreviewDevice] = useState<"desktop" | "phone">("desktop");
+  const [previewPublishing, setPreviewPublishing] = useState(false);
   const pendingSiteIds = useRef(new Set<string>());
   const autoOpenedId = useRef<string | null>(null);
   const [sideOpen, setSideOpen] = useState(false);
@@ -1908,6 +1909,28 @@ export function ChatClient() {
               const url = URL.createObjectURL(new Blob([preview.html], { type: "text/html" }));
               window.open(url, "_blank", "noopener");
             }} title="افتح في تبويب جديد">⛶</button>
+            <button type="button" className="rt-btn rt-btn--sm" disabled={previewPublishing} title="نشر الموقع كصفحة حية (رابط نشاركه)" onClick={() => {
+              void (async () => {
+                if (previewPublishing) return;
+                setPreviewPublishing(true);
+                try {
+                  const response = await fetch("/api/router/publish", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ html: preview.html }),
+                  });
+                  const data = (await response.json().catch(() => null)) as { url?: string; error?: string } | null;
+                  if (!response.ok || !data?.url) throw new Error(data?.error ?? `Publication impossible (${response.status})`);
+                  const url = new URL(data.url, window.location.origin).href;
+                  window.open(url, "_blank", "noopener");
+                  setToast({ text: "🔗 Site publié — l'adresse :", url });
+                } catch (error) {
+                  setToast({ text: `⚠ ${error instanceof Error ? error.message : String(error)}` });
+                } finally {
+                  setPreviewPublishing(false);
+                }
+              })();
+            }}>{previewPublishing ? "…⏳" : "🔗 Publish"}</button>
             <button type="button" className="rt-btn rt-btn--sm" title="نشر كمطبيق قابل للتثبيت على Windows / Mac" onClick={() => {
               void (async () => {
                 try {
