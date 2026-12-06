@@ -94,6 +94,31 @@ export function CopilotApp() {
     typeof window !== "undefined" &&
     (window.matchMedia?.("(display-mode: standalone)").matches || (navigator as unknown as { standalone?: boolean }).standalone === true);
 
+  /* Paramètres de lancement : share_target (?title&text&url — المشاركة من أي تطبيق)
+     و shortcuts ديال الـ manifest (?tone=creative · ?voice=1). */
+  useEffect(() => {
+    try {
+      const q = new URLSearchParams(window.location.search);
+      const toneParam = q.get("tone");
+      if (toneParam === "creative" || toneParam === "balanced" || toneParam === "precise") setTone(toneParam);
+      if (q.get("voice") === "1") setToast("🎤 Touche le gros micro et parle — Darija, français, English");
+      const prefill = [q.get("title"), q.get("text"), q.get("url")]
+        .map((v) => v?.trim())
+        .filter(Boolean)
+        .join(" ")
+        .replace(/\s+/g, " ")
+        .trim();
+      if (prefill) {
+        setInput(prefill);
+        setTimeout(() => inputRef.current?.focus(), 120);
+      }
+      if ([...q.keys()].length) window.history.replaceState(null, "", window.location.pathname);
+    } catch {
+      /* params illisibles — on ignore */
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   useEffect(() => {
     if (!toast) return;
     const t = setTimeout(() => setToast(""), 5200);

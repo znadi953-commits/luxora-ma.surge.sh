@@ -20,14 +20,17 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/api/")) return; // live uniquement
   if (event.request.mode === "navigate") {
+    /* Le repli hors-ligne suit la famille de la page demandée :
+       /copilot* → shell /copilot, sinon /chat. */
+    const family = url.pathname.startsWith("/copilot") ? "/copilot" : "/chat";
     event.respondWith(
       fetch(event.request)
         .then((res) => {
           const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put("/chat", copy)).catch(() => {});
+          caches.open(CACHE).then((c) => c.put(family, copy)).catch(() => {});
           return res;
         })
-        .catch(() => caches.match("/chat"))
+        .catch(() => caches.match(family).then((hit) => hit || caches.match("/chat")))
     );
     return;
   }
