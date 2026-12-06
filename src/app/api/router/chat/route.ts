@@ -2,6 +2,7 @@ import { chargeRequest } from "@/billing/charge";
 import { zinjanStep } from "@/security/zinjan";
 import type { Feature } from "@/billing/catalog";
 import { chatSystemPrompt, cleanAssistant, creatorMode, DEV_CRAFT_INSTRUCTIONS, DEV_TRIGGER, INSTALLER_INSTRUCTIONS, INSTALLER_TRIGGER } from "@/router/creator";
+import { filmLookSuffix } from "@/films/film-dna";
 import { isFilmStyleText, splitFilmStyle } from "@/films/films";
 import { routeChat, type ChatMessage } from "@/router/engine";
 import { cleanMessages } from "@/router/messages";
@@ -90,6 +91,13 @@ export async function POST(request: Request) {
               ? { ...message, content: chatSystemPrompt("film", assistantProfile) }
               : message,
         );
+      }
+      /* « in the look of ukiyo-e » — a named look's full recipe wins over the DNA defaults */
+      if (!filmDetected) {
+        const lookSuffix = filmLookSuffix(typeof last?.content === "string" ? last.content : undefined);
+        if (lookSuffix && messages[0]?.role === "system") {
+          messages = [{ ...messages[0], content: `${messages[0].content}${lookSuffix}` }, ...messages.slice(1)];
+        }
       }
     }
   } catch (error) {

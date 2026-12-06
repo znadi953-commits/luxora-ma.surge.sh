@@ -1,0 +1,107 @@
+/* /realisateur — Zin Réalisateur · وكيل الفيديو الواحد. داكن بحال الاستوديو، لمجlime */
+.rea-wrap { min-height: 100vh; background: radial-gradient(1200px 700px at 70% -10%, rgba(209,254,23,0.06), transparent 60%), #0b0b0d; color: #f2f2f5; font-family: inherit; padding-bottom: 90px; }
+.rea-inner { max-width: 1160px; margin: 0 auto; padding: 26px 22px 0; }
+.rea-kicker { margin: 0 0 6px; font-size: 11px; letter-spacing: 0.22em; text-transform: uppercase; color: #d1fe17; font-weight: 800; }
+.rea-h1 { margin: 0; font-size: clamp(30px, 4.6vw, 46px); line-height: 1.12; font-weight: 900; letter-spacing: -0.01em; }
+.rea-h1 em { font-style: normal; color: #d1fe17; }
+.rea-lead { margin: 12px 0 0; max-width: 640px; font-size: 15px; line-height: 1.65; color: #b9b9c4; }
+.rea-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); gap: 22px; margin-top: 28px; align-items: start; }
+@media (max-width: 900px) { .rea-grid { grid-template-columns: 1fr; } }
+
+.rea-card { border: 1px solid #23232a; background: #101014; border-radius: 18px; padding: 18px; }
+.rea-card + .rea-card { margin-top: 16px; }
+.rea-label { display: block; font-size: 11.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #8e8e98; margin: 0 0 7px; }
+.rea-brief { width: 100%; min-height: 108px; resize: vertical; background: #15151b; border: 1px solid #26262c; color: #f5f5f7; border-radius: 12px; padding: 12px 14px; font-size: 15px; line-height: 1.55; font-family: inherit; outline: none; box-sizing: border-box; }
+.rea-brief:focus { border-color: #d1fe17; }
+.rea-linkrow { display: flex; gap: 8px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
+.rea-link { flex: 1 1 260px; background: #15151b; border: 1px solid #26262c; border-radius: 12px; padding: 11px 14px; color: #f5f5f7; font-size: 13.5px; outline: none; font-family: inherit; }
+.rea-link:focus { border-color: #2ea6ff; }
+.rea-chipbtn { flex: none; background: #15151b; border: 1px dashed #34343d; color: #c9c9d2; font-size: 12.5px; border-radius: 10px; padding: 10px 12px; cursor: pointer; }
+.rea-chipbtn:hover { border-color: #2ea6ff; color: #9fd2ff; }
+.rea-filechip { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 12px; color: #ffd97a; background: rgba(240,180,41,0.08); border: 1px solid rgba(240,180,41,0.3); border-radius: 10px; padding: 8px 12px; }
+.rea-filechip button { margin-inline-start: auto; background: none; border: 0; color: #ffb1a8; cursor: pointer; font-size: 13px; }
+.rea-examples { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.rea-example { background: #15151b; border: 1px solid #26262c; color: #a7a7b1; border-radius: 999px; padding: 7px 13px; font-size: 12px; cursor: pointer; text-align: start; }
+.rea-example:hover { border-color: #d1fe17; color: #e6ffb3; }
+.rea-cta { width: 100%; margin-top: 14px; border: 0; border-radius: 14px; padding: 16px 18px; font-size: 17px; font-weight: 900; cursor: pointer; color: #0b0b0d; background: linear-gradient(170deg, #e4ff5e, #b9e426); box-shadow: 0 10px 34px rgba(209,254,23,0.25); transition: transform 0.12s ease, filter 0.12s ease; font-family: inherit; }
+.rea-cta:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.05); }
+.rea-cta:disabled { opacity: 0.55; cursor: default; }
+.rea-note { margin: 9px 2px 0; font-size: 11px; color: #71717c; }
+.rea-toast { margin-top: 10px; font-size: 12.5px; color: #ffd9a0; }
+
+/* خطوات «كيف يخدم» */
+.rea-steps { display: grid; gap: 10px; margin-top: 4px; }
+.rea-step { display: flex; gap: 12px; align-items: flex-start; padding: 11px 12px; border-radius: 12px; border: 1px solid #22222a; background: #0e0e12; }
+.rea-step-num { flex: none; width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; font-size: 15px; background: #17171d; border: 1px solid #2a2a33; }
+.rea-step b { display: block; font-size: 13px; color: #ececf1; }
+.rea-step span { font-size: 12px; color: #8e8e98; line-height: 1.55; }
+.rea-honest { margin-top: 12px; border: 1px solid rgba(240,180,41,0.28); background: rgba(240,180,41,0.06); border-radius: 12px; padding: 10px 12px; font-size: 12px; line-height: 1.65; color: #e8d9a8; }
+.rea-tools { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+.rea-tools a { font-size: 11.5px; color: #9fd2ff; border: 1px solid rgba(46,166,255,0.3); border-radius: 999px; padding: 6px 12px; text-decoration: none; }
+.rea-tools a:hover { background: rgba(46,166,255,0.1); }
+
+/* طور التشغيل — مراحل حقيقية فالخادم */
+.rea-phases { display: grid; gap: 10px; margin-top: 20px; max-width: 720px; }
+.rea-phase { display: flex; align-items: center; gap: 12px; padding: 13px 15px; border-radius: 14px; border: 1px solid #22222a; background: #101014; color: #8e8e98; }
+.rea-phase[data-state="active"] { border-color: rgba(209,254,23,0.5); color: #eaff9d; box-shadow: 0 0 26px rgba(209,254,23,0.08); }
+.rea-phase[data-state="done"] { border-color: rgba(46,255,166,0.3); color: #8af0bd; }
+.rea-phase-dot { flex: none; width: 12px; height: 12px; border-radius: 999px; border: 2px solid currentColor; }
+.rea-phase[data-state="active"] .rea-phase-dot { animation: reaPulse 1s ease-in-out infinite; background: currentColor; }
+.rea-phase[data-state="done"] .rea-phase-dot { background: currentColor; }
+@keyframes reaPulse { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+/* النتيجة */
+.rea-result { margin-top: 26px; display: grid; gap: 18px; }
+.rea-banner { border: 1px solid rgba(46,255,166,0.35); background: linear-gradient(90deg, rgba(46,255,166,0.1), transparent 65%); border-radius: 16px; padding: 14px 18px; }
+.rea-banner h2 { margin: 0 0 4px; font-size: 20px; color: #a4f4cd; }
+.rea-banner p { margin: 0; font-size: 12px; color: #8e8e98; }
+.rea-banner b { color: #ececf1; }
+.rea-filmgrid { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 900px) { .rea-filmgrid { grid-template-columns: 1fr; } }
+.rea-filmbox { border: 1px solid #23232a; background: #101014; border-radius: 16px; padding: 12px; display: grid; gap: 10px; justify-items: center; }
+.rea-filmframe { width: 100%; max-width: 330px; aspect-ratio: 9 / 16; background: #000; border-radius: 12px; overflow: hidden; border: 1px solid #1c1c20; }
+.rea-filmframe iframe { width: 100%; height: 100%; border: 0; display: block; }
+.rea-recbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: center; }
+.rea-recbtn { border: 1px solid rgba(209,254,23,0.4); background: rgba(209,254,23,0.09); color: #eaff9d; border-radius: 10px; padding: 9px 14px; font-size: 13px; font-weight: 800; cursor: pointer; font-family: inherit; }
+.rea-recbtn:hover { background: rgba(209,254,23,0.16); }
+.rea-recbtn--ghost { border-color: #2a2a33; background: transparent; color: #a7a7b1; font-weight: 600; }
+.rea-recnote { font-size: 11px; color: #71717c; text-align: center; max-width: 330px; line-height: 1.55; }
+.rea-download { display: inline-block; background: #2ea6ff; color: #04121f; font-weight: 800; border-radius: 10px; padding: 9px 16px; text-decoration: none; font-size: 13px; }
+
+.rea-hook { border: 1px solid rgba(240,180,41,0.45); background: rgba(240,180,41,0.07); border-radius: 12px; padding: 12px 14px; }
+.rea-hook span { font-size: 10.5px; letter-spacing: 0.1em; text-transform: uppercase; color: #ffd97a; font-weight: 800; }
+.rea-hook p { margin: 5px 0 0; font-size: 14.5px; line-height: 1.55; color: #ffedb8; }
+
+.rea-table { display: grid; gap: 8px; margin-top: 4px; }
+.rea-scene { display: grid; grid-template-columns: 34px 1fr; gap: 10px; border: 1px solid #22222a; background: #0e0e12; border-radius: 12px; padding: 10px 12px; font-size: 12.5px; line-height: 1.55; }
+.rea-scene-n { width: 26px; height: 26px; border-radius: 8px; background: #17171d; border: 1px solid #2a2a33; display: grid; place-items: center; font-weight: 900; color: #d1fe17; font-size: 13px; }
+.rea-scene b { color: #ececf1; }
+.rea-scene .rea-scene-meta { color: #71717c; font-size: 10.5px; letter-spacing: 0.04em; }
+.rea-scene .rea-cap { color: #9fd2ff; }
+.rea-scene .rea-broll a { color: #ffd97a; text-decoration: none; border-bottom: 1px dotted #ffd97a; }
+
+.rea-pack { display: grid; gap: 10px; }
+.rea-packrow { display: grid; grid-template-columns: 96px 1fr auto; gap: 10px; align-items: center; border: 1px solid #22222a; background: #0e0e12; border-radius: 12px; padding: 10px 12px; font-size: 12.5px; }
+@media (max-width: 560px) { .rea-packrow { grid-template-columns: 1fr auto; } .rea-packrow span { display: none; } }
+.rea-packrow span { font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; color: #8e8e98; font-weight: 800; }
+.rea-packrow p { margin: 0; color: #e7e7ec; line-height: 1.55; overflow-wrap: anywhere; }
+.rea-copy { background: none; border: 1px solid #2a2a33; color: #a7a7b1; border-radius: 8px; padding: 6px 10px; cursor: pointer; font-size: 12px; }
+.rea-copy:hover { border-color: #d1fe17; color: #eaff9d; }
+
+.rea-review { display: grid; gap: 8px; }
+.rea-check { display: flex; gap: 10px; align-items: baseline; font-size: 12.5px; line-height: 1.55; color: #c9c9d2; }
+.rea-check b { color: #ececf1; min-width: 210px; }
+@media (max-width: 560px) { .rea-check { flex-wrap: wrap; } .rea-check b { min-width: 0; } }
+.rea-warnbox { border: 1px solid rgba(255,138,60,0.4); background: rgba(255,138,60,0.07); border-radius: 12px; padding: 12px 14px; }
+.rea-warnbox b { color: #ffc98f; font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
+.rea-warnbox ul { margin: 8px 0 0; padding-inline-start: 18px; color: #e8c9a8; font-size: 12.5px; line-height: 1.7; }
+.rea-verdict { display: inline-block; margin-top: 8px; font-size: 11px; font-weight: 900; letter-spacing: 0.1em; text-transform: uppercase; border-radius: 999px; padding: 5px 12px; border: 1px solid rgba(46,255,166,0.4); color: #8af0bd; }
+
+/* realizations السابقة — التعلم */
+.rea-learn { margin-top: 26px; }
+.rea-learn-title { font-size: 12px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: #8e8e98; margin: 0 0 8px; }
+.rea-learn-row { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 8px; }
+.rea-learn-item { flex: 0 0 220px; border: 1px solid #22222a; background: #101014; border-radius: 12px; padding: 10px 12px; font-size: 11.5px; color: #a7a7b1; }
+.rea-learn-item b { display: block; color: #ececf1; font-size: 12.5px; margin-bottom: 3px; }
+.rea-learn-item button { margin-top: 8px; background: none; border: 0; color: #ffb1a8; cursor: pointer; font-size: 11px; padding: 0; }
+.rea-coverimg { width: 100%; border-radius: 12px; margin-top: 10px; display: block; }

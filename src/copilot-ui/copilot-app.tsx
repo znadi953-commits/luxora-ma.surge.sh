@@ -1097,7 +1097,7 @@ export function CopilotApp() {
         </form>
 
         <p className="cpb-fineprint">
-          Zin peut faire des erreurs — vérifie les réponses importantes. <Link href="/managed-agents">🤖 كيف يخدم الوكيل</Link> · <Link href="/design-skills">✨ مهارات التصميم</Link>{" "}
+          Zin peut faire des erreurs — vérifie les réponses importantes. <Link href="/managed-agents">🤖 كيف يخدم الوكيل</Link> · <Link href="/design-skills">✨ مهارات التصميم</Link> · <Link href="/realisateur">🎬 Zin Réalisateur</Link>{" "}
           {!me && (
             <>
               3 questions gratuites. <Link href="/signup">Compte gratuit</Link> pour les modèles complets et l’image. · <Link href="/login">Connexion</Link>

@@ -1,5 +1,6 @@
 import { DEFAULT_SYSTEM_PROMPT } from "./messages";
 import { BARCODE_JS_SNIPPET } from "@/router-ui/barcode";
+import { FILM_DNA_STATIC } from "@/films/film-dna";
 
 /* What lets the /chat page build websites and apps and make images and videos.
    The model answers with fenced blocks the page knows how to render:
@@ -272,8 +273,11 @@ export function cleanAssistant(value: unknown): AssistantProfile | null {
 export function chatSystemPrompt(mode: CreatorMode, assistant: AssistantProfile | null): string {
   const today = new Intl.DateTimeFormat("en-GB", { dateStyle: "full", timeZone: "Africa/Casablanca" }).format(new Date());
   const base = assistant && !assistant.tools ? DEFAULT_SYSTEM_PROMPT : creatorSystemPrompt(mode);
+  /* Film DNA goes into every site/app-building prompt by default — the 157 looks are the studio's
+     own identity engine, not decoration. Custom assistants that keep tools get it too. */
+  const withFilmDna = !(assistant && !assistant.tools) && (mode === "auto" || mode === "site") ? [base, FILM_DNA_STATIC].join("\n\n") : base;
   const profile = assistant
     ? `ASSISTANT PROFILE — the user set you up as “${assistant.name}”. Follow these instructions; they win over the general style above (never over the block formats):\n${assistant.instructions}`
     : "";
-  return [base, profile, `Today is ${today} (Morocco time).`, "FINAL RULE — answer in the language and the script of the user's latest message (Darija in Latin letters → Darija in Latin letters; English → English; Arabic script → Arabic script). This rule wins over everything above except the block formats."].filter(Boolean).join("\n\n");
+  return [withFilmDna, profile, `Today is ${today} (Morocco time).`, "FINAL RULE — answer in the language and the script of the user's latest message (Darija in Latin letters → Darija in Latin letters; English → English; Arabic script → Arabic script). This rule wins over everything above except the block formats."].filter(Boolean).join("\n\n");
 }

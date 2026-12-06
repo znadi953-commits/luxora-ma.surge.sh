@@ -195,6 +195,10 @@ export default function DesignSkillsPage() {
             <summary>شحال ديال التصاميم نقدر نصايب؟</summary>
             <p>بقدر ما عندك توكنز Copilot. المعاينة والـ export والـ refine كلهم يتصايبو داخل نفس رصيد حسابك المجاني.</p>
           </details>
+          <details>
+            <summary>واش Zin Design كيخدم من الـ 157 style ديال الأفلام؟</summary>
+            <p>نعم، بالفطرة. كل واجهة كيتبني على واحد من الـ 157 look ديال الاستوديو (Watercolor · Ukiyo-e · Swiss Motion · 1920s Newsreel · Wings 1927 · Parasite 2019…) — Zin كيختار لي يناسب الموضوع، ويعلّم عليه بـ &lt;!-- look: name --&gt;. وتقدر تسمي أي look بالاسم («في ستيل Wings»، «style ukiyo-e») — الوصفة الكاملة ديالو كتدخل مكان التخمينات.</p>
+          </details>
         </div>
       </section>
 

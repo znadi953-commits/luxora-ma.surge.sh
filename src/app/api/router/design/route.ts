@@ -1,4 +1,5 @@
 import { chargeRequest } from "@/billing/charge";
+import { FILM_DNA_STATIC, filmLookSuffix } from "@/films/film-dna";
 import { routeChatComplete, type ChatMessage } from "@/router/engine";
 
 /* /api/router/design — Zin Design : وصف واجهة ⇒ HTML كامل مكتف بذاته (بحال Claude Design، بلا Figma).
@@ -20,7 +21,9 @@ Output ONE complete, self-contained HTML document only:
 - default to a sophisticated light theme with warm neutrals; go dark only if the brief asks for it,
 - rich but disciplined: good typography scale, generous spacing, one accent color carried through,
 - keep the document UNDER 200 lines of HTML+CSS total (hero, one content section, location/contact, footer — short copy). A small COMPLETE page beats a large cut one.
-Return ONLY the HTML document. No markdown fences, no commentary, no explanations before or after.`;
+Return ONLY the HTML document. No markdown fences, no commentary, no explanations before or after.
+
+${FILM_DNA_STATIC}`;
 
 function extractHtml(text: string): string | null {
   let t = text.trim();
@@ -55,7 +58,7 @@ export async function POST(request: Request) {
   if (charge instanceof Response) return charge;
 
   const messages: ChatMessage[] = [
-    { role: "system", content: SYSTEM },
+    { role: "system", content: SYSTEM + filmLookSuffix(prompt) },
     ...(current
       ? [
           {

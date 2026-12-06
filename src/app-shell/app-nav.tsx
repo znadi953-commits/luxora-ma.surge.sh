@@ -54,6 +54,7 @@ export type NavPage =
   | "studio"
   | "voice"
   | "montage"
+  | "realisateur"
   | "flow"
   | "stock"
   | "understand"
