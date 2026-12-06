@@ -1,0 +1,505 @@
+"use client";
+
+/* /copilot — Zin Copilot : la coquille noire façon Copilot (cf. captures Bing),
+ * installable en PWA (manifest /copilot.webmanifest, start_url /copilot).
+ * - Invité : 3 questions gratuites via /api/apex/answer (comme /chat).
+ * - Connecté : /api/router/chat en streaming (model auto, mode auto, web configurable).
+ * - Voix : ChatMic (Whisper/Gemini connecté · repli Web Speech invité).
+ * - Image : jointe et envoyée au modèle (vision) — comptes connectés seulement.
+ * - Ton : Créatif 0.95 / Équilibré 0.6 / Précis 0.15 → temperature du routeur. */
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+
+import { useSession } from "@/app-shell/session-store";
+import { ChatMic } from "@/voice-ui/chat-mic";
+
+import "./copilot-app.css";
+
+type Wire = { role: "user" | "assistant"; content: string };
+type Tone = "creative" | "balanced" | "precise";
+type Turn = {
+  id?: string;
+  role: "user" | "assistant";
+  content: string;
+  pending?: boolean;
+  status?: string;
+  error?: string;
+  images?: string[];
+};
+
+const TONE_TEMP: Record<Tone, number> = { creative: 0.95, balanced: 0.6, precise: 0.15 };
+const TONE_LABEL: { id: Tone; small: string; big: string }[] = [
+  { id: "creative", small: "Plus", big: "Créatif" },
+  { id: "balanced", small: "Plus", big: "Équilibré" },
+  { id: "precise", small: "Plus", big: "Précis" },
+];
+
+const IDEAS = [
+  { icon: "🚚", text: "شنو ثمن التوصيل لأكادير؟" },
+  { icon: "✍️", text: "عاونّي نكتب وصف منتج بالدارجة" },
+  { icon: "🧮", text: "كنشري بـ 80 درهم وأبيع بـ 129 — هامش الربح؟" },
+  { icon: "⚖️", text: "شنو خاصّني باش نبيع أونلاين فالمغرب؟" },
+];
+
+type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
+const uid = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+
+async function fileToDataUrl(file: File): Promise<string> {
+  const bitmap = await createImageBitmap(file);
+  const max = 1024;
+  const scale = Math.min(1, max / Math.max(bitmap.width, bitmap.height));
+  const w = Math.max(1, Math.round(bitmap.width * scale));
+  const h = Math.max(1, Math.round(bitmap.height * scale));
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  canvas.getContext("2d")!.drawImage(bitmap, 0, 0, w, h);
+  bitmap.close();
+  return canvas.toDataURL("image/jpeg", 0.85);
+}
+
+export function CopilotApp() {
+  const { me, loaded } = useSession();
+  const [turns, setTurns] = useState<Turn[]>([]);
+  const [input, setInput] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [tone, setTone] = useState<Tone>("balanced");
+  const [web, setWeb] = useState(true);
+  const [pendingImages, setPendingImages] = useState<{ id: string; url: string }[]>([]);
+  const [installEvt, setInstallEvt] = useState<InstallPromptEvent | null>(null);
+  const [toast, setToast] = useState("");
+  const fileRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const threadRef = useRef<HTMLDivElement>(null);
+
+  /* PWA : capture beforeinstallprompt (Chrome/Edge Android) pour le bouton « Installer » */
+  useEffect(() => {
+    const onPrompt = (e: Event) => {
+      e.preventDefault();
+      setInstallEvt(e as InstallPromptEvent);
+    };
+    const onInstalled = () => setInstallEvt(null);
+    window.addEventListener("beforeinstallprompt", onPrompt);
+    window.addEventListener("appinstalled", onInstalled);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", onPrompt);
+      window.removeEventListener("appinstalled", onInstalled);
+    };
+  }, []);
+
+  /* iOS : pas de beforeinstallprompt — on affiche la marche à suivre */
+  const isIos = typeof navigator !== "undefined" && /iPhone|iPad|iPod/i.test(navigator.userAgent);
+  const isStandalone =
+    typeof window !== "undefined" &&
+    (window.matchMedia?.("(display-mode: standalone)").matches || (navigator as unknown as { standalone?: boolean }).standalone === true);
+
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(""), 5200);
+    return () => clearTimeout(t);
+  }, [toast]);
+
+  useEffect(() => {
+    threadRef.current?.lastElementChild?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [turns]);
+
+  /* autosize du composer */
+  useEffect(() => {
+    const area = inputRef.current;
+    if (!area) return;
+    area.style.height = "auto";
+    area.style.height = `${Math.min(area.scrollHeight, 150)}px`;
+  }, [input]);
+
+  const patchTurn = useCallback((id: string, patch: (t: Turn) => Turn) => {
+    setTurns((prev) => prev.map((t) => (t.id === id ? patch(t) : t)));
+  }, []);
+
+  const wireHistory = (all: Turn[]) =>
+    all
+      .filter((t) => t.content.trim() || t.images?.length)
+      .map((t, i, arr) => {
+        const isLatestUser = i === arr.length - 1 && t.role === "user";
+        if (t.role === "user" && t.images?.length) {
+          if (isLatestUser) {
+            return {
+              role: "user" as const,
+              content: [
+                { type: "text", text: t.content.trim() || "(image)" },
+                ...t.images.map((url) => ({ type: "image_url", image_url: { url } })),
+              ],
+            };
+          }
+          return { role: "user" as const, content: `${t.content.trim()}\n[${t.images.length} picture(s) sent earlier]`.trim() };
+        }
+        return { role: t.role, content: t.content };
+      });
+
+  async function streamAuthed(history: Turn[], pendingId: string) {
+    const messages = wireHistory(history);
+    try {
+      const response = await fetch("/api/router/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: "auto",
+          mode: "auto",
+          ...(web ? { web: true } : {}),
+          temperature: TONE_TEMP[tone],
+          messages,
+        }),
+      });
+      if (!response.ok || !response.body) {
+        const detail =
+          response.status === 401
+            ? "Ta session n’est pas active — reconnecte-toi."
+            : response.status === 413
+              ? "Les images sont trop lourdes — retire-en une et réessaie."
+              : ((await response.json().catch(() => null)) as { error?: string } | null)?.error ?? `Échec de la requête (${response.status})`;
+        patchTurn(pendingId, (t) => ({ ...t, pending: false, error: detail }));
+        return;
+      }
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        let split: number;
+        while ((split = buffer.indexOf("\n\n")) !== -1) {
+          const frame = buffer.slice(0, split).trim();
+          buffer = buffer.slice(split + 2);
+          if (!frame.startsWith("data:")) continue;
+          let event: { type: string; [key: string]: unknown };
+          try {
+            event = JSON.parse(frame.slice(5).trim());
+          } catch {
+            continue;
+          }
+          switch (event.type) {
+            case "status":
+              patchTurn(pendingId, (t) => ({ ...t, status: String(event.text) }));
+              break;
+            case "delta":
+              patchTurn(pendingId, (t) => ({ ...t, status: undefined, content: t.content + String(event.text) }));
+              break;
+            case "done":
+              patchTurn(pendingId, (t) => ({ ...t, pending: false, status: undefined }));
+              break;
+            case "error":
+              patchTurn(pendingId, (t) => ({ ...t, pending: false, status: undefined, error: String(event.error) }));
+              break;
+            case "notice":
+            case "route":
+            case "sources":
+            case "tokens":
+            case "fallback":
+            case "reasoning":
+              patchTurn(pendingId, (t) => ({ ...t, status: undefined }));
+              break;
+          }
+        }
+      }
+      patchTurn(pendingId, (t) => (t.pending ? { ...t, pending: false, status: undefined } : t));
+    } catch {
+      patchTurn(pendingId, (t) => ({ ...t, pending: false, status: undefined, error: "Connexion perdue — réessaie." }));
+    }
+  }
+
+  async function askGuest(history: Turn[], pendingId: string) {
+    const wire: Wire[] = history
+      .filter((t) => t.role === "user" || t.role === "assistant")
+      .map((t) => ({ role: t.role, content: t.content }))
+      .slice(-8);
+    try {
+      const res = await fetch("/api/apex/answer", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages: wire }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { text?: string; needTool?: boolean; error?: string };
+      if (res.status === 429) {
+        patchTurn(pendingId, (t) => ({ ...t, pending: false, error: data.error ?? "Les 3 questions gratuites sont finies — crée un compte gratuit pour continuer." }));
+        return;
+      }
+      if (!res.ok) {
+        patchTurn(pendingId, (t) => ({ ...t, pending: false, error: data.error ?? `Ça n’a pas marché (${res.status}).` }));
+        return;
+      }
+      if (data.needTool) {
+        patchTurn(pendingId, (t) => ({ ...t, pending: false, content: "Cette demande a besoin des outils (site, image, vidéo…) — ils arrivent avec un compte gratuit." }));
+        return;
+      }
+      const answer = (data.text ?? "").trim();
+      patchTurn(pendingId, (t) => ({ ...t, pending: false, content: answer || "Réponse vide — réessaie." }));
+    } catch {
+      patchTurn(pendingId, (t) => ({ ...t, pending: false, error: "Pas de réponse du serveur — vérifie la connexion." }));
+    }
+  }
+
+  /* ref miroir des turns — send() lit l'historique sans effet de bord dans l'updater de state */
+  const turnsRef = useRef<Turn[]>([]);
+  useEffect(() => {
+    turnsRef.current = turns;
+  }, [turns]);
+
+  async function send(raw?: string) {
+    const question = (raw ?? input).trim();
+    if ((!question && pendingImages.length === 0) || busy) return;
+    if (!loaded) return;
+    const images = pendingImages.map((p) => p.url);
+    setInput("");
+    setPendingImages([]);
+    setBusy(true);
+    const userTurn: Turn = { role: "user", content: question, images: images.length ? images : undefined };
+    const pendingId = uid();
+    const history = [...turnsRef.current, userTurn];
+    setTurns((prev) => [...prev, userTurn, { id: pendingId, role: "assistant", content: "", pending: true, status: me ? "Zin cherche…" : "Zin répond…" }]);
+    void (me ? streamAuthed(history, pendingId) : askGuest(history, pendingId)).finally(() => setBusy(false));
+  }
+
+  function clearConversation() {
+    if (busy) return;
+    setTurns([]);
+  }
+
+  async function onPickImage(e: React.ChangeEvent<HTMLInputElement>) {
+    const files = e.target.files;
+    e.target.value = "";
+    if (!files?.length) return;
+    if (!me) {
+      setToast("Ajoute une image après connexion — c'est plus sûr pour ta galerie.");
+      return;
+    }
+    for (const file of Array.from(files).slice(0, 4)) {
+      try {
+        const url = await fileToDataUrl(file);
+        setPendingImages((prev) => [...prev, { id: uid(), url }].slice(0, 4));
+      } catch {
+        setToast("Image illisible — essaie une autre photo.");
+      }
+    }
+  }
+
+  async function install() {
+    if (!installEvt) return;
+    await installEvt.prompt();
+    await installEvt.userChoice.catch(() => undefined);
+    setInstallEvt(null);
+  }
+
+  function speak(text: string) {
+    try {
+      const synth = window.speechSynthesis;
+      if (!synth) return;
+      if (synth.speaking) {
+        synth.cancel();
+        return;
+      }
+      const clean = text.replace(/```[\s\S]*?(?:```|$)/g, " ").replace(/https?:\/\/\S+/g, " ").replace(/[*_`#>|~]/g, " ").trim();
+      if (!clean) return;
+      const utterance = new SpeechSynthesisUtterance(clean.slice(0, 2000));
+      utterance.lang = /[\u0600-\u06ff]/.test(clean) ? "ar" : /\b(le|la|les|est|pour|avec|vous|des)\b|[éèêàçù]/i.test(clean) ? "fr-FR" : "en-US";
+      synth.speak(utterance);
+    } catch {
+      /* lecture audio non offerte ici */
+    }
+  }
+
+  const welcome = turns.length === 0;
+
+  return (
+    <div className="cpb" data-testid="zin-copilot">
+      {/* ─── top bar ─── */}
+      <header className="cpb-top">
+        <Link href="/" className="cpb-brand" aria-label="Zin — retour au site">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/copilot/zin-192.png" alt="Zin" width={34} height={34} />
+          <span>
+            <b>Zin copilot</b>
+            <span>copilote IA — peut se tromper</span>
+          </span>
+        </Link>
+        <div className="cpb-top-actions">
+          {installEvt && (
+            <button type="button" className="cpb-install" onClick={() => void install()} data-testid="copilot-install">
+              ⬇ Installer
+            </button>
+          )}
+          <Link href="/" className="cpb-iconbtn" aria-label="Retour au site" title="Retour au site">
+            ⌂
+          </Link>
+        </div>
+      </header>
+
+      {/* ─── main ─── */}
+      <main className="cpb-main" ref={threadRef}>
+        {welcome ? (
+          <div className="cpb-col">
+            <section className="cpb-hero">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img className="cpb-orb" src="/copilot/zin-512.png" alt="Zin" width={96} height={96} />
+              <h1>
+                Ton <b>copilote</b> IA,<br />toujours dans ta poche.
+              </h1>
+              <p>Voix ou texte — Darija, français, English.<br />Zin cherche sur le web et répond.</p>
+            </section>
+
+            {/* big mic — the blue circle */}
+            <div className="cpb-mic-wrap">
+              <ChatMic
+                guest={!me}
+                disabled={busy}
+                className="cpb-mic-big-host"
+                onText={(spoken) => setInput((prev) => (prev.trim() ? `${prev.trimEnd()} ${spoken}` : spoken))}
+                onSend={(spoken) => {
+                  setInput("");
+                  void send(spoken);
+                }}
+              />
+            </div>
+            <p className="cpb-mic-hint">Touche le micro et parle — Darija, français, English</p>
+
+            {isIos && !isStandalone && (
+              <p className="cpb-ios-hint">📱 iPhone : Partager ⬆ puis « Sur l&apos;écran d&apos;accueil » — Zin s&apos;installe comme une vraie app.</p>
+            )}
+
+            {/* ideas */}
+            <div className="cpb-ideas">
+              <p className="cpb-ideas-label">Des idées pour commencer</p>
+              <div className="cpb-chip-grid">
+                {IDEAS.map((idea) => (
+                  <button key={idea.text} type="button" className="cpb-chip" onClick={() => void send(idea.text)} disabled={busy}>
+                    <span className="cpb-chip-ic" aria-hidden>{idea.icon}</span>
+                    <span>{idea.text}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="cpb-col cpb-thread" aria-live="polite">
+            {turns.map((turn, i) => (
+              <div key={i} className={turn.role === "user" ? "cpb-msg cpb-msg--me" : turn.error ? "cpb-msg cpb-msg--err" : "cpb-msg cpb-msg--zin"}>
+                {turn.images?.map((url, j) => (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img key={j} className="cpb-attach-thumb" src={url} alt="pièce jointe" />
+                ))}
+                {turn.pending && !turn.content
+                  ? (
+                    <span className="cpb-status">
+                      <span className="cpb-dots"><i>●</i><i>●</i><i>●</i></span>
+                      {turn.status ?? "Zin répond…"}
+                    </span>
+                  )
+                  : turn.error ?? turn.content}
+                {turn.role === "assistant" && !turn.pending && turn.content && !turn.error && (
+                  <div className="cpb-msg-meta">
+                    <button type="button" className="cpb-speak" onClick={() => speak(turn.content)}>🔊 Lire</button>
+                    <button type="button" className="cpb-speak" onClick={() => void navigator.clipboard?.writeText(turn.content).catch(() => undefined)}>📋 Copier</button>
+                  </div>
+                )}
+              </div>
+            ))}
+            {!busy && (
+              <div className="cpb-clear-row">
+                <button type="button" className="cpb-clear" onClick={clearConversation}>Effacer la conversation</button>
+              </div>
+            )}
+          </div>
+        )}
+      </main>
+
+      {/* ─── bottom : tone + pending images + composer ─── */}
+      <div className="cpb-bottom">
+        {/* tone segmented control */}
+        <div className="cpb-tone" role="group" aria-label="Style de réponse">
+          {TONE_LABEL.map((t) => (
+            <button key={t.id} type="button" data-on={tone === t.id ? "1" : "0"} aria-pressed={tone === t.id} onClick={() => setTone(t.id)}>
+              <small>{t.small}</small>
+              <b>{t.big}</b>
+            </button>
+          ))}
+        </div>
+
+        {/* pending images */}
+        {pendingImages.length > 0 && (
+          <div className="cpb-pending">
+            {pendingImages.map((img) => (
+              <div key={img.id} className="cpb-pending-item">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={img.url} alt="aperçu" />
+                <button type="button" aria-label="Retirer l’image" onClick={() => setPendingImages((prev) => prev.filter((p) => p.id !== img.id))}>×</button>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* toast */}
+        {toast && <p className="cpb-ios-hint" role="status" style={{ marginBottom: 8 }}>{toast}</p>}
+
+        {/* composer */}
+        <form
+          className="cpb-composer"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void send();
+          }}
+        >
+          {/* image attach */}
+          <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={(e) => void onPickImage(e)} aria-hidden />
+          <button type="button" className="cpb-attach" aria-label="Joindre une image" title="Joindre une image" onClick={() => (me ? fileRef.current?.click() : setToast("Connecte-toi pour joindre une image."))}>
+            📷
+          </button>
+          <button
+            type="button"
+            className="cpb-attach"
+            aria-pressed={web}
+            aria-label={web ? "Recherche web activée" : "Recherche web désactivée"}
+            title={web ? "Web activé — Zin cherche sur Internet" : "Web désactivé"}
+            onClick={() => setWeb((v) => !v)}
+            style={web ? { borderColor: "#3b82f6", color: "#8ec5ff", background: "rgba(59,130,246,0.14)" } : undefined}
+          >
+            🌐
+          </button>
+          <textarea
+            ref={inputRef}
+            className="cpb-input"
+            rows={1}
+            placeholder="Pose ta question…"
+            aria-label="Écris ta question"
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                e.preventDefault();
+                void send();
+              }
+            }}
+          />
+          <ChatMic
+            guest={!me}
+            disabled={busy}
+            className="cpb-attach cpb-composer-mic"
+            onText={(spoken) => setInput((prev) => (prev.trim() ? `${prev.trimEnd()} ${spoken}` : spoken))}
+            onSend={(spoken) => void send(spoken)}
+          />
+          <button type="submit" className="cpb-send" disabled={busy || (!input.trim() && pendingImages.length === 0)} aria-label="Envoyer">
+            ↑
+          </button>
+        </form>
+
+        <p className="cpb-fineprint">
+          Zin peut faire des erreurs — vérifie les réponses importantes.{" "}
+          {!me && (
+            <>
+              3 questions gratuites. <Link href="/signup">Compte gratuit</Link> pour les modèles complets et l’image. · <Link href="/login">Connexion</Link>
+            </>
+          )}
+        </p>
+      </div>
+    </div>
+  );
+}

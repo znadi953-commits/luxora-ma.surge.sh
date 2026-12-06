@@ -152,6 +152,10 @@ const PUBLIC_PAGES = new Set([
   "/robots.txt",
   "/sitemap.xml",
   "/manifest.webmanifest",
+  /* Zin Copilot : son propre manifeste (start_url /copilot, icônes zin) — la page /copilot
+     elle-même reste derrière la connexion comme /chat ; le manifeste, lui, doit être lisible
+     par le navigateur au moment de l’installation et au lancement de l’app. */
+  "/copilot.webmanifest",
   /* the content engine (T155): one idea in, thirty pieces out, six rooms that really run. A client
      who is handed this link has to be able to open it and run it, so the page is public; the models
      behind it are the free chain, and the route does its own cap (one run at a time per address,

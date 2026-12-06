@@ -1,0 +1,19 @@
+{
+  "name": "Zin Copilot",
+  "short_name": "Copilot",
+  "description": "Zin Copilot — ton copilote IA : pose ta question par texte, voix ou image, et Zin répond depuis le web.",
+  "lang": "fr-MA",
+  "id": "/copilot",
+  "start_url": "/copilot",
+  "scope": "/copilot",
+  "display": "standalone",
+  "display_override": ["standalone"],
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "categories": ["productivity", "utilities"],
+  "icons": [
+    { "src": "/copilot/zin-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/copilot/zin-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/copilot/zin-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -1,0 +1,259 @@
+/* /copilot — Zin Copilot : la coquille noire style Copilot (cf. captures), plein écran sur mobile.
+   Tout est en dur (pas de variable externe) pour que la page soit autosuffisante. */
+
+.cpb {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: #000;
+  color: #e8e8ed;
+  display: flex;
+  flex-direction: column;
+  font-family: var(--font-ohf-inter), system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  /* halo bleu en haut, halo violet en bas — comme les captures Bing */
+  background-image:
+    radial-gradient(120% 55% at 50% -10%, rgba(28, 74, 146, 0.55), transparent 62%),
+    radial-gradient(110% 45% at 50% 112%, rgba(84, 32, 128, 0.5), transparent 60%);
+}
+
+/* ---------- top bar ---------- */
+.cpb-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: calc(env(safe-area-inset-top, 0px) + 10px) 14px 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  z-index: 5;
+}
+.cpb-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: inherit;
+  min-width: 0;
+}
+.cpb-brand img { width: 34px; height: 34px; border-radius: 10px; display: block; }
+.cpb-brand b { font-size: 15px; font-weight: 700; letter-spacing: 0.2px; display: block; color: #f5f5f7; }
+.cpb-brand span { font-size: 10.5px; color: #9b9ba4; display: block; margin-top: 1px; white-space: nowrap; }
+.cpb-top-actions { display: flex; align-items: center; gap: 8px; }
+.cpb-iconbtn {
+  width: 36px; height: 36px; border-radius: 999px;
+  border: 1px solid rgba(255,255,255,0.14);
+  background: rgba(255,255,255,0.06);
+  color: #e8e8ed;
+  font-size: 16px; line-height: 1;
+  cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  text-decoration: none;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+.cpb-iconbtn:hover { background: rgba(255,255,255,0.12); transform: translateY(-1px); }
+.cpb-install {
+  border: none; border-radius: 999px;
+  padding: 8px 14px;
+  font-size: 12px; font-weight: 700; color: #0b0b0f;
+  background: linear-gradient(180deg, #8ec5ff, #58a6f0);
+  cursor: pointer;
+  box-shadow: 0 4px 18px rgba(90, 166, 240, 0.35);
+}
+.cpb-install:hover { filter: brightness(1.06); }
+
+/* ---------- main scroll area ---------- */
+.cpb-main {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  scrollbar-width: thin;
+  scrollbar-color: #2e2e36 transparent;
+}
+.cpb-col { width: 100%; max-width: 680px; margin: 0 auto; padding: 0 16px; }
+
+/* ---------- welcome state ---------- */
+.cpb-hero { text-align: center; padding: 34px 0 8px; }
+.cpb-orb {
+  width: 96px; height: 96px; margin: 0 auto 14px; border-radius: 26px;
+  box-shadow: 0 0 60px rgba(88, 166, 240, 0.35), 0 0 140px rgba(150, 80, 220, 0.28);
+  display: block;
+}
+.cpb-hero h1 {
+  font-size: 23px; line-height: 1.25; font-weight: 700; color: #f5f5f7;
+  margin: 0 0 8px; letter-spacing: -0.2px;
+}
+.cpb-hero h1 b {
+  background: linear-gradient(120deg, #7cc4ff 0%, #a78bfa 55%, #f077c8 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.cpb-hero p { font-size: 12px; color: #9b9ba4; margin: 0 auto 4px; max-width: 420px; line-height: 1.55; }
+
+/* big mic button — the blue circle from the screenshots (ChatMic with className cpb-mic-big-host) */
+.cpb-mic-wrap { display: flex; justify-content: center; padding: 22px 0 8px; }
+.cpb-mic-big-host {
+  width: 96px; height: 96px; border-radius: 999px;
+  border: 1px solid rgba(255,255,255,0.18);
+  background: radial-gradient(circle at 50% 38%, #9fd0ff 0%, #4f9fe8 48%, #1f5ea8 100%);
+  box-shadow: 0 10px 44px rgba(79, 159, 232, 0.5), inset 0 -8px 22px rgba(0,0,0,0.35), inset 0 6px 14px rgba(255,255,255,0.45);
+  cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  color: #082742;
+  transition: transform 0.18s ease, box-shadow 0.25s ease;
+  animation: cpbPulse 2.6s ease-in-out infinite;
+}
+.cpb-mic-big-host:hover { transform: scale(1.06); }
+.cpb-mic-big-host:disabled { opacity: 0.5; animation: none; cursor: default; }
+.cpb-mic-big-host svg { width: 40px; height: 40px; }
+.cpb-composer-mic { color: #d7d7de; }
+.cpb-composer-mic svg { width: 20px; height: 20px; }
+@keyframes cpbPulse {
+  0%, 100% { box-shadow: 0 10px 44px rgba(79,159,232,0.5), inset 0 -8px 22px rgba(0,0,0,0.35), inset 0 6px 14px rgba(255,255,255,0.45); }
+  50% { box-shadow: 0 10px 64px rgba(111, 178, 255, 0.75), inset 0 -8px 22px rgba(0,0,0,0.35), inset 0 6px 14px rgba(255,255,255,0.5); }
+}
+.cpb-mic-hint { text-align: center; font-size: 11.5px; color: #8a8a93; margin: 0 0 14px; }
+
+/* suggestion chips — « Some ideas to get you started » */
+.cpb-ideas { margin: 6px 0 20px; }
+.cpb-ideas-label {
+  text-align: center; font-size: 12px; font-weight: 600; color: #b9b9c1;
+  letter-spacing: 0.3px; margin: 4px 0 12px;
+}
+.cpb-chip-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media (max-width: 560px) { .cpb-chip-grid { grid-template-columns: 1fr; } }
+.cpb-chip {
+  display: flex; align-items: flex-start; gap: 10px;
+  text-align: start;
+  padding: 12px 14px; border-radius: 18px;
+  border: 1px solid #26262e;
+  background: #121218;
+  color: #e8e8ed;
+  font-size: 13px; line-height: 1.45;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+}
+.cpb-chip:hover { border-color: #3a3a48; background: #17171f; transform: translateY(-1px); }
+.cpb-chip .cpb-chip-ic { font-size: 18px; line-height: 1; margin-top: 1px; }
+
+.cpb-ios-hint {
+  margin: 0 auto 14px; max-width: 440px;
+  font-size: 11.5px; color: #a9c6ff; text-align: center;
+  border: 1px solid rgba(122, 168, 255, 0.35);
+  background: rgba(70, 120, 230, 0.12);
+  padding: 8px 12px; border-radius: 14px; line-height: 1.5;
+}
+
+/* ---------- thread ---------- */
+.cpb-thread { padding: 18px 0 26px; display: flex; flex-direction: column; gap: 14px; }
+.cpb-msg { max-width: 92%; border-radius: 20px; padding: 10px 14px; font-size: 14px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.cpb-msg--me { align-self: flex-end; background: #23232d; border: 1px solid #30303c; border-bottom-right-radius: 6px; }
+.cpb-msg--zin { align-self: flex-start; background: transparent; border: 1px solid rgba(255,255,255,0.10); border-bottom-left-radius: 6px; }
+.cpb-msg--err { align-self: flex-start; background: rgba(255, 89, 89, 0.10); border: 1px solid rgba(255, 112, 112, 0.4); color: #ffb4b4; border-radius: 20px; padding: 10px 14px; font-size: 13px; }
+.cpb-msg img.cpb-attach-thumb { display: block; max-width: 180px; max-height: 140px; border-radius: 12px; margin-top: 8px; border: 1px solid rgba(255,255,255,0.14); }
+.cpb-msg-meta { display: flex; gap: 10px; margin-top: 8px; font-size: 10.5px; color: #85858f; }
+.cpb-speak { border: none; background: transparent; color: #85858f; cursor: pointer; font-size: 12px; padding: 0; }
+.cpb-speak:hover { color: #d8d8de; }
+.cpb-status { font-size: 11.5px; color: #85858f; display: flex; gap: 8px; align-items: center; }
+.cpb-dots i { animation: cpbBlink 1.2s infinite; font-style: normal; }
+.cpb-dots i:nth-child(2) { animation-delay: 0.2s; }
+.cpb-dots i:nth-child(3) { animation-delay: 0.4s; }
+@keyframes cpbBlink { 0%, 80%, 100% { opacity: 0.2; } 40% { opacity: 1; } }
+.cpb-clear-row { display: flex; justify-content: center; padding: 2px 0 0; }
+.cpb-clear {
+  font-size: 11px; color: #9b9ba4; background: transparent;
+  border: 1px solid rgba(255,255,255,0.12); border-radius: 999px;
+  padding: 5px 14px; cursor: pointer;
+}
+.cpb-clear:hover { color: #e8e8ed; border-color: rgba(255,255,255,0.25); }
+
+/* ---------- bottom panel : tone + composer ---------- */
+.cpb-bottom {
+  border-top: 1px solid rgba(255,255,255,0.08);
+  background: rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  padding: 8px 12px calc(env(safe-area-inset-bottom, 0px) + 10px);
+  z-index: 5;
+}
+
+/* tone segmented control — « More Creative / Balanced / Precise » */
+.cpb-tone {
+  display: flex; gap: 6px; max-width: 680px; margin: 0 auto 8px;
+  background: #101016; border: 1px solid #23232c; border-radius: 14px; padding: 4px;
+}
+.cpb-tone button {
+  flex: 1; border: none; background: transparent; color: #b9b9c1;
+  border-radius: 11px; padding: 6px 4px 7px; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; gap: 1px;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+.cpb-tone button small { font-size: 9px; letter-spacing: 0.6px; text-transform: uppercase; opacity: 0.75; font-weight: 600; }
+.cpb-tone button b { font-size: 12px; font-weight: 700; }
+.cpb-tone button[data-on="1"] {
+  color: #fff;
+  background: linear-gradient(160deg, #b049d6 0%, #7c3aed 55%, #4f46e5 100%);
+  box-shadow: 0 4px 16px rgba(124, 58, 237, 0.45);
+}
+.cpb-tone button[data-on="1"] small { opacity: 0.9; }
+
+/* pending image attachments */
+.cpb-pending { display: flex; gap: 8px; max-width: 680px; margin: 0 auto 8px; overflow-x: auto; padding-bottom: 2px; }
+.cpb-pending-item { position: relative; flex: 0 0 auto; }
+.cpb-pending-item img { width: 56px; height: 56px; object-fit: cover; border-radius: 12px; border: 1px solid rgba(255,255,255,0.18); display: block; }
+.cpb-pending-item button {
+  position: absolute; top: -6px; right: -6px; width: 20px; height: 20px; border-radius: 999px;
+  border: 1px solid rgba(255,255,255,0.25); background: #1c1c22; color: #f5f5f7;
+  font-size: 11px; line-height: 1; cursor: pointer;
+}
+
+/* composer row */
+.cpb-composer {
+  max-width: 680px; margin: 0 auto;
+  display: flex; align-items: flex-end; gap: 8px;
+  background: #14141a;
+  border: 1px solid #2a2a33;
+  border-radius: 26px;
+  padding: 8px 8px 8px 12px;
+  box-shadow: 0 6px 26px rgba(0,0,0,0.55);
+}
+.cpb-composer:focus-within { border-color: #3d3d4d; }
+.cpb-attach {
+  flex: 0 0 auto; width: 38px; height: 38px; border-radius: 999px;
+  border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.05);
+  color: #d7d7de; font-size: 17px; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.cpb-attach:hover { background: rgba(255,255,255,0.1); }
+.cpb-input {
+  flex: 1 1 auto; min-width: 0;
+  background: transparent; border: none; outline: none;
+  color: #f5f5f7; font-size: 15px; line-height: 1.5;
+  padding: 8px 2px; max-height: 150px; resize: none;
+  font-family: inherit;
+}
+.cpb-input::placeholder { color: #71717c; }
+.cpb-send {
+  flex: 0 0 auto; width: 40px; height: 40px; border-radius: 999px;
+  border: none; cursor: pointer;
+  background: linear-gradient(160deg, #b049d6, #6d28d9);
+  color: #fff; font-size: 17px; line-height: 1;
+  display: inline-flex; align-items: center; justify-content: center;
+  box-shadow: 0 4px 16px rgba(124, 58, 237, 0.5);
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+.cpb-send:hover { transform: translateY(-1px); filter: brightness(1.1); }
+.cpb-send:disabled { opacity: 0.35; cursor: default; box-shadow: none; }
+.cpb-fineprint {
+  max-width: 680px; margin: 6px auto 0; text-align: center;
+  font-size: 10px; color: #63636d; line-height: 1.5;
+}
+.cpb-fineprint a { color: #8fa8ff; text-decoration: none; }
+.cpb-fineprint a:hover { text-decoration: underline; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cpb-mic-big-host { animation: none; }
+}
