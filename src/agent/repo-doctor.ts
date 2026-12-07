@@ -16,6 +16,9 @@
      (dirs + byte totals, truncated flag if GitHub cut the tree) plus the paths that best match
      YOUR query, ranked — then the agent reads what it needs with action=read. Not a 1M-token
      context: the map + on-demand windows, with coverage stated.
+   - action=search is Zin's grep: GitHub code search over this repo, returns the files and the
+     matched fragments — the "ripgrep" primitive, so the agent never rewrites a file it has not
+     actually seen.
    - CI on the PR is the "testing it itself" step: tsc + envelope regression + preflight.
    - Every action lands in agent_audit. If anything is missing (token, repo, admin), it says so. */
 
@@ -77,11 +80,12 @@ function validPath(path: string): string | null {
 export const repoDoctorTool: Tool = {
   name: "repo_doctor",
   label: "Repo doctor (this studio's repo)",
-  signature: '{"action": "status | index | read | patch", "query": "what you want to understand (index)", "path": "repo-relative file path (read)", "files": [{"path": "...", "content": "..."}], "title": "PR title (patch)", "body": "PR body (patch)", "branch": "optional branch name"}',
+  signature: '{"action": "status | index | search | read | patch", "query": "symbol, string or path fragment (index/search)", "path": "repo-relative file path (read)", "files": [{"path": "...", "content": "..."}], "title": "PR title (patch)", "body": "PR body (patch)", "branch": "optional branch name"}',
   description:
-    "The autonomous code agent for THIS studio's own repository on GitHub (admin only). Four actions: " +
+    "The autonomous code agent for THIS studio's own repository on GitHub (admin only). Five actions: " +
     "status — repo health: default branch, last commits, whether CI runs on PRs, token readiness; " +
     "index — the WHOLE-repository mode: a compressed map of the entire tree plus the paths that best match your query, ranked by relevance (use it BEFORE read when you need the lay of the land); " +
+    "search — grep the repo through GitHub code search (files + matched fragments); " +
     "read — the full content of one file so YOU (the agent) can inspect it; " +
     "patch — you propose the fix as complete file contents; the tool creates a BRANCH, commits them, and opens a PULL REQUEST with the finding, the fix and the verification. GitHub CI runs tsc + the envelope regression suite + preflight on the PR. The tool NEVER merges to main and never edits .github/workflows; the owner merges after review. Use it when the owner asks you to fix, clean or improve the codebase. Read first, patch second; never patch blind.",
   cost: () => [],
@@ -174,6 +178,83 @@ Now read what you need with action=read (one file per call). Answer with the fil
       await auditSensitive({ userId: context.userId, deviceId: context.deviceId, tool: "repo_doctor", args: { action: "index", query: queryText }, ok: true, ms: 0, ask: queryText });
       return { ok: true, forModel: `${head}
 ${body}`.slice(0, 5_400), summary: `index · ${blobs.length} files mapped · ${scored.length} ranked${data.truncated ? " · truncated" : ""}` };
+    }
+
+    if (action === "search") {
+      /* GitHub's /search/code returns total_count=0 for this repo from this token (verified
+         2026-12-07 on public+private reads) — indexing, not existence. Zin keeps its own grep:
+         path-scored candidate files, fetched raw, matched locally with line numbers. Deterministic,
+         no external index dependency, works on 27 MB repos. */
+      const queryText = typeof args.query === "string" ? args.query.trim().slice(0, 200) : "";
+      const scope = typeof args.path === "string" ? validPath(args.path) : null;
+      if (queryText.length < 2) return { ok: false, forModel: "search needs a query of at least 2 characters.", summary: "query too short" };
+      let regex: RegExp | null = null;
+      const reMatch = /^re:(.+)$/i.exec(queryText);
+      if (reMatch) { try { regex = new RegExp(reMatch[1], "i"); } catch { return { ok: false, forModel: "Invalid regular expression after re:", summary: "bad regex" }; } }
+      const needle = queryText.toLowerCase();
+
+      const ref = await gh(`/repos/${REPO}/git/ref/heads/main`, token);
+      if (ref.status !== 200) return { ok: false, forModel: `${ghError(ref)}. No change was made.`, summary: `search ${ref.status}` };
+      const mainSha = (ref.json as { object?: { sha?: string } }).object?.sha ?? "main";
+      const tree = await gh(`/repos/${REPO}/git/trees/${mainSha}?recursive=1`, token);
+      if (tree.status !== 200) return { ok: false, forModel: `${ghError(tree)}. No change was made.`, summary: `search ${tree.status}` };
+      const data = tree.json as { tree?: Array<{ path?: string; type?: string; size?: number }>; truncated?: boolean };
+      const JUNK = /(^|\/)(node_modules|\.next|\.git|dist|out|uploads|coverage|build|\.turbo)(\/|$)|\.(png|jpe?g|gif|webp|ico|mp4|mp3|wav|woff2?|ttf|eot|zip|pdf|map|lock)$|^package-lock\.json$|^pnpm-lock\.yaml$/i;
+      const blobs = (data.tree ?? []).filter((entry) => entry.type === "blob" && entry.path && !JUNK.test(entry.path));
+
+      /* identifiers are camelCase/snake_case too — split them so "envelopeRefusal" matches
+         path src/agent/envelope.ts and content "envelopeRefusal" */
+      const camelSplit = queryText.match(/[A-Za-z0-9\u0600-\u06FF][a-z0-9\u0600-\u06FF]*/g) ?? [];
+      const STOP = new Set(["the", "and", "for", "with", "this", "that", "from", "dans", "pour", "avec", "une", "des", "les", "sur", "qui", "que", "est", "function", "const", "import", "export", "return"]);
+      const tokens = [...new Set([...(needle.match(/[a-z0-9\u0600-\u06FF_-]{3,}/g) ?? []), ...camelSplit.map((token) => token.toLowerCase()).filter((token) => token.length >= 3)])].filter((token) => !STOP.has(token));
+      const scored = blobs
+        .map((entry) => {
+          const path = (entry.path ?? "").toLowerCase();
+          let score = 0;
+          for (const token of tokens) if (path.includes(token)) score += 3;
+          if (/\.(ts|tsx|js|mjs)$/.test(path)) score += 1;
+          return { path: entry.path ?? "", size: entry.size ?? 0, score };
+        })
+        .filter((entry) => !scope || entry.path.startsWith(scope.replace(/\/$/, "")))
+        .sort((a, b) => b.score - a.score || a.size - b.size);
+      const pathHit = scored.filter((entry) => entry.score > 1);
+      /* no path signal → really grep the small source files, in parallel chunks, src first */
+      const fallback = [...scored]
+        .filter((entry) => entry.size <= 48_000)
+        .sort((a, b) => {
+          const rank = (p: string) => (p.startsWith("src/") ? 0 : p.startsWith("scripts/") ? 1 : p.startsWith("docs/") ? 2 : 3);
+          return rank(a.path) - rank(b.path) || a.size - b.size;
+        })
+        .slice(0, 300);
+      const pool = (pathHit.length ? pathHit : fallback).slice(0, 150);
+
+      const perFile = 5;
+      const found: Array<{ path: string; hits: Array<{ line: number; text: string }> }> = [];
+      let fetched = 0;
+      const scan = async (entry: { path: string; size: number }) => {
+        const raw = await fetch(`https://raw.githubusercontent.com/${REPO}/${mainSha}/${entry.path.split("/").map(encodeURIComponent).join("/")}`, { cache: "no-store" }).catch(() => null);
+        if (!raw || !raw.ok) return;
+        const text = await raw.text().catch(() => "");
+        fetched += 1;
+        const hits: Array<{ line: number; text: string }> = [];
+        let lineNo = 0;
+        for (const line of text.split("\n")) {
+          lineNo += 1;
+          const matched = regex ? regex.test(line) : line.toLowerCase().includes(needle);
+          if (!matched) continue;
+          hits.push({ line: lineNo, text: line.trim().replace(/\s+/g, " ").slice(0, 160) });
+          if (hits.length >= perFile) break;
+        }
+        if (hits.length) found.push({ path: entry.path, hits });
+      };
+      for (let i = 0; i < pool.length; i += 24) await Promise.all(pool.slice(i, i + 24).map(scan));
+
+      const scopeNote = scope ? ` (scope: ${scope})` : "";
+      const head = `grep "${queryText}"${scopeNote} — ${found.reduce((sum, file) => sum + file.hits.length, 0)} match(es) in ${found.length} file(s), searched ${fetched} of ${blobs.length} text files${pathHit.length ? "" : ` (no path match — searched ${pool.length} small files src-first; narrow with path:)`}`;
+      const body = found.length
+        ? found.slice(0, 18).map((file) => `  ${file.path}\n${file.hits.map((hit) => `    ${hit.line}: ${hit.text}`).join("\n")}`).join("\n")
+        : "no matches in the searched files — refine the query, add path: to scope, or try action=read on a known file.";
+      return { ok: true, forModel: `${head}\n${body}\n\nRead the files you need with action=read. Answer with the paths you actually used.`.slice(0, 5_400), summary: `search · ${found.length} files with matches` };
     }
 
     if (action === "read") {

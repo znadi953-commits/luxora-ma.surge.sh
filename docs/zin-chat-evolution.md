@@ -48,6 +48,19 @@
 
 **الخلاصة للمالك**: من لويبان 4= total، ~3 موجودة فالسيت بصُور متكيفة (موثقة فوقها بلا زيادات مفتعلة)؛ الجديد الوحيد = whole-repo mode (`index`). أي واحد كيقولك «1M tokens / bug-free / browser agent» بلا prefixes ⟹ marketing.
 
+## مصدر جديد (2026-12-07): كتيب Claude Code-style — «terminal · loop · memory · tools · HITL · swarm · AST»
+| الـclaim | الموجود ديالنا (متبث) | الجديد اليوم | الحكم |
+|---|---|---|---|
+| **1. Terminal وملفات مباشرة** | serverless Vercel — ماشي machine حقيقية: `run_code` (sandbox مقفل، no network، 4s) · `shell_setup` (kit للـmachine ديال المستخدم) · `linux_tools` | **repo_doctor = hands على الريبو**: `status`/`read`/`search`/`patch` (branch→PR) — ماشي merge للـmain | ✅ تكيّف صادق |
+| **2. Loop (فكّر→نفذ→شوف→رجّع)** | موجودة بنيةً فالشات نفسو: كل tool result كايدخل للـmessages من جديد، retry ×2، answers من reality ماشي من خيال | — | ✅ موجود |
+| **3. ذاكرة ضخمة** | compactHistory · ctx_docs · **index** (خريطة 1563 ملف) — يقرا الملفات action=read | — | ✅ موجود (متكيف) |
+| **4. أدوات مستهدفة للبحث** | `repo_doctor search` — grep محلي فـrepo (fetch raw بالـchunks متوازية، line numbers): **"envelopeRefusal" → 4 matches / 2 files (1.75s)** · index/read | ✅ NEW |
+| **5. HITL & Checkpoints** | `action-proposals`: أي فعل خارج (نشر/إرسال/شراء/ربط API) كيتسجل كاقتراح مرقم بـ **L1/L2/L3** والإنسان كيقبل/يرفض — **الأداة ما كتنفذش بزايد** + repo_doctor ما كيمرجش على main · `/api/action-proposals` | — | ✅ موجود + مقوّى |
+| **6. Sub-agents متوازية (swarm)** | `runTeam` — 2–4 lenses فparallel (analyst/builder/critic + designer/lawyer حسب الحاجة) ويكتب المدير الجواب من notes | — (تكيّف موثق؛ ماشي processes معزولة — same router, نفس الجلسة) | ✅ موجود (متكيف، ماشي marketing) |
+| **7. AST / embeddings** | `understand_repo` (buildGraph): **graph** ديال structure — files/packages/symbols · imports · cycles · orphans · hubs · entry points · reading order — **regex-based language-aware، ماشي tree-sitter، ولا embeddings** (البحث فالـbrain = keyword) | `search` (grep) كيملا الفراغ ديال البحث الحقيقي | ✅ بصيغة صادقة · ❌ «AST كامل + vectors» غايطة |
+
+**النتيجة**: 7 من 7 لها نظير فالزين بصور متكيفة؛ الجديد الحقيقي = `search` (grep محلي) + توثيق التفاوت مع Claude-Code الحقيقي (لا machine، لا processes معزولة، لا embeddings — ولي؟ تվճر المنتج ماشي من يلاّو marketing).
+
 ## ما اتنفذ فعلاً (متبث بالفحص)
 
 1. **b290330** — `src/router/engine.ts`: `REASONING_MARK` + `reasoningBudget()` (floor 1024 على نماذج reasoning)؛

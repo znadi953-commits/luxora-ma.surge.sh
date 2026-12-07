@@ -1606,3 +1606,13 @@ Owner: «FI LIVE OLA APPEL BGHIRA BI NAFS FIKRA O STYL OCONCEPTE DYRAH CLAUD» �
 - **repo_doctor index مُحقق حيا** (dev → GitHub API): tree recursive · junk filter (binaries/locks/node_modules) · scoring بالـquery (tokens، stop-list FR/EN) · top-30 hits · top-level map + byte totals + `TREE TRUNCATED` إلا قس GitHub الـtree. مثال: query "envelope fidelity tool args" ← لقط envelope.ts فالـhits ✓. بـ `shrinkToolText` (6k) أكتنس الـmap حتى 5.4k — يبقى readable.
 - prod مافيهش GITHUB_TOKEN → status/index يقولو «token missing» بوضوح.
 - **tsc نظيف** · preflight PASS · commit جا جاي + deploy + push.
+
+## 2026-12-07 (evolution g) — batch 7: «Claude Code features» تكييف — البحث الحقيقي ولى (search)
+المالك: كتيب كامل «terminal · autonomous loop · giant context · targeted tools · HITL checkpoints · parallel swarm · AST».
+- **تمحيص**: Zin فيها النظائر بصور متكيفة، متبثة فالـtracker بـملفات/anchors حقيقية:
+  - Loop موجودة بنيةً · HITL: `action-proposals.ts` (L1/L2/L3، propose→human decide، صفر تنفيذ بزايد) + doctor ما كيمرجش · swarm: `runTeam` (parallel lenses عبر router) · AST: `understand_repo`/buildGraph (regex language-aware — **ماشي tree-sitter، ولا embeddings؛ brain search = keyword**) · context: compactHistory + index (batch 6).
+- **الجديد**: `repo_doctor search` — **grep محلي** (GitHub `/search/code` كيرجع 0 لهاد الريبو من هاد التوكن — Verified 4 camps؛ ماشي اعتماد على index غريب): camelCase splitting · path scoring · fallback صغير→كبير src-first داخل chunks متوازية (24) · line numbers بالـfragments · caps صادقة (searched X/Y).
+- **متبث حيا**: «envelopeRefusal» → 4 matches / 2 files ف**1.75s** (envelope.ts:142 · check_envelope.ts) · «repo_doctor» → 5 matches بالسطور · tsc نظيف.
+- **الحدود بصراحة**: GitHub code search **ما خدامش** لهاد التوكن/الريبو (public+decidable 0/0) — نفذنا بدالنا · pool=cap 150 ملف داخ fallback («searched X/1563» مصرّح دايما) · ماشي regex كامل — `re:pattern` فقط · ماشي embeddings ولا process isolation.
+- GitHub blocked لا تزال: push ديال ci.yml مرفوض (scope `workflow`) · PR #2 باق open · prod بلا GITHUB_TOKEN → الأداة تقول بوضوح إلا استعملها admin بلا token.
+- preflight PASS (nidيرته قبل commit) · tsc نظيف · **commit + deploy + push جايان**.
