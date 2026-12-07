@@ -61,6 +61,7 @@ import { libraryText, listAssets, libraryStats } from "@/gallery";
 import { searchStock } from "@/stock";
 import { buildGraph, graphText } from "@/understand/graph";
 import { locate as locatePhoto } from "@/geo/locate";
+import { repoDoctorTool } from "./repo-doctor";
 import { readSkill as readGameSkill, routeGameDev } from "@/gamedev/catalog";
 import { buildPath as buildLearnPath, pathText as learnPathText } from "@/learn/plan";
 import { libraryBrief, libraryStats as brainStats, searchLibrary } from "@/mind/library";
@@ -2298,6 +2299,8 @@ export const TOOLS: Tool[] = [
       return { ok: true, forModel: lines.join("\n").slice(0, 9_000), summary: `${routed.picks.length} skills · ${routed.engine?.label ?? "engine-agnostic"}` };
     },
   },
+  /* the autonomous code agent for this studio's own repo: find problems, patch on a branch, open a PR — never merges */
+  repoDoctorTool,
 ];
 
 export function getTool(name: string): Tool | undefined {

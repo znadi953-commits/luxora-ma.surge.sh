@@ -1,0 +1,209 @@
+/* Repo Doctor — the autonomous code agent for THIS studio's own repository.
+   The contract (owner's ask: «qader yjib l-machaquil dyal code dyalk, y-patchi-ihom f github dyalk w
+   y-testi-ihom b rassou»): Zin finds problems in the repo, patches them on a BRANCH, opens a PR on
+   GitHub, and GitHub's CI runs the tests. Zin never merges to main — the owner does, after review.
+
+   Honest boundaries:
+   - ADMIN-only (role === "admin"), gated server-side; the tool is useless to regular accounts.
+   - Token from env (GITHUB_TOKEN), never printed, never logged, never in artifacts.
+   - Branch-only writes: main is untouchable through this tool by construction.
+   - No secret-shaped content may enter a patch (sk-/AIza/ghp_/xox*, private-key blocks) — refused.
+   - Path allowlist: code/doc/text files; .env*, .git, *.pem/p12 are refused. Under .github/workflows
+     the doctor may only CREATE a missing workflow (the bootstrap) — never edit an existing one,
+     so the agent cannot rewrite its own gate.
+   - ≤ 8 files per PR, ≤ 80 KB each — reviewable, never a mega-dump.
+   - CI on the PR is the "testing it itself" step: tsc + envelope regression + preflight.
+   - Every action lands in agent_audit. If anything is missing (token, repo, admin), it says so. */
+
+import { query, t } from "@/db";
+import { auditSensitive } from "./audit";
+import type { Tool, ToolContext, ToolResult } from "./tools";
+
+const REPO = (process.env.REPO_DOCTOR_REPO ?? "znadi953-commits/luxora-ma.surge.sh").trim();
+const API = "https://api.github.com";
+const MAX_FILES = 8;
+const MAX_FILE_BYTES = 80_000;
+const MAX_CONTENT_BYTES = 200_000;
+const ALLOWED_EXT = /\.(ts|tsx|js|jsx|mjs|cjs|md|mdx|json|jsonc|css|scss|html|yml|yaml|txt|sh)$/i;
+const REFUSED_PATH = /(^|\/)(\.env|\.git|secrets?|credentials?)(\/|$|\.)|\.(pem|p12|key|crt)$/i;
+/* the CI gate itself: the doctor may CREATE a missing workflow (the bootstrap) but must never
+   edit an existing one — the agent does not get to rewrite its own gate. */
+const WORKFLOWS = /^\.github\/workflows\//i;
+const SECRET_CONTENT = /(sk-[A-Za-z0-9]{16,}|AIza[0-9A-Za-z_-]{16,}|ghp_[0-9A-Za-z]{16,}|github_pat_[0-9A-Za-z_]{16,}|xox[bap]-[0-9A-Za-z-]{10,}|-----BEGIN [A-Z ]*PRIVATE KEY-----)/;
+
+type GhResponse = { status: number; json: unknown; text: string };
+
+async function gh(path: string, token: string, init: RequestInit = {}): Promise<GhResponse> {
+  const response = await fetch(`${API}${path}`, {
+    ...init,
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: "application/vnd.github+json",
+      "X-GitHub-Api-Version": "2022-11-28",
+      "User-Agent": "zin-repo-doctor",
+      ...(init.headers ?? {}),
+    },
+    cache: "no-store",
+  });
+  const text = await response.text();
+  let json: unknown = null;
+  try { json = JSON.parse(text); } catch { /* non-JSON error page */ }
+  return { status: response.status, json, text };
+}
+
+function ghError(gh: GhResponse): string {
+  const message = (gh.json as { message?: unknown } | null)?.message;
+  return `GitHub ${gh.status}${typeof message === "string" ? ` — ${message.slice(0, 160)}` : ""}`;
+}
+
+async function isAdminUser(userId: string | undefined): Promise<boolean> {
+  if (!userId) return false;
+  const rows = await query<{ role: string }>(`select role from ${t("users")} where id = $1 limit 1`, [userId]).catch(() => []);
+  return rows[0]?.role === "admin";
+}
+
+function validPath(path: string): string | null {
+  const clean = path.trim().replace(/\\/g, "/");
+  if (!clean || clean.startsWith("/") || clean.includes("..")) return null;
+  if (REFUSED_PATH.test(clean)) return null;
+  if (!ALLOWED_EXT.test(clean)) return null;
+  return clean;
+}
+
+export const repoDoctorTool: Tool = {
+  name: "repo_doctor",
+  label: "Repo doctor (this studio's repo)",
+  signature: '{"action": "status | read | patch", "path": "repo-relative file path (read)", "files": [{"path": "...", "content": "..."}], "title": "PR title (patch)", "body": "PR body (patch)", "branch": "optional branch name"}',
+  description:
+    "The autonomous code agent for THIS studio's own repository on GitHub (admin only). Three actions: " +
+    "status — repo health: default branch, last commits, whether CI runs on PRs, token readiness; " +
+    "read — the full content of one file so YOU (the agent) can inspect it; " +
+    "patch — you propose the fix as complete file contents; the tool creates a BRANCH, commits them, and opens a PULL REQUEST with the finding, the fix and the verification. GitHub CI runs tsc + the envelope regression suite + preflight on the PR. The tool NEVER merges to main and never edits .github/workflows; the owner merges after review. Use it when the owner asks you to fix, clean or improve the codebase. Read first, patch second; never patch blind.",
+  cost: () => [],
+  needs: 60,
+  run: async (args, context: ToolContext): Promise<ToolResult> => {
+    const ask = typeof args.ask === "string" ? args.ask.slice(0, 200) : "";
+    if (!(await isAdminUser(context.userId))) {
+      await auditSensitive({ userId: context.userId, deviceId: context.deviceId, tool: "repo_doctor", args, ok: false, refused: true, ms: 0, ask });
+      return { ok: false, forModel: "repo_doctor is admin-only. Tell the person this acts on the studio's own repository and only the site admin can run it.", summary: "admin only" };
+    }
+    const token = (process.env.GITHUB_TOKEN ?? "").trim();
+    if (!token) {
+      return { ok: false, forModel: "GITHUB_TOKEN is not set in this environment — I can see the repo but cannot write to it. The owner must add GITHUB_TOKEN (repo scope) to the environment (Vercel env for prod, .env.local locally), then try again. Reads also fail until then: nothing was changed.", summary: "token missing" };
+    }
+    const action = typeof args.action === "string" ? args.action.trim() : "status";
+
+    if (action === "status") {
+      const meta = await gh(`/repos/${REPO}`, token);
+      if (meta.status !== 200) return { ok: false, forModel: `${ghError(meta)}. No change was made.`, summary: `status ${meta.status}` };
+      const repo = meta.json as { default_branch?: string; pushed_at?: string; open_issues_count?: number };
+      const base = repo.default_branch ?? "main";
+      const commits = await gh(`/repos/${REPO}/commits?per_page=3`, token);
+      const list = ((commits.json as Array<{ sha?: string; commit?: { message?: string } }>) ?? [])
+        .map((entry) => `${(entry.sha ?? "").slice(0, 7)} ${(entry.commit?.message ?? "").split("\n")[0].slice(0, 90)}`);
+      const workflows = await gh(`/repos/${REPO}/contents/.github/workflows?ref=${encodeURIComponent(base)}`, token);
+      const ci = workflows.status === 200 ? (workflows.json as Array<{ name?: string }>).map((entry) => entry.name).join(", ") : "none";
+      return {
+        ok: true,
+        forModel: `repo: ${REPO}\ndefault branch: ${base}\nlast push: ${repo.pushed_at ?? "?"}\nlatest commits:\n${list.map((line) => `  ${line}`).join("\n") || "  (none)"}\nCI workflows on ${base}: ${ci}\n\nTo inspect a file: action=read, path=... ; to propose a fix: action=patch with files[], title, body. PRs get CI (tsc + envelope regression + preflight) automatically once .github/workflows exists.`,
+        summary: `status · CI: ${ci === "none" ? "not configured yet" : ci}`,
+      };
+    }
+
+    if (action === "read") {
+      const pathArg = typeof args.path === "string" ? args.path : "";
+      const clean = validPath(pathArg);
+      if (!clean) return { ok: false, forModel: `Read refused: "${pathArg}" is not an allowed file (code/docs/text; never .env, workflows or key material).`, summary: "read refused" };
+      const res = await gh(`/repos/${REPO}/contents/${clean.split("/").map(encodeURIComponent).join("/")}?ref=main`, token);
+      if (res.status !== 200) return { ok: false, forModel: `${ghError(res)}. No change was made.`, summary: `read ${res.status}` };
+      const file = res.json as { content?: string; encoding?: string; size?: number };
+      if (file.encoding !== "base64" || typeof file.content !== "string") return { ok: false, forModel: "That is not a regular file (maybe a submodule). No change was made.", summary: "not a file" };
+      const text = Buffer.from(file.content, "base64").toString("utf8");
+      return { ok: true, forModel: `— ${clean} (${text.length} chars) —\n${text.slice(0, 30_000)}${text.length > 30_000 ? "\n…[truncated]" : ""}`, summary: `read ${clean}` };
+    }
+
+    if (action === "patch") {
+      const filesIn = Array.isArray(args.files) ? (args.files as Array<{ path?: unknown; content?: unknown }>) : [];
+      const title = typeof args.title === "string" ? args.title.trim().slice(0, 200) : "";
+      const body = typeof args.body === "string" ? args.body.slice(0, 8_000) : "";
+      if (!filesIn.length) return { ok: false, forModel: "patch needs files: [{path, content}] — complete file contents, not a diff. Nothing was changed.", summary: "no files" };
+      if (!title) return { ok: false, forModel: "patch needs a title for the PR. Nothing was changed.", summary: "no title" };
+      const cleaned: Array<{ path: string; content: string }> = [];
+      let total = 0;
+      for (const entry of filesIn.slice(0, MAX_FILES + 1)) {
+        const clean = typeof entry.path === "string" ? validPath(entry.path) : null;
+        if (!clean) return { ok: false, forModel: `File refused: "${String(entry.path)}" — not allowed (code/docs/text; never .env, workflows, key material). Nothing was changed.`, summary: "path refused" };
+        const content = typeof entry.content === "string" ? entry.content : "";
+        if (Buffer.byteLength(content, "utf8") > MAX_FILE_BYTES) return { ok: false, forModel: `File too large: ${clean} exceeds ${MAX_FILE_BYTES} bytes. Nothing was changed.`, summary: "file too large" };
+        if (SECRET_CONTENT.test(content)) return { ok: false, forModel: `Secret-shaped content in ${clean} — refused. Remove the secret and try again.`, summary: "secret in content" };
+        total += Buffer.byteLength(content, "utf8");
+        cleaned.push({ path: clean, content });
+      }
+      if (cleaned.length > MAX_FILES) return { ok: false, forModel: `Too many files (${cleaned.length}) — keep a PR reviewable: at most ${MAX_FILES}.`, summary: "too many files" };
+      if (total > MAX_CONTENT_BYTES) return { ok: false, forModel: "Patch too big in total. Split it into smaller PRs.", summary: "patch too big" };
+
+      // branch from the CURRENT main sha — never write to main itself
+      const ref = await gh(`/repos/${REPO}/git/ref/heads/main`, token);
+      if (ref.status !== 200) return { ok: false, forModel: `${ghError(ref)}. Nothing was changed.`, summary: "main unreadable" };
+      const mainSha = (ref.json as { object?: { sha?: string } }).object?.sha ?? "";
+      const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "").slice(0, 40) || "fix";
+      const branch = (typeof args.branch === "string" && /^[a-z0-9][a-z0-9._\/-]{2,60}$/i.test(args.branch.trim()) && !/^main$|^master$/i.test(args.branch.trim()) ? args.branch.trim() : `doctor/${Date.now().toString(36)}-${slug}`);
+      const created = await gh(`/repos/${REPO}/git/refs`, token, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ref: `refs/heads/${branch}`, sha: mainSha }) });
+      if (created.status !== 201 && created.status !== 422) return { ok: false, forModel: `${ghError(created)}. Nothing was changed.`, summary: "branch refused" };
+
+      const written: string[] = [];
+      for (const file of cleaned) {
+        const encoded = file.path.split("/").map(encodeURIComponent).join("/");
+        const current = await gh(`/repos/${REPO}/contents/${encoded}?ref=${encodeURIComponent(branch)}`, token);
+        if (WORKFLOWS.test(file.path) && current.status === 200) {
+          await auditSensitive({ userId: context.userId, deviceId: context.deviceId, tool: "repo_doctor", args: { action: "patch", title }, ok: false, refused: true, ms: 0, ask });
+          return { ok: false, forModel: `Refusing to edit the existing CI gate: ${file.path}. The doctor may create a missing workflow, never rewrite an existing one. Nothing was changed further — branch ${branch} has partial files; ask the owner whether to keep or delete it.`, summary: "ci gate edit refused" };
+        }
+        const sha = current.status === 200 ? (current.json as { sha?: string }).sha : undefined;
+        const put = await gh(`/repos/${REPO}/contents/${encoded}`, token, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: `${title.slice(0, 120)} (${file.path})`, content: Buffer.from(file.content, "utf8").toString("base64"), branch, ...(sha ? { sha } : {}) }),
+        });
+        if (put.status !== 200 && put.status !== 201) {
+          return { ok: false, forModel: `${ghError(put)} while writing ${file.path}. Branch ${branch} keeps the files written before the failure — delete it or ask me to retry. Nothing was merged.`, summary: `write failed: ${file.path}` };
+        }
+        written.push(file.path);
+      }
+
+      const pr = await gh(`/repos/${REPO}/pulls`, token, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: title.slice(0, 250),
+          head: branch,
+          base: "main",
+          body: [
+            "## Zin Repo Doctor — pull request",
+            "",
+            body || "(no body provided)",
+            "",
+            "### Files",
+            ...written.map((file) => `- \`${file}\``),
+            "",
+            "### How this is tested",
+            "CI on this PR: `npx tsc --noEmit` · `npx tsx scripts/check_envelope.ts` (13 regression checks) · `node scripts/preflight.mjs`.",
+            "",
+            "### Human review (the owner merges, never the agent)",
+            "- [ ] the diff matches the stated finding — nothing extra snuck in",
+            "- [ ] CI is green",
+            "- [ ] no secrets, no .env, no workflow edits",
+            "",
+            "_Opened by Zin's repo_doctor tool. Zin never merges to main; the owner merges after review._",
+          ].join("\n"),
+        }),
+      });
+      if (pr.status !== 201) return { ok: false, forModel: `${ghError(pr)} after writing ${written.length} file(s) on branch ${branch}. Nothing was merged — the branch exists; ask the owner whether to keep or delete it.`, summary: "PR refused" };
+      const url = (pr.json as { html_url?: string }).html_url ?? "";
+      await auditSensitive({ userId: context.userId, deviceId: context.deviceId, tool: "repo_doctor", args: { action: "patch", files: written.map((path) => ({ path })), title }, ok: true, ms: 0, ask });
+      return { ok: true, forModel: `PR opened: ${url}\nBranch: ${branch}\nFiles: ${written.join(", ")}\n\nCI will run on the PR (tsc + envelope regression + preflight). The owner reviews and merges — you (the agent) never merge to main. Report the link and stop.`, summary: `PR opened · ${written.length} file(s)`, links: [{ label: "Pull request", url }] };
+    }
+
+    return { ok: false, forModel: `Unknown action "${action}" — use status, read or patch.`, summary: "unknown action" };
+  },
+};

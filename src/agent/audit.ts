@@ -23,6 +23,7 @@ export const SENSITIVE_TOOLS = new Set([
   "reverse_engineering",
   "linux_tools",
   "skill_scan",
+  "repo_doctor",
 ]);
 
 const SECRET_KEY = /(key|token|secret|passw|auth|bearer|sid|cookie)/i;
