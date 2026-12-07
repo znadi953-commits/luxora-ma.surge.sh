@@ -34,6 +34,7 @@ import { BoardBlock, ChartBlock, SheetBlock } from "./productivity-blocks";
 import { AssistantsDialog, DEFAULT_ASSISTANT, PromptFill, PromptsDialog, SlashMenu, type CatalogProvider } from "./chat-panels";
 import { MediaBlock, SiteBlock, type MediaKind, type MediaResult } from "./creator-blocks";
 import { BarcodeBlock } from "./barcode-block";
+import { injectReplay } from "@/replay/replay";
 import { CHAT_PREFILL_KEY, type ChatPrefill } from "./prefill";
 import { ToolBlock, ToolsDialog } from "./tool-blocks";
 import { matchToolIntent, type ChatTool } from "./tools-catalog";
@@ -663,6 +664,9 @@ export function ChatClient() {
      جنب الشات في لوحة معاينة دائمة، ماشي غير وسط المحادثة. */
   const [preview, setPreview] = useState<{ html: string; title: string } | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
+  /* « شاهد الswarm يعاود يبني الموقع » — deterministic DOM replay of the built page (clean-room).
+     ON = the iframe reloads with the replay player injected; OFF = back to the live page. */
+  const [replayMode, setReplayMode] = useState(false);
   const [previewDevice, setPreviewDevice] = useState<"desktop" | "phone">("desktop");
   const [previewPublishing, setPreviewPublishing] = useState(false);
   const pendingSiteIds = useRef(new Set<string>());
@@ -1909,6 +1913,7 @@ export function ChatClient() {
               const url = URL.createObjectURL(new Blob([preview.html], { type: "text/html" }));
               window.open(url, "_blank", "noopener");
             }} title="افتح في تبويب جديد">⛶</button>
+            <button type="button" className="rt-btn rt-btn--sm" aria-pressed={replayMode} onClick={() => setReplayMode((value) => !value)} title="شاهد الصفحة كتتعاود تبنى — replay حتمي من DOM ديالها (ماشي وكلاء AI)">{replayMode ? "↩️ الحي" : "🎬 Replay"}</button>
             <button type="button" className="rt-btn rt-btn--sm" disabled={previewPublishing} title="نشر الموقع كصفحة حية (رابط نشاركه)" onClick={() => {
               void (async () => {
                 if (previewPublishing) return;
@@ -1955,9 +1960,9 @@ export function ChatClient() {
             className={`rt-preview-frame${previewDevice === "phone" ? " rt-preview-frame--phone" : ""}`}
             title={preview.title}
             sandbox="allow-scripts allow-forms allow-popups"
-            srcDoc={preview.html}
+            srcDoc={replayMode ? injectReplay(preview.html) : preview.html}
           />
-          <p className="rt-preview-note">هادي معاينة حية ديال آخر مشروع تبنى — كمّل الهضرة في الشات وغادي يتحدث هنا بوحدو.</p>
+          <p className="rt-preview-note">{replayMode ? "replay حتمي: الصفحة كتتعاود تبنى من DOM الحقيقي ديالها — ماشي وكلاء AI، لا snapshot مزور. Esc ولا «تخطي» يردك للحي." : "هادي معاينة حية ديال آخر مشروع تبنى — كمّل الهضرة في الشات وغادي يتحدث هنا بوحدو."}</p>
         </aside>
       ) : null}
       {toast ? (

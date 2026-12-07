@@ -61,6 +61,18 @@
 
 **النتيجة**: 7 من 7 لها نظير فالزين بصور متكيفة؛ الجديد الحقيقي = `search` (grep محلي) + توثيق التفاوت مع Claude-Code الحقيقي (لا machine، لا processes معزولة، لا embeddings — ولي؟ تվճر المنتج ماشي من يلاّو marketing).
 
+## مصدر جديد (2026-12-07): Swarm Rebuild (Chrome extension, v1.1.0, Entertainment, repo `DhvanilPatel/swarm-cursors`) — «AI built this website? FAKE!»
+**شكون هي**: ليس AI — deterministic «DOM snapshot → blueprint → fake cursors redraw as you scroll» (boxes بcrosshair+badge حجم، texts بtypewriter+caret، pen lines، Go live/Replay). لا agents لا LLM ولا network. tribute لـ Joel Califa's «Swarm». **الكود مالهاش license** — لا نسخ؛ أُعيد بناؤه clean-room.
+| الدرس | التكييف فـ Zin | الحالة |
+|---|---|---|
+| **Theatre صريح > agency مزورة** | الزر **🎬 Replay** فالـpreview ديال الشات (rt-preview): الiframe يعيد srcDoc بـ replay player injected — يقري DOM الحقيقي للموقع المبني، يرسم viewport-by-viewport على canvas، ويختم «REPLAY — rebuilt from the real page · no AI agents» | ✅ منجز + متبث بصريا |
+| **الوسم الصادق** | زر «↩️ الحي» للرجوع · Esc/تخطي ✕ · chip «no AI agents» دايما داخل الplayer · تلميح داخ الpanel يقولها صراحة | ✅ منجز |
+| **Clean-room** | `src/replay/replay.ts` — صفر سطر من الملف الأصلي؛ البنية (snapshot→blueprint→replay) مِعاد بناؤها بالـcanvas: boxes (bg/border/radius/shadow كما نقراها) · texts (typewriter+caret) · 3 cursors palette · easing · skip/Escape | ✅ منجز |
+| **Determinism** | seed من محتوى الصفحة (title+scrollH) — نفس الـreplay كل مرة | ✅ مقصود |
+| **ماشي فالـ/p/ pages** | الـreplay اليوم كاينة وبالعكس فالـchat preview فقط؛ /p/<id> تقدر تاخود نفس الحقنة بعد (option لاحق) | ⏳ option |
+
+**متبث حيا (Playwright, file:// fixture — صفحة yacht حقيقية)**: veil الداكن · badge «1280×60» على nav · typewriter caret على H1 · 3 cursors توهج · chip + «تخطي» · صفر console/pageerror · skip ⇒ canvas زال، **الصفحة رجعت حية 100%** (screenshot بعد).
+
 ## ما اتنفذ فعلاً (متبث بالفحص)
 
 1. **b290330** — `src/router/engine.ts`: `REASONING_MARK` + `reasoningBudget()` (floor 1024 على نماذج reasoning)؛
