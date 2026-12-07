@@ -1671,7 +1671,7 @@ Owner: «FI LIVE OLA APPEL BGHIRA BI NAFS FIKRA O STYL OCONCEPTE DYRAH CLAUD» �
 **لكن PWA كانت ميتة**: `/api/pwa/<id>/manifest.webmanifest` → **404** على luxora-sites.vercel.app (الـproxy يرد «Not found» كيفSITES_HOST ما فيه حتى /api route) و**401** على blush (session gate؛ /api/pwa ماشي allowlisted). النتيجة: زر «Installer» فالصفحة مايقدرش يخد's فكل المتصفات.
 **الإصلاح**: proxy دابا ي-bypass `/api/pwa/` قبل أي guard (نفس منطق /p/) — المحتوى = read-only رسم من امتداد /p/ (ما فيه حتى user data)؛ والـroute نفسه عام by design (readSite من Blob فقط). CTA label neutralized («Installer l'app» بدل PC/Mac).
 **ملاحظة**: الإصلاح ياخد حتى للصفحات المنشورة دابا (الروابط /api/pwa/ ما تتبدلش) بلا ما نحتاج تانية publish؛ CTA text الجديد للنشر بعد deploy بس.
-**Deploy/push جايين**.
+**منشور**: prod `luxora-studio-bfxh5l1wu-abdelkarim2.vercel.app` (alias blush، 2026-12-08) + push origin/main (`3224d5a`)؛ prod smoke / · /login · /api/health · /c/marocsolar → 200؛ manifest blush → 200. **luxora-sites ماتحرّكش مضاعاً** (still 404 على /api/pwa) — يحتاج نقل الـalias لكيل خدام، قرار المالك.
 ## 2026-12-08 — batch 11d: الموقع المنشور (/p/3b2328sjlldt) بُنِيَ عشوائياً بـpicsum.photos بدل صاور الزبون — « الطبقة الأخيرة » من الحماية
 المالك نشر صفحة « NB 1906R — Boutique Officielle ». النتيجة: كل الصور `picsum.photos/seed/*` (random عبر الانترنت)، صفر صور من uploads ديالو، CTA « Commander » يربط لـ`#commander` غير موجود (styles موجودة، الsection la)، claims تسويقية ماشي متحققة (« Boutique Officielle »، « Stock Limité »).
 (هذي حصيلة الـpipeline قبل 11b/11c — والموديل ما سمع حتى گاع قواعد الphotos).
