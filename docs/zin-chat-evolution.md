@@ -122,7 +122,7 @@
 | **PROMETTRE/PROMESSE** | فproduction: storeFreeMedia → Vercel Blob = absolute public URLs → كيبانو حتى فـ/p/<id> (luxora-sites.vercel.app) | ✅ project luxora-studio فيه BLOB_READ_WRITE_TOKEN (prod+preview+dev) — يتحقق عبر connector |
 
 **متبث**: fixture real فيه jetons →GEN (~14 ثا، chain Gemini→FLUX→keyless بحال generate_image) وUSER (dataURL PNG→WebP) → صفحتي `img src="/api/free-media/site_*.webp"` فlocal ✓. **tsc clean**؛ preflight PASS.
-**الحدود**: الـbuilder خاصو يكتب jetons (ماشي حتمي 100% — إلا نساها: Unsplash fallback باقية)؛ chain إلا نزلت لـpollinations keyless قد تختم بلogo فالـcorner مكايخباش (tracabilite بحال generate_image).
+**الحدود**: الـbuilder خاصو يكتب jetons (ماشي حتمي 100% — إلا نساها: Unsplash fallback باقية)؛ chain إلا نزلت لـpollinations keyless قد تختم بلogo فالـcorner مكايخباش (tracabilite بحال generate_image). **منشور**: prod `luxora-studio-7h3xdlco2` (alias blush، 2026-12-08) + push origin/main. prod smoke: / · /login · /c/marocsolar · /api/health → 200. live end-to-end site build ما تدارش (بلا owner credentials هاد الجلسة).
 
 ## ما اتنفذ فعلاً (متبث بالفحص)
 
