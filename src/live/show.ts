@@ -4,6 +4,9 @@
 
 import { one, query, t } from "@/db";
 import { routeChatComplete } from "@/router/engine";
+import { put } from "@vercel/blob";
+import { speakEdge } from "@/voice/edge";
+import { blobToken } from "@/generation/free/results";
 
 export type LiveAgent = "ops" | "researcher" | "strategist" | "editor";
 
@@ -14,7 +17,7 @@ export const LIVE_AGENTS: Record<LiveAgent, { name: string; role: string; color:
   editor: { name: "Editor", role: "الكلمات والنقد", color: "#fda4af" },
 };
 
-export type LiveSegment = { agent: LiveAgent; say: string; seconds: number };
+export type LiveSegment = { agent: LiveAgent; say: string; seconds: number; audioUrl?: string };
 export type LiveShow = {
   id: number;
   topic: string;
@@ -25,6 +28,38 @@ export type LiveShow = {
   createdAt: string;
 };
 export type LiveComment = { id: number; kind: string; name: string; text: string; createdAt: string };
+
+const EDGE_AGENT_VOICES: Record<LiveAgent, { voice: string; pitch: number; rate: number }> = {
+  ops: { voice: "ar-MA-JamalNeural", pitch: 0.94, rate: 0.96 }, // راسي، مكلف بالأرقام
+  researcher: { voice: "ar-MA-MounaNeural", pitch: 1.0, rate: 1.0 }, // أنثوي مهدئ
+  strategist: { voice: "ar-MA-JamalNeural", pitch: 1.08, rate: 0.98 }, // رفيع على ops
+  editor: { voice: "ar-MA-MounaNeural", pitch: 1.12, rate: 1.02 }, // رقيق، عين الناقد
+};
+
+/** يولّد MP3 لكل قطعة عبر أصوات Edge المغربية (ar-MA-Jamal/Mouna — مجانية، ماشي مكالمات للمستعمل)،
+    يرفعهم للـBlob العام، ويرجع القطع مع audioUrl. أي فشل = القطعة تمشي بلا صوت (المتصفح كيتقراو بـTTS). */
+async function attachAudio(showId: number, segments: LiveSegment[]): Promise<LiveSegment[]> {
+  const token = blobToken();
+  const out: LiveSegment[] = [];
+  for (let index = 0; index < segments.length; index++) {
+    const segment = segments[index];
+    try {
+      const pick = EDGE_AGENT_VOICES[segment.agent];
+      const speech = await speakEdge(segment.say, { voice: pick.voice, lang: "darija", pitch: pick.pitch, rate: pick.rate });
+      const blob = await put(`live/show-${showId}-${index}.mp3`, speech.audio, {
+        access: "public",
+        ...(token ? { token } : {}),
+        contentType: "audio/mpeg",
+        addRandomSuffix: false,
+      });
+      out.push({ ...segment, audioUrl: blob.url });
+    } catch (error) {
+      console.warn(`[live] audio for segment ${index} failed:`, error instanceof Error ? error.message : error);
+      out.push(segment);
+    }
+  }
+  return out;
+}
 
 const SIX_HOURS_MS = 6 * 60 * 60 * 1000;
 const SEGMENT_MIN_SECONDS = 10;
@@ -87,7 +122,8 @@ function parseStoredSegments(raw: unknown): LiveSegment[] {
     const say = cleanSay((item as { say?: unknown })?.say);
     if (!say) continue;
     const seconds = Number((item as { seconds?: unknown })?.seconds ?? 14);
-    out.push({ agent, say, seconds: Math.min(40, Math.max(SEGMENT_MIN_SECONDS, Math.round(seconds) || 14)) });
+    const audioUrl = typeof (item as { audioUrl?: unknown })?.audioUrl === "string" ? String((item as { audioUrl?: string }).audioUrl).slice(0, 600) : undefined;
+    out.push({ agent, say, seconds: Math.min(40, Math.max(SEGMENT_MIN_SECONDS, Math.round(seconds) || 14)), ...(audioUrl ? { audioUrl } : {}) });
   }
   return out.slice(0, 8);
 }
@@ -156,6 +192,12 @@ export async function generateShow(): Promise<LiveShow> {
     [topic, JSON.stringify(segments), durationSec],
   );
   const id = Number(rows[0]?.id ?? 0);
+  segments = await attachAudio(id, segments);
+  if (segments.some((segment) => segment.audioUrl)) {
+    await query(`update ${t("live_shows")} set segments = $2::jsonb where id = $1`, [id, JSON.stringify(segments)]).catch((error) => {
+      console.warn("[live] could not persist audio URLs:", error instanceof Error ? error.message : error);
+    });
+  }
   /* تعليقات البداية بحال الوكلاء كيطركو المباشر — تيتسمو بالوكلاء الحقيقيين ديال الحلقة */
   const seeds = segments.slice(0, 3).map((segment) => ({
     kind: "agent",

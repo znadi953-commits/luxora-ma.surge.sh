@@ -5,6 +5,8 @@ import { one, t } from "@/db";
    العدّاد الحقيقي ديال المشاهدة كيزيد غير من /api/live/view (مرة واحدة فالسيسيون). */
 
 export const dynamic = "force-dynamic";
+/* إلا طاح توليد الحلقة+الصوت on-demand (كل 6 ساعات) — الموديل + 4-8 مقاطع MP3 ~كياخذو وقت */
+export const maxDuration = 120;
 
 export async function GET() {
   try {

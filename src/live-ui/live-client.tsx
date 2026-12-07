@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from "re
 import Link from "next/link";
 
 type AgentId = "ops" | "researcher" | "strategist" | "editor";
-type Segment = { agent: AgentId; say: string; seconds: number };
+type Segment = { agent: AgentId; say: string; seconds: number; audioUrl?: string };
 type Show = { id: number; topic: string; durationSec: number; likes: number; views: number; createdAt: string; segments: Segment[] };
 type AgentMeta = Record<AgentId, { name: string; role: string; color: string }>;
 type Comment = { id: number; kind: string; name: string; text: string; createdAt: string };
@@ -52,6 +52,7 @@ export function LiveClient() {
   const lastCommentId = useRef(0);
   const feedRef = useRef<HTMLDivElement>(null);
   const heartId = useRef(0);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
 
   const segments = today?.show.segments ?? [];
   const stats = today?.stats;
@@ -133,11 +134,27 @@ export function LiveClient() {
     return () => clearInterval(timer);
   }, [entered, ended]);
 
-  /* الصوت: كل segment كيولي active، كنقراوه بvoice المتصفح. */
+  /* الصوت: كل segment ميقعدش — كيعزف MP3 مولّد بأصوات ar-MA (Edge neural) إذا موجود،
+     وإلا كيتقرا بـTTS ديال المتصفح. الـMP3 هو المقدم («ماشي صوت متصفح»). */
   useEffect(() => {
-    if (!entered || ended || typeof window === "undefined" || !window.speechSynthesis) return;
+    if (!entered || ended || typeof window === "undefined") return;
     const segment = segmentsRef.current[currentIndex];
     if (!segment) return;
+    audioRef.current?.pause();
+    audioRef.current = null;
+    if (segment.audioUrl) {
+      window.speechSynthesis?.cancel();
+      const audio = new Audio(segment.audioUrl);
+      audio.preload = "auto";
+      audio.volume = 1;
+      audioRef.current = audio;
+      void audio.play().catch(() => {
+        /* الجستوريكشافات ما جات بلا ما نقرى بـTTS — نفس الكلام مسموع على أي حال بالـcaptions */
+        audioRef.current = null;
+      });
+      return;
+    }
+    if (!window.speechSynthesis) return;
     const hasArabic = /[\u0600-\u06FF]/.test(segment.say);
     const speak = () => {
       const voices = window.speechSynthesis.getVoices();
@@ -165,6 +182,15 @@ export function LiveClient() {
     speak();
   }, [currentIndex, entered, ended]);
 
+  /* كتسيت الصوت فاش تخلص الحلقة */
+  useEffect(() => {
+    if (ended) {
+      audioRef.current?.pause();
+      audioRef.current = null;
+      window.speechSynthesis?.cancel();
+    }
+  }, [ended]);
+
   /* التمرير للأسفل فالفييد */
   useEffect(() => {
     feedRef.current?.scrollTo({ top: feedRef.current.scrollHeight, behavior: "smooth" });
@@ -187,6 +213,8 @@ export function LiveClient() {
   }
 
   function replay() {
+    audioRef.current?.pause();
+    audioRef.current = null;
     window.speechSynthesis?.cancel();
     setEntered(false);
     setEnded(false);
