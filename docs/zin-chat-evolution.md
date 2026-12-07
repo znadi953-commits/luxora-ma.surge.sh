@@ -124,6 +124,11 @@
 **متبث**: fixture real فيه jetons →GEN (~14 ثا، chain Gemini→FLUX→keyless بحال generate_image) وUSER (dataURL PNG→WebP) → صفحتي `img src="/api/free-media/site_*.webp"` فlocal ✓. **tsc clean**؛ preflight PASS.
 **الحدود**: الـbuilder خاصو يكتب jetons (ماشي حتمي 100% — إلا نساها: Unsplash fallback باقية)؛ chain إلا نزلت لـpollinations keyless قد تختم بلogo فالـcorner مكايخباش (tracabilite بحال generate_image). **منشور**: prod `luxora-studio-7h3xdlco2` (alias blush، 2026-12-08) + push origin/main. prod smoke: / · /login · /c/marocsolar · /api/health → 200. live end-to-end site build ما تدارش (بلا owner credentials هاد الجلسة).
 
+## batch 11e (2026-12-08): صفحة المنشورة /p/lq77n0q4b8r3 فيها صاور الزبون بصح — لكن PWA ميتة
+✓ پيج NB 1906R (`site_*.webp` ×3 من uploads ديالو، WebP ≈45–120KB؛ structure كاملة + #commande موجود؛ picsum = 0.
+✗ ليه: `/api/pwa/<id>/manifest.webmanifest` → **404** على luxora-sites (SITES_HOST يُقفل /api/*) و**401** على blush (session gate؛ /api/pwa ماشي allowlisted) → الزر «Installer» فالصفحة مايقدرش يخدم فكل المتصفحات.
+**الإصلاح**: proxy bypass لـ`/api/pwa/` (read-only Blob، فاقد أي user data؛ نفس منطق /p/)؛ CTA «Installer l'app» بدل «sur PC / Mac». التأثير يظهر حتى للصفحات المنشورة دابا (بلا re-publish).
+**Deploy/push جايين**.
 ## batch 11d (2026-12-08): المنشور /p/3b2328sjlldt فيه picsum.photos random — 0 صور من الزبون
 الصفحة المنشورة (NB 1906R « Boutique Officielle »): كل الصور `picsum.photos/seed/*`، صفر upload من الزبون، CTA « Commander » ← `#commander` غير موجود، claims تسويقية ماشي متحققة (« Boutique Officielle »، « Stock Limité »). المنشور نتاج build قبل ديال 11b/11c (+ الموديل ما سمع گاع قواعد الphotos).
 **الإصلاح (آخر طبقة server-side)**: `resolveSitePhotos` يطوّ أي `<img>` من: picsum / source.unsplash / placekitten / placehold.co / dummyimage / loremflickr → **image générée للsujet** (من alt + باقي الـGEN budget) أو placeholder صادق. images.unsplash.com curated لا تتحذف.

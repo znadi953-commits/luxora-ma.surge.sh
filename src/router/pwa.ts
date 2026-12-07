@@ -72,8 +72,7 @@ const INSTALL_SCRIPT = (id: string) => `<script>
     bar.id = "zin-install";
     bar.setAttribute("style", "position:fixed;right:16px;bottom:16px;z-index:99999;display:flex;gap:8px;align-items:center;background:#0f172a;color:#fff;border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:8px 8px 8px 16px;font:600 13.5px ui-sans-serif,system-ui,sans-serif;box-shadow:0 14px 36px rgba(2,6,17,.4)");
     bar.innerHTML = "<span>Cette page est une app</span>";
-    var button = document.createElement("button");
-    button.textContent = "💻 Installer sur PC / Mac";
+      button.textContent = "💻 Installer l'app";
     button.setAttribute("style", "border:0;border-radius:999px;background:#93c572;color:#22350f;font:800 13px ui-sans-serif,system-ui,sans-serif;padding:9px 14px;cursor:pointer");
     button.onclick = function () {
       if (deferred) { deferred.prompt(); deferred.userChoice.then(hide); return; }

@@ -505,6 +505,10 @@ export async function proxy(request: NextRequest, event?: { waitUntil: (p: Promi
   /* Pages published from the chat are public links. Their own domain
      (SITES_ORIGIN) serves nothing else, so the app never runs there. */
   if (pathname.startsWith("/p/")) return NextResponse.next();
+  /* The pieces of an installable page (manifest + generated icons) are exactly as public as the
+     page itself: read-only Blob, nothing about anybody. The injected <link> is relative, so on
+     the sites host the app serves it too; on the app host it would otherwise hit the 401 gate. */
+  if (pathname.startsWith("/api/pwa/")) return NextResponse.next();
   const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? "";
   if (SITES_HOST && host === SITES_HOST) return new NextResponse("Not found", { status: 404 });
 

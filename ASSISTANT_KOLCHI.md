@@ -1648,6 +1648,12 @@ Owner: «FI LIVE OLA APPEL BGHIRA BI NAFS FIKRA O STYL OCONCEPTE DYRAH CLAUD» �
 - **متبث dev**: `ensureSchema()` OK → seed مطبّق (agent row + 3 docs ✓) · `askCompanyAgent("marocsolar")` → أجاب من الـcatalogue (citations: catalogue+faq+sav) · lead `0612345678…` **تسجل فـ company_agent_leads** ثم **تمسح** (test data) ✓ · Playwright 1280×800/390×844 → **صفر console/pageerror** ما عدا widget 404 المتوقع **pre-deploy** ✓ · يساري قبل deploy.
 - **مزال معلق**: (1) deploy+push Zin → vérifier فـprod GET/POST · (2) إذن المالك باش **ننشر الsite للجمهور** (/p/<id> أو استضافة الزبون — action publique) · (3) UI admin للـleads (**لاحقا**) · (4) رقم WhatsApp handoff + logo/contacts حقيقية للزبون (ما عطاهاش المالك) · (5) التنبيه: الsite فيه **الأسعار** ديال الـclient bravo مشمولين فقط من عند المالك (صح ✓ ممارسة صحيحة).
 
+## 2026-12-08 — batch 11e: صفحة المنتج المنشورة (/p/lq77n0q4b8r3) — الصاور ديال المالك طلعت بصح، لكن PWA ميتة على الحالتين
+المالك نشر صفحة NB 1906R. التحقق: كل الصور `site_*.webp` ×3 من uploads ديالو (WebP ≈45–120KB، Blob URLs absolute) — **صفر picsum** ✓؛ structure كاملة (hero/gallery/sizes/checkout/footer)؛ CTA «Commander» → #commande موجود ✓.
+**لكن PWA كانت ميتة**: `/api/pwa/<id>/manifest.webmanifest` → **404** على luxora-sites.vercel.app (الـproxy يرد «Not found» كيفSITES_HOST ما فيه حتى /api route) و**401** على blush (session gate؛ /api/pwa ماشي allowlisted). النتيجة: زر «Installer» فالصفحة مايقدرش يخد's فكل المتصفات.
+**الإصلاح**: proxy دابا ي-bypass `/api/pwa/` قبل أي guard (نفس منطق /p/) — المحتوى = read-only رسم من امتداد /p/ (ما فيه حتى user data)؛ والـroute نفسه عام by design (readSite من Blob فقط). CTA label neutralized («Installer l'app» بدل PC/Mac).
+**ملاحظة**: الإصلاح ياخد حتى للصفحات المنشورة دابا (الروابط /api/pwa/ ما تتبدلش) بلا ما نحتاج تانية publish؛ CTA text الجديد للنشر بعد deploy بس.
+**Deploy/push جايين**.
 ## 2026-12-08 — batch 11d: الموقع المنشور (/p/3b2328sjlldt) بُنِيَ عشوائياً بـpicsum.photos بدل صاور الزبون — « الطبقة الأخيرة » من الحماية
 المالك نشر صفحة « NB 1906R — Boutique Officielle ». النتيجة: كل الصور `picsum.photos/seed/*` (random عبر الانترنت)، صفر صور من uploads ديالو، CTA « Commander » يربط لـ`#commander` غير موجود (styles موجودة، الsection la)، claims تسويقية ماشي متحققة (« Boutique Officielle »، « Stock Limité »).
 (هذي حصيلة الـpipeline قبل 11b/11c — والموديل ما سمع حتى گاع قواعد الphotos).
