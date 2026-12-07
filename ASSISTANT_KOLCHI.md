@@ -1648,6 +1648,11 @@ Owner: «FI LIVE OLA APPEL BGHIRA BI NAFS FIKRA O STYL OCONCEPTE DYRAH CLAUD» �
 - **متبث dev**: `ensureSchema()` OK → seed مطبّق (agent row + 3 docs ✓) · `askCompanyAgent("marocsolar")` → أجاب من الـcatalogue (citations: catalogue+faq+sav) · lead `0612345678…` **تسجل فـ company_agent_leads** ثم **تمسح** (test data) ✓ · Playwright 1280×800/390×844 → **صفر console/pageerror** ما عدا widget 404 المتوقع **pre-deploy** ✓ · يساري قبل deploy.
 - **مزال معلق**: (1) deploy+push Zin → vérifier فـprod GET/POST · (2) إذن المالك باش **ننشر الsite للجمهور** (/p/<id> أو استضافة الزبون — action publique) · (3) UI admin للـleads (**لاحقا**) · (4) رقم WhatsApp handoff + logo/contacts حقيقية للزبون (ما عطاهاش المالك) · (5) التنبيه: الsite فيه **الأسعار** ديال الـclient bravo مشمولين فقط من عند المالك (صح ✓ ممارسة صحيحة).
 
+## 2026-12-08 — batch 11c: «Adapté li hado fi sit» مع صاور مرفقة فـ<<Auto>> mode — DEV_TRIGGER ماشدّتش intent
+الصورة اللي بعث المالك تثبت: mode=**Auto** (ماشي Site/App)، 3 صاور sneakers مرفقة، الجملة «Adapter li hado fi sit». DEV_TRIGGER كان فيها غير: verbs (crée|sawb|dir…) مافيهاش **adapt**، وobjects مافيهاش **sit** (Darija/français transliteration) → devWanted=false → لا system prompt ديال creation، لا SITE_PHOTO_RULES، لا buffer (مايتभरم حتى token)، والرزولوشن ماتفعّلش. يعني الخدمة كلها مانشراتش.
+**الإصلاح**: DEV_TRIGGER زد فيها verbe `adapt\w*` (Adapter/adaptez/adapti/adapté…) والobject `sit\b` + `mo9i3` وبسلسلات للسطر الأول والثاني. باش الجملة «Adapter li hado fi sit» تشد creation intent فـ mode Auto — الصاور يتخلو تلقائياً للموديل (Gemini عبر vision) و**الرزولوشن** يخدم.
+**ماشي robost 100%**: owners خاصو يبقى يكتب «Adapté» أو أي verb واضح ولا يختار مود **Site / App** مباشرة للضمان القصوى. **Deploy/push جايين**.
+
 ## 2026-12-08 — batch 11b: فشل مبلّغ من المالك «3tayto photo o galt lih adaptéhom fi sit ma adaptahomch» — الأسباب والإصلاح
 3 أسباب وجدوا (ماشي prompt فقط):
 1. **SITE_PHOTO_RULES ما توصّلتش للchat creation path** — كانت توصّل غير لـbuild_website (system ديال creation كان فيه DEV_CRAFT + PRODUCTION_REALITY بلا قواعد الphotos) → حتى jeton ما عند الموديل يكتبها.
