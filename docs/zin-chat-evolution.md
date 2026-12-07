@@ -99,6 +99,18 @@
 **كسيطال**: `src/router/production-reality.ts` — `PRODUCTION_REALITY_INSTRUCTIONS`: 13 طبقة بverdicts ✅/⚠️/❌ + **rapport إجباري** آخر كل livrable (13 سطر + سطر «Ce que je n'ai pas fourni»). **مقرون**: /api/router/chat (creation intent, مع DEV_CRAFT) + /api/agent (agent loop، wakha مع build_website). الفكرة: «متين» بلا maquillage — إذا شي طبقة ما خدماش، xhata ❌.
 **مزال ما كاينش**: audit حتمي (production_audit tool بscore /100) — owner اختار «checklist + rapport» بلا audit تلقائي («checklist_prompt»).
 
+## مصدر جديد (2026-12-07/08): طلبات جديد بالفيديو MAS («reunion virtuelle entre un humain & 4 agents IA») → MarocSolar
+**الفيديو (MAS)**: Orchestration/Planner تقسّم الـtasks بين agents متخصصين (Email/Researcher/Strategist/Editor)، real-time voice/video (WebRTC/WS)، async workers — Zin فيه 48 agents بنفس الطريقة (طابور graph/atelier/bureau).
+**الطلبات de owner**: (1) __data حقيقية على MarocSolar (client حقيقي)__؛ (2) Zin يبني الsite + الـagent؛ (3) leads تدخل فـ data_api/Postgres.
+| القطعة | المنفذ | الحالة |
+|---|---|---|
+| **FACTORY: lead capture généric** | `store.ts` `extractMoroccanPhones` (06/07/+212/00212) + `saveCompanyAgentLead` → جدول جديد `company_agent_leads` (Neon, t-typed, idempotent). كل agent ديال شركة كيسجل الأرقام ديال الزبناء اللي كايحتاجو rappel — **chat فقط ولا POST JSON، بلا مفاتيح** | ✅ dev-verified (lead 0612345678 تبنا + تزرعا 3 SATELLITES) |
+| **MarocSolar Agent (seed idempotent)** | `db/index.ts` seed statements (نمط live_agents): `company_agents` slug **`marocsolar`** (MarocSolar Assistant ☀️) + instructions 3 بعثات (commercial/SAV/marché) + SOP honnêtes (zero prix inventé, téléphone فقط demandé pour rappel) + **3 docs** (catalogue-2026: 3kW 24 900 / 6kW 42 000 10y garantie 48h · SAV & garantie · FAQ ONE/ONEE + production dépend). **هيا live dès ce deploy** | ✅ dev-verified (slug + 3 docs + ask citations) |
+| **MarocSolar Site (`/home/user/marocsolar/index.html`)** | site كامل: hero (photo unsplash.com vérifiée `photo-1658298775754-5839ffd434cc`)، packs بـ252pointS visual، **simulateur** (conso/prod/couverture/ROI — hypothèses معروضة بلتاريح)، FAQ 6، **فورم leads** → `POST /api/company-agents/marocsolar/ask` بpayload structuré («LEAD MAROCSOLAR — ...») + honeypot + validation `0[67]XXXXXXXX` · **widget script** مكوّن على `company-agents/marocsolar/widget.js` | ✅ Playwright 1280/390 · صفر errors (widget 404 متوقع pre-deploy) |
+|**وجب التأكد عليه فالـproduction بعد الـdeploy**: GET `/api/company-agents/marocsolar` → 200 + POST ask بلا رقم هاتف (ماشي leads مزيفة فـprod) | deploy | |
+
+**الحدود**: ما كاينش UI admin تشوف منها الـleads (جدول Neon `dev/company_agent_leads` — الاستعلام لازم SQL أو نضيف صفحة لاحقة) · WhatsApp handoff **فاضي** فالـseed (ما عطاوش رقم — ما نختلقهو) · aucun prix/inventé · publishing الجمهور ديال الsite (/p/<id>) **بانتظار إذن المالك** (action publique) · photo installation Unsplash+ verification غير نهائية نقدر نبدل.
+
 ## ما اتنفذ فعلاً (متبث بالفحص)
 
 1. **b290330** — `src/router/engine.ts`: `REASONING_MARK` + `reasoningBudget()` (floor 1024 على نماذج reasoning)؛

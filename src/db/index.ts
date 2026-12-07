@@ -66,6 +66,7 @@ export function t(
     | "sentinel_checks"
     | "company_agents"
     | "company_agent_docs"
+    | "company_agent_leads"
     | "live_agents"
     | "live_rtc_signals"
     | "published_sites"
@@ -661,6 +662,45 @@ const MIGRATIONS = [
      created_at timestamptz not null default now()
    )`,
   `create index if not exists company_agent_docs_agent on ${t("company_agent_docs")} (agent_id, created_at desc)`,
+  `create table if not exists ${t("company_agent_leads")} (
+     id bigserial primary key,
+     agent_id text not null,
+     slug text not null default '',
+     phone text not null default '',
+     context text not null default '',
+     created_at timestamptz not null default now()
+   )`,
+  `create index if not exists company_agent_leads_agent on ${t("company_agent_leads")} (agent_id, created_at desc)`,
+  /* MarocSolar — agent IA officiel du client MarocSolar (photovoltaïque, Casa).
+     Seed idempotente (on conflict do nothing) : l'agent est vivant dès ce deploy.
+     Widget : <script defer src=".../api/company-agents/marocsolar/widget.js"></script> */
+  `insert into ${t("company_agents")}
+     (id, slug, owner_id, company_name, agent_name, emoji, sector, welcome_msg, instructions, sop_rules, whatsapp_handoff, connectors_json, api_key_hash, api_key_prefix, queries_count)
+   values
+     ('ca_marocsolar_0001', 'marocsolar', 'client-marocsolar', 'MarocSolar', 'MarocSolar Assistant', '☀️',
+      'Énergie solaire photovoltaïque — Casablanca, Maroc',
+      $msw$Salam 🌞 مرحبا بيك فـ MarocSolar ! Ana l'agent ديالنا. N9der n3awnek فـ Packs ديالنا (Maison 3 kW ب 24 900 MAD · Villa 6 kW ب 42 000 MAD)، garantie 10 ans، installation f 48h، ولا نصايب ليك devis gratuit. Wach bghiti نعاودو نتصلوك؟$msw$,
+      $msi$Tu es MarocSolar Assistant, l'agent IA officiel de MarocSolar — installateur de panneaux photovoltaïques à Casablanca, Maroc. Tu réponds TOUJOURS dans la langue du client (français, arabe, darija, anglais). Trois missions : (1) COMMERCIAL — explique les deux packs (Pack Maison 3 kW : 24 900 MAD ; Pack Villa 6 kW : 42 000 MAD ; garantie 10 ans ; installation en 48h à Casablanca et environs ; devis gratuit et sans engagement). Si le client veut un devis, une visite ou un rappel, demande-lui OBLIGATOIREMENT : nom complet, téléphone marocain (06/07), ville/quartier, et le pack qui l'intéresse — puis confirme clairement qu'un conseiller le rappelle. (2) SUPPORT / SAV — questions sur l'installation (délais 48h), la garantie 10 ans, l'entretien (nettoyage 2 à 4 fois/an), le raccordement ONE/ONEE (dossier à déposer à l'agence ONE la plus proche, MarocSolar accompagne) ; incidents : consigne les symptômes + coordonnées et escalade vers un humain. (3) RECHERCHE & MARCHÉ — réponds sur l'intérêt du solaire pour réduire la facture électrique marocaine ; ne donne JAMAIS de chiffres de production ou de rentabilité définitifs sans les données de consommation du client — propose une estimation INDICATIVE étiquetée « estimation, à confirmer après étude technique ». Demande le téléphone UNIQUEMENT si le client veut réellement être rappelé (devis/SAV/visite).$msi$,
+      $mss$Zéro prix, rabais ou rendement non documentés. Toute remise hors catalogue, demande hors Casablanca et environs, ou raccordement complexe → escalade humaine. Aucun chiffre de production sans données du client : estimation toujours étiquetée. Capture du téléphone UNIQUEMENT sur demande explicite de rappel. Ne jamais inventer de coordonnées de contact (adresse, tél, email, WhatsApp) : si elles manquent dans les documents, dis qu'un conseiller les communiquera.$mss$,
+      '', '["web-widget","rest-api","whatsapp"]', '', '', 0)
+   on conflict (slug) do nothing`,
+  `insert into ${t("company_agent_docs")} (id, agent_id, source_name, heading, modality, content) values
+     ('doc_marocsolar_001', 'ca_marocsolar_0001', 'catalogue-marocsolar-2026', 'Packs, prix & garanties', 'text', $msd1$Catalogue MarocSolar 2026 — Casablanca, Maroc.
+Pack Maison 3 kW : 24 900 MAD. Puissance 3 kWc, adaptée à une maison standard en consommation domestique.
+Pack Villa 6 kW : 42 000 MAD. Puissance 6 kWc, adaptée aux villas et aux fortes consommations.
+Commun aux deux packs : garantie 10 ans (pièces) ; installation en 48h après confirmation de la commande ; devis gratuit et sans engagement ; zone d'intervention Casablanca et environs ; sans engagement tant que le devis n'est pas validé par le client.$msd1$),
+     ('doc_marocsolar_002', 'ca_marocsolar_0001', 'sav-garantie-marocsolar', 'Garantie, SAV & procédure', 'text', $msd2$Garantie 10 ans : matériel défectueux remplacé à la charge de MarocSolar pendant 10 ans à partir de l'installation.
+Installation en 48h à partir de la confirmation de la commande.
+Entretien recommandé : nettoyage des panneaux 2 à 4 fois par an.
+SAV : notez les symptômes, le pack concerné et vos coordonnées — un conseiller confirme un créneau d'intervention.
+Escalades vers un humain : toute remise hors catalogue, demande hors Casablanca, raccordement au réseau complexe.$msd2$),
+     ('doc_marocsolar_003', 'ca_marocsolar_0001', 'faq-solaire-maroc', 'FAQ solaire particulier Maroc', 'text', $msd3$FAQ — solaire photovoltaïque au Maroc.
+Q. Le raccordement ONEE ? R. Un dossier doit être déposé à l'agence ONE la plus proche ; MarocSolar vous accompagne dans les démarches.
+Q. Combien je vais produire ? R. La production dépend de l'orientation, de l'ombrage et de la puissance installée (3 ou 6 kWc). Sans vos données de consommation, aucune promesse de production — demandez une étude technique sur devis.
+Q. Autoconsommation ? R. Vous consommez votre production et réduisez votre facture ; le tarif ONEE/ONE dépend de votre tranche de consommation et évolue — un conseiller vous donne le coût réel selon votre situation.
+Q. Panne ? R. Contactez le SAV via ce chat ou le formulaire du site ; notez les symptômes et le pack concerné.
+Q. Entretien ? R. Nettoyage des panneaux 2 à 4 fois par an.$msd3$)
+   on conflict (id) do nothing`,
   /* Zin Live — the agents room. Roles as data: the page renders whatever rows exist, falling back
      to the bundled manifest if the table is somehow unreadable. Idempotent seed. */
   `create table if not exists ${t("live_agents")} (

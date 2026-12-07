@@ -474,6 +474,43 @@ async function loadAgentDocs(agentId: string): Promise<StoredDoc[]> {
   return memDocs.get(agentId) ?? [];
 }
 
+/* ── Capture de leads (générique pour tous les agents d'entreprise) ──
+   Si le client écrit un numéro marocain (06/07, ou +212/00212) dans sa question —
+   par ex. en demandant un rappel via le widget du site ou le formulaire contact —
+   le numéro + la question sont stockés dans company_agent_leads (Neon Postgres).
+   Aucune capture sans numéro présent. Fire-and-forget : jamais dans le chemin critique. */
+export interface CompanyAgentLeadInput {
+  agentId: string;
+  slug: string;
+  phone: string;
+  context: string;
+}
+const memLeads: (CompanyAgentLeadInput & { createdAt: string })[] = [];
+
+export function extractMoroccanPhones(text: string): string[] {
+  const flat = text.replace(/[\s().\/_-]/g, "");
+  const raw = flat.match(/(?:\+212|00212|0)[67]\d{8}/g) ?? [];
+  return [...new Set(raw.map((m) => m.replace(/^(\+212|00212)/, "0")))];
+}
+
+export async function saveCompanyAgentLead(lead: CompanyAgentLeadInput): Promise<boolean> {
+  if (lead.agentId === DEMO_AGENT_ID) return false;
+  const entry = { ...lead, context: lead.context.slice(0, 900), createdAt: new Date().toISOString() };
+  if (dbConfigured()) {
+    try {
+      await query(
+        `insert into ${t("company_agent_leads")} (agent_id, slug, phone, context) values ($1, $2, $3, $4)`,
+        [entry.agentId, entry.slug, entry.phone.slice(0, 20), entry.context]
+      );
+      return true;
+    } catch {
+      /* repli mémoire */
+    }
+  }
+  memLeads.push(entry);
+  return true;
+}
+
 /* ── Interrogation Multi-Plateformes & Multi-Appareils d'un Agent Entreprise ── */
 
 export async function askCompanyAgent(
@@ -585,6 +622,14 @@ export async function askCompanyAgent(
     /\[ESCALADE\]/i.test(rawAnswer) ||
     /\b(conseiller humain| parler à un humain|مستشار بشري|bghit bnadem|urgent)\b/i.test(params.question);
   const cleanAnswer = rawAnswer.replace(/\s*\[ESCALADE\]\s*/gi, "").trim();
+
+  /* Lead capture: a marocain phone number in the question => stored for the owner (site forms pack everything here). */
+  const phones = extractMoroccanPhones(params.question);
+  if (phones.length && agent.id !== DEMO_AGENT_ID) {
+    for (const phone of phones.slice(0, 2)) {
+      void saveCompanyAgentLead({ agentId: agent.id, slug: agent.slug, phone, context: params.question }).catch(() => false);
+    }
+  }
 
   return {
     ok: true,
