@@ -124,6 +124,12 @@
 **متبث**: fixture real فيه jetons →GEN (~14 ثا، chain Gemini→FLUX→keyless بحال generate_image) وUSER (dataURL PNG→WebP) → صفحتي `img src="/api/free-media/site_*.webp"` فlocal ✓. **tsc clean**؛ preflight PASS.
 **الحدود**: الـbuilder خاصو يكتب jetons (ماشي حتمي 100% — إلا نساها: Unsplash fallback باقية)؛ chain إلا نزلت لـpollinations keyless قد تختم بلogo فالـcorner مكايخباش (tracabilite بحال generate_image). **منشور**: prod `luxora-studio-7h3xdlco2` (alias blush، 2026-12-08) + push origin/main. prod smoke: / · /login · /c/marocsolar · /api/health → 200. live end-to-end site build ما تدارش (بلا owner credentials هاد الجلسة).
 
+## batch 11d (2026-12-08): المنشور /p/3b2328sjlldt فيه picsum.photos random — 0 صور من الزبون
+الصفحة المنشورة (NB 1906R « Boutique Officielle »): كل الصور `picsum.photos/seed/*`، صفر upload من الزبون، CTA « Commander » ← `#commander` غير موجود، claims تسويقية ماشي متحققة (« Boutique Officielle »، « Stock Limité »). المنشور نتاج build قبل ديال 11b/11c (+ الموديل ما سمع گاع قواعد الphotos).
+**الإصلاح (آخر طبقة server-side)**: `resolveSitePhotos` يطوّ أي `<img>` من: picsum / source.unsplash / placekitten / placehold.co / dummyimage / loremflickr → **image générée للsujet** (من alt + باقي الـGEN budget) أو placeholder صادق. images.unsplash.com curated لا تتحذف.
+**متبث dev**: fixture حقيقي (2 picsum + 1 unsplash curated) → التخليص كامل، curated باقٍ، picsum = 0 ✓. tsc نظيف.
+**الحل الرجعي معدوم**: لازم يعاد توليد وre-publish؛ الموقع السالف يقدر المالك ينزلو من /admin (تاب « Sites publiés » — زر أوقف).
+**Deploy/push جايين**.
 ## batch 11b (2026-12-08): مالك بلغ فشل «3tayto photo o galt lih adaptéhom fi sit ma adaptahomch» — إصلاح الجذور
 3 أسباب: (1) SITE_PHOTO_RULES ما توصلتش للchat creation system prompt؛ (2) الرزولوشن كان يشوف last turn images فقط → photos فmessage سابق ما كيبقاوش؛ (3) الـbuilder نسي jetons → حتى رزولوشن ما كاين.
 **الإصلاح**: `conversationImages()` (collect-all, cap 4) فchat + agent routes · SITE_PHOTO_RULES فsystem prompt ديال creation · `resolveSitePhotos` ولى يطوي أي `<img src="data:…">` inline → WebP مُحسّن (≤4) **+** إذا المستخدم عطا photos والصفحة النهائية فيها حتى photo من ديالو → gallery block مقروء قبل `</body>` (styled, lazy, grid responsive) — حتى photo ماتضيع.

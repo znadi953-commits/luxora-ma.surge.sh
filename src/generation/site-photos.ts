@@ -7,6 +7,9 @@
    • {{USER_PHOTO_1}}..{{USER_PHOTO_4}} — the client's attachments, adapted professionally:
      auto-rotated, fitted inside 2000×2000, converted to WebP q82 (metadata stripped).
    • Any `data:` URL the model pastes straight into an <img> is optimized and externalized the same way.
+   • GENERIC / FAKE photo URLs the model reaches for anyway (picsum.photos, source.unsplash.com,
+     statified placeholders…) are hunted down and replaced by an image generated FOR THE SUBJECT
+     (from the img alt text, using the remaining GEN budget ≤4), or by an honest SVG placeholder.
    • If the client attached pictures and the final page carries NONE of them, a clean gallery block
      with the adapted pictures is injected before </body> — a client photo must never vanish.
    Anything else in the page is left untouched. Unresolvable tokens are removed, never leaked. */
@@ -77,7 +80,8 @@ export async function resolveSitePhotos(
   userImages: string[],
 ): Promise<string> {
   /* 1 — generated images, adapted to the subject; 2–4 max per page */
-  const genMatches = [...html.matchAll(GEN_RE)].slice(0, MAX_GEN);
+  let genBudget = MAX_GEN;
+  const genMatches = [...html.matchAll(GEN_RE)].slice(0, genBudget);
   const genPairs = await Promise.all(
     genMatches.map(async (match) => {
       const prompt = match[1].trim();
@@ -102,6 +106,7 @@ export async function resolveSitePhotos(
       }
     }),
   );
+  genBudget -= genMatches.length;
   for (const [token, url] of genPairs) html = html.split(token).join(url);
   html = html.replace(GEN_RE, () => placeholder("Photo")); /* beyond the cap or unresolved */
 
@@ -147,6 +152,52 @@ export async function resolveSitePhotos(
       inlineCount += 1;
     } catch {
       /* leave the inline data URL; it still renders */
+    }
+  }
+
+  /* 5 — FAKE/GENERIC stock the model reached for anyway: replace with images generated
+     for the subject (from the alt text), capped by the remaining GEN budget. */
+  const SUSPECT_IMG = /<img\b[^>]*>/gis;
+  const SUSPECT_HOST = /(picsum\.photos|source\.unsplash\.com|placekitten\.com|placehold\.co|dummyimage\.com|via\.placeholder\.com|loremflickr\.com|lorem-flickr\.com|random\.image|fakeimg\.pl)/i;
+  for (const match of [...html.matchAll(SUSPECT_IMG)]) {
+    const tag = match[0];
+    if (!SUSPECT_HOST.test(tag)) continue;
+    const srcAttr = /(?:src|data-src)="([^"]+)"/i.exec(tag);
+    if (!srcAttr) continue;
+    const oldUrl = srcAttr[1];
+    const alt = (/alt="([^"]{1,140})"/i.exec(tag)?.[1] || "product photo for this business").trim();
+    const sizeMatch = /(\d{3,4})\s*[/x]\s*(\d{3,4})\D*$/.exec(oldUrl) ?? /(\d{3,4})[/x](\d{3,4})\D*$/.exec(oldUrl);
+    const ratio = sizeMatch ? `${sizeMatch[1]}x${sizeMatch[2]}` : "";
+    const bucket = ratio
+      ? Number(sizeMatch![1]) > Number(sizeMatch![2]) * 1.3
+        ? "16:9"
+        : Number(sizeMatch![2]) > Number(sizeMatch![1]) * 1.3
+          ? "9:16"
+          : "4:3"
+      : "16:9";
+    if (genBudget <= 0) {
+      html = html.split(oldUrl).join(placeholder(alt.slice(0, 44)));
+      continue;
+    }
+    genBudget -= 1;
+    try {
+      const picture = await pictureWithFallbacks({
+        prompt: `${alt} — photorealistic, warm natural light, professional editorial photography for a real business website, no text, no watermark`,
+        keyless: freeDimensions(bucket),
+        hd: freeHdDimensions(bucket),
+        aspectRatio: bucket,
+      });
+      const url = await storeFreeMedia(
+        `site_${crypto.randomBytes(9).toString("hex")}.${picture.ext}`,
+        picture.bytes,
+        picture.contentType,
+        alt.slice(0, 160),
+        picture.stamp ? { stamp: picture.stamp } : {},
+      );
+      html = html.split(oldUrl).join(url);
+    } catch (error) {
+      console.warn("[site-photos] suspect-stock replacement failed:", error instanceof Error ? error.message : error);
+      html = html.split(oldUrl).join(placeholder(alt.slice(0, 44)));
     }
   }
 

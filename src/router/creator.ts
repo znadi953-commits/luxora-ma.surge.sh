@@ -228,7 +228,7 @@ export const DEV_TRIGGER =
 export const SITE_PHOTO_RULES = `PHOTOS ADAPTÉES AU SUJET (obligatoire) :
 • Si le visiteur a fourni des photos dans cette conversation (images jointes, AUJOURD'HUI ou DANS UN MESSAGE PRÉCÉDENT) : utilise le jeton {{USER_PHOTO_1}}, {{USER_PHOTO_2}}… DANS L'ORDRE D'ARRIVÉE (1 = la plus ancienne), à l'emplacement exact (hero, galerie, à propos…). Ces jetons seront remplacés par de vraies images OPTIMISÉES et professionnelles (WebP, tailles correctes, recadrage doux, EXIF/GPS supprimés) — JAMAIS d'URL inventée ni de data: URI à leur place.
 • Sinon : insère 2 à 5 jetons {{GEN: description DÉTAILLÉE en ANGLAIS — sujet, décor, lumière, couleurs, cadrage}} (hero + sections clés, pas de jeton pour de la décoration). Le serveur les remplacera par de vraies images générées POUR CE SUJET.
-• Aucune URL d'image inventée hors de ces jetons et de la photothèque de secours ci-dessous. Pas de hot-link sauvage.
+• Aucune image générique ou placeholder (picsum.photos, source.unsplash.com, placekitten, placehold.co…) — le serveur les REMPLACERA automatiquement par une image générée pour le sujet (ou un SVG honnête). Pas de hot-link sauvage.
 • Chaque <img> : alt honnête, loading="lazy" (sauf hero), object-fit: cover, dimensions réservées dans le conteneur.
 FALLBACK (uniquement si le visiteur n'attache rien et que la génération échoue) — photothèque vérifiée Unsplash (format « https://images.unsplash.com/<ID>?w=1600&q=80&auto=format&fit=crop ») :`
 
