@@ -149,23 +149,24 @@ function sanitizeSegments(raw: unknown, stats: StatsBundle): LiveSegment[] {
 
 /** فالباك جاهز إلا الموديل ما جاوبش — حلقة محترمة بمحتوى عام، بلا أرقام. */
 function fallbackShow(): { topic: string; segments: LiveSegment[] } {
-  return {
-    topic: "الاستوديو دابا — شنو كاين فالرادار",
-    segments: [
+  const raw: { agent: LiveAgent; say: string; seconds: number }[] = [
+
       { agent: "ops", say: "صباح الخير. اللي منشور كايتتبع، واللي موقوف لخاطر ما خلصش — خاصنا نكونوا شفافين: الإحصائيات كاملة فلوحة الـAdmin.", seconds: 14 },
       { agent: "researcher", say: "الملاحظة ديال هاد السيمانة: الفيديو القصير كيتقرا بالكتف ماشي بالعين. الـhook خاصو يكون واضح فالاول ثانيتين ولا الـaudience غادية.", seconds: 15 },
       { agent: "strategist", say: "الخطة ديالنا بسيطة: فيلم زاخر لـlaunch، نشر حي للمنشورات، ومراجعة أسبوعية كايت learning. ماشي كميات — انتظام.", seconds: 14 },
       { agent: "editor", say: "القاعدة ديالي اليوم: اقتطاع الكلمات الزايدة. أي جملة بلا معلومة هي ضوضاء — وحتى call-to-action خاصو يكون واحد ماشي ثلاثة.", seconds: 13 },
       { agent: "ops", say: "الحلقة تتجدد كل 6 ساعات — الأرقام ديالكم ديما من الاستوديو الحقيقي. شكرًا لي كتبع المباشر.", seconds: 12 },
-    ],
-  };
+  ];
+  return { topic: "الاستوديو دابا — شنو كاين فالرادار", segments: raw.map((segment) => ({ ...segment, saySpeak: segment.say })) };
 }
 
 const SHOW_SYSTEM = `You are the studio's internal morning stand-up, performed by four Zin agents: ops (published sites & leads), researcher (market & formats), strategist (offers & content plan), editor (copy quality). Given REAL studio stats JSON, write the 90-second stand-up in MOROCCAN DARIJA written in LATIN letters — exactly like Moroccans text in chats ("salam khoti", "wach kayn", "nharkom sa3id"), French/Arabic words allowed mixed in, first person plural "hna/nous", concrete and useful, each agent speaks ONCE, 15–35 words each.
+
 Every segment needs TWO versions of the same sentence (same meaning, same numbers):
 - "say": Latin Darija, chat style, for the caption display.
-- "saySpeak": the SAME sentence in ARABIC script ("صباح الخير خويا"), for the Moroccan neural voice (it reads Arabic script natively).
-Hard rules: use ONLY the provided stats for numbers; invent NOTHING (no fake leads, no fake revenue); when a stat is null say "khasna n7esbouha f l-dashboard" / "خاصنا نحسبوها فاللوحة" instead of fake numbers. No emojis. Topic in the same Latin Darija chat style. Return ONLY JSON: {"topic":"…","segments":[{"agent":"ops|researcher|strategist|editor","say":"…","saySpeak":"…","seconds":12}]}`;
+- "saySpeak": REAL MOROCCAN DARIJA in PROPER ARABIC SPELLING — the way a Moroccan TV prompter reads it. This is fed to a Moroccan neural voice. STRICTLY FORBIDDEN: transliterated loanwords (never «يوزرز», «مبوليسي», «رييسيرش», «ستراتيجي»), never Latin fragments. Use natural Darija spelled with real Arabic words: «المستخدمون», «المواقع المنشورة», «عددهم», «الخطة», «الكلام», «التسجيل». Numbers ONLY as Arabic words: «سبع مية وثلاثين», «صفر», «سبعة ميات» — never the digits 730. Keep exactly the meaning of "say".
+
+Hard rules: use ONLY the provided stats for numbers; invent NOTHING (no fake leads, no fake revenue); when a stat is null say "khasna n7esbouha f l-dashboard" / «خاصنا نحسبوها فاللوحة» instead of fake numbers. No emojis. Topic in the same Latin Darija chat style. Return ONLY JSON: {"topic":"…","segments":[{"agent":"ops|researcher|strategist|editor","say":"…","saySpeak":"…","seconds":12}]}`;
 
 export async function generateShow(): Promise<LiveShow> {
   const stats = await studioStats();
