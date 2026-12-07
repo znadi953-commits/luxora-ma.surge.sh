@@ -127,6 +127,6 @@
 ## batch 11b (2026-12-08): مالك بلغ فشل «3tayto photo o galt lih adaptéhom fi sit ma adaptahomch» — إصلاح الجذور
 3 أسباب: (1) SITE_PHOTO_RULES ما توصلتش للchat creation system prompt؛ (2) الرزولوشن كان يشوف last turn images فقط → photos فmessage سابق ما كيبقاوش؛ (3) الـbuilder نسي jetons → حتى رزولوشن ما كاين.
 **الإصلاح**: `conversationImages()` (collect-all, cap 4) فchat + agent routes · SITE_PHOTO_RULES فsystem prompt ديال creation · `resolveSitePhotos` ولى يطوي أي `<img src="data:…">` inline → WebP مُحسّن (≤4) **+** إذا المستخدم عطا photos والصفحة النهائية فيها حتى photo من ديالو → gallery block مقروء قبل `</body>` (styled, lazy, grid responsive) — حتى photo ماتضيع.
-**متبث dev**: fixture حقيقية — tokens→webp ✓ · HTML بلا jetons + client photo → gallery injected ✓ · inline data: URL → externalized ✓ · GEN ≈6s ✓ · tsc نظيف. **repo/deploy جايين**.
+**متبث dev**: fixture حقيقية — tokens→webp ✓ · HTML بلا jetons + client photo → gallery injected ✓ · inline data: URL → externalized ✓ · GEN ≈6s ✓ · tsc نظيف. **منشور**: prod `luxora-studio-f3mhkisfb` (alias blush، 2026-12-08) + push origin/main (`4ded66a`). prod smoke: / · /login · /c/marocsolar · /api/health → 200. live end-to-end ماشي متحقق.
 
 
