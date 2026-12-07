@@ -111,16 +111,18 @@
 
 **الحدود**: ما كاينش UI admin تشوف منها الـleads (جدول Neon `dev/company_agent_leads` — الاستعلام لازم SQL أو نضيف صفحة لاحقة) · WhatsApp handoff **فاضي** فالـseed (ما عطاوش رقم — ما نختلقهو) · aucun prix/inventé · publishing الجمهور ديال الsite (/p/<id>) **بانتظار إذن المالك** (action publique) · photo installation Unsplash+ verification غير نهائية نقدر نبدل.
 
-## مصدر جديد (2026-12-08): «photos adapté**es* b chkel professional» (نفس سلوك «ha kat» agents)
-**طلب المالك**: chat/agent اللي كيصايبو sites/apps ما كيعطيوش photos مناسبة للsujet؛ خاص Zin يدي تصاوير ** адаптées فعلا** فالجوج ديال الحالات (generation + adaptation من عند الزبون).
+## batch 11 (2026-12-08): «photos adapté-les au site/app» (نفس سلوك agentes صناعة الصور)
+**طلب المالك**: الـchat/الـagents لي كيسايبو sites/apps ما كيعطيوش photos adaptées للsujet؛ خاص Zin يعطي تصاور adaptées فعلاً فالجوج الحالات: (1) génération للsujet (2) adaptation ديال photos لي الزبون بعث.
 | القطعة | المنفذ | الحالة |
 |---|---|---|
-| **Generation للsujet** | builder يكتب jetons `{{GEN: وصف إنجليزي مفصل}}` (store بالأكثر **4 jetons/page**) — build_website + création virtuelle /api/router/chat (يتحتّمو: buffer=builds‖devWanted) | ✅ dev-verified (Gemini, ~14s/image) |
-| **Adaptation من عند الزبون** | jetons `{{USER_PHOTO_1..4}}`: sharp (EXIF/GPS striped؟ النص: auto-rotate 2000px WebP q82) — المستخدم image contentType يبقى safe | ✅ dev-verified |
-| **post-processing** | `src/generation/site-photos.ts` `resolveSitePhotos()` —يحل jetons قبل ما الDocument يوصل للمستخدم/لل/p/نشر (storeFreeMedia → Vercel Blob absolute URLs فprod) | ✅ tsc/test أخضرين |
-|**Fallback**: إذا GEN فشل، يتبدل بـ **placeholder SVG honnête** (ماشي لوجو MA، ماشي KL")، والتصويرotherapy Unsplash بقيت** fallback** بس إلا كان creation ولم يرفق الزبون صوراً | ✅ |
-**متبث**: résoudre jetons علي fixture حقيقي → `/api/free-media/site_*.webp` (GEN + USER) — صفر أخطاء؛ الprod عندو BLOB_READ_WRITE_TOKEN مشفّر (✓ verified عبر Vercel env)؛ local dev <محل> `.free-media/` (gitignored).
-**الحدود**: لازم الـbuilder يكتب jetons (ماشي 100% حتمي — إذا نساها: تبقى السابلاي dürüstUnsplash)؛ prod page /p/<id> (luxora-sites.vercel.app) ماشي link-backbone للـrelative /api/free-media — prod uses Blob absolute so OK؛ local publish لاحقا=God's job.
+| Photos للsujet | jetons `{{GEN: description إنجليزية مفصلة}}` (≤4/page) في `build_website` + `/api/router/chat` (creation intent) | ✅ dev-verified |
+| Adaptation من عند الزبون | jetons `{{USER_PHOTO_1..4}}` (attachments) → sharp: rotate تلقائي + 2000px max + WebP q82 + EXIF/GPS خارجيين | ✅ dev-verified |
+| Résolution côté serveur | `src/generation/site-photos.ts` `resolveSitePhotos()` — قبل flush فالـchat / قبل تخزين الـartifact فـbuild_website (ما يتسرب حتى token للعميل) | ✅ tsc + fixture أخضرين |
+| Fallback صادق | GEN failure → placeholder SVG صريح («image non générée») — Unsplash بقيت فقط SECOURS (ماشي default) | ✅ |
+| **PROMETTRE/PROMESSE** | فproduction: storeFreeMedia → Vercel Blob = absolute public URLs → كيبانو حتى فـ/p/<id> (luxora-sites.vercel.app) | ✅ project luxora-studio فيه BLOB_READ_WRITE_TOKEN (prod+preview+dev) — يتحقق عبر connector |
+
+**متبث**: fixture real فيه jetons →GEN (~14 ثا، chain Gemini→FLUX→keyless بحال generate_image) وUSER (dataURL PNG→WebP) → صفحتي `img src="/api/free-media/site_*.webp"` فlocal ✓. **tsc clean**؛ preflight PASS.
+**الحدود**: الـbuilder خاصو يكتب jetons (ماشي حتمي 100% — إلا نساها: Unsplash fallback باقية)؛ chain إلا نزلت لـpollinations keyless قد تختم بلogo فالـcorner مكايخباش (tracabilite بحال generate_image).
 
 ## ما اتنفذ فعلاً (متبث بالفحص)
 
