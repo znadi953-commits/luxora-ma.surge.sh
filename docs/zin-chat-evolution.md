@@ -124,28 +124,9 @@
 **متبث**: fixture real فيه jetons →GEN (~14 ثا، chain Gemini→FLUX→keyless بحال generate_image) وUSER (dataURL PNG→WebP) → صفحتي `img src="/api/free-media/site_*.webp"` فlocal ✓. **tsc clean**؛ preflight PASS.
 **الحدود**: الـbuilder خاصو يكتب jetons (ماشي حتمي 100% — إلا نساها: Unsplash fallback باقية)؛ chain إلا نزلت لـpollinations keyless قد تختم بلogo فالـcorner مكايخباش (tracabilite بحال generate_image). **منشور**: prod `luxora-studio-7h3xdlco2` (alias blush، 2026-12-08) + push origin/main. prod smoke: / · /login · /c/marocsolar · /api/health → 200. live end-to-end site build ما تدارش (بلا owner credentials هاد الجلسة).
 
-## ما اتنفذ فعلاً (متبث بالفحص)
+## batch 11b (2026-12-08): مالك بلغ فشل «3tayto photo o galt lih adaptéhom fi sit ma adaptahomch» — إصلاح الجذور
+3 أسباب: (1) SITE_PHOTO_RULES ما توصلتش للchat creation system prompt؛ (2) الرزولوشن كان يشوف last turn images فقط → photos فmessage سابق ما كيبقاوش؛ (3) الـbuilder نسي jetons → حتى رزولوشن ما كاين.
+**الإصلاح**: `conversationImages()` (collect-all, cap 4) فchat + agent routes · SITE_PHOTO_RULES فsystem prompt ديال creation · `resolveSitePhotos` ولى يطوي أي `<img src="data:…">` inline → WebP مُحسّن (≤4) **+** إذا المستخدم عطا photos والصفحة النهائية فيها حتى photo من ديالو → gallery block مقروء قبل `</body>` (styled, lazy, grid responsive) — حتى photo ماتضيع.
+**متبث dev**: fixture حقيقية — tokens→webp ✓ · HTML بلا jetons + client photo → gallery injected ✓ · inline data: URL → externalized ✓ · GEN ≈6s ✓ · tsc نظيف. **repo/deploy جايين**.
 
-1. **b290330** — `src/router/engine.ts`: `REASONING_MARK` + `reasoningBudget()` (floor 1024 على نماذج reasoning)؛
-   `errorHint()` لـ 403 DataPolicy. tsc نظيف.
-2. **b7f52bb** — `src/agent/envelope.ts` + `scripts/check_envelope.ts` (`npm run audit:envelope`) +
-   wiring فـ `src/app/api/agent/route.ts` (قبل secret-screen وcharge — بحال منطق refusal القائم). tsc نظيف؛ 13/13 فحص.
-3. **8cb659f** — **authorization/audit trail** (من RedMuse): `agent_audit` (additive migration، dev verified، prod self-migrates) + `src/agent/audit.ts` (masking للأسرار بـ `***`، best-effort) + wiring فالـ agent loop (refusals + outcomes) + `GET /api/admin/audit` (requireAdmin، 401 بلا auth ✓).
-4. prod batch 1+2: deploy `luxora-studio-cvg55lqvt` ثم `luxora-studio-q325c6n1p` (alias blush) · push GitHub → `8cb659f` · HTTP 200 `/` `/live` `/api/live/today`، 401 على /api/admin/audit بلا auth.
-5. **preflight** (من muse-stack/Muse-Glimmer: «preflight قبل builds»): `scripts/preflight.mjs` + `npm run preflight` — tsc (حقيقي: أي `error TS` = FAIL) · envelope 13/13 · scripts موجودة · ملفات الحراس · **لا مفاتيح بشكل key فالملفات المتتبعة** · و`LIVE=1` يزيد checks الشبكة (prod /live 200 + show ≥3 segments). النسخة الأولى كانت كتلبس `$?` ديال head — تصححت قبل commit. Result: PASS شامل (LIVE=1).
 
-## ما تخطط ولم ينفذ (بالترتيب المنطقي)
-
-- **A. Tiering core/lab للسكايل** (من RedMuse): اللافتات core/lab لأي skill scanner/security ديالنا — ماشي دابا (خاص موافقة المالك على شكلها).
-- **B. Supervisor + crash-only idempotent runs** (من MuseFactory): watchdog "الموت الصامت" لـ agent runs،
-  idempotency keys للأدوات ذات الأثر، checkpoint/resume من run-id. أُسس جزئياً موجودة (`/runs`، retry/fallback).
-- **C. Usage/quota ledger لـ /v1/usage** (من muse-stack): تعرض للمستخدم استهلاك Agnes/free-tier بحال quota visibility.
-- **D. Network allowlist صريحة للـ dynamic tools** (من sbx-kit): ماشي allow-all.
-- **E. Tiers + لافتات "lab" للسكايل الحساسة** (من RedMuse).
-
-## حدود صادقة
-
-- ما طبّقناش أي قدرة هجومية حية (scan/exploit/…).
-- "Prefix stability" caching ما مشروهاش — مزال غير note معرفي.
-- envelope check = heuristics (Levenshtein/containment, threshold 0.6) — كيعترض بالخطأ ممكن → refusal بـ phrase واضحة (المستخدم يقدر يحكي exact value) ماشي fail دايمومي.
-- ما سنجلهاش voices كحقيقة (Edge TTS = أصوات Microsoft عصبية، ماشي بشرية).

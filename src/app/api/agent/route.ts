@@ -399,7 +399,7 @@ export async function POST(request: Request) {
   let runModel = "";
   /* what the critic decided about the answer that was finally sent (src/agent/critic.ts) */
   let runCritique: Critique | null = null;
-  const images = lastUser.images ?? [];
+  const images = conversation.flatMap((message) => (message.role === "user" ? message.images ?? [] : [])).slice(0, 4);
   /* the library and the plan are filed under the browser's device id */
   const deviceId = await currentDeviceId();
   const encoder = new TextEncoder();

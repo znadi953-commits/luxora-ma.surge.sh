@@ -1648,6 +1648,19 @@ Owner: «FI LIVE OLA APPEL BGHIRA BI NAFS FIKRA O STYL OCONCEPTE DYRAH CLAUD» �
 - **متبث dev**: `ensureSchema()` OK → seed مطبّق (agent row + 3 docs ✓) · `askCompanyAgent("marocsolar")` → أجاب من الـcatalogue (citations: catalogue+faq+sav) · lead `0612345678…` **تسجل فـ company_agent_leads** ثم **تمسح** (test data) ✓ · Playwright 1280×800/390×844 → **صفر console/pageerror** ما عدا widget 404 المتوقع **pre-deploy** ✓ · يساري قبل deploy.
 - **مزال معلق**: (1) deploy+push Zin → vérifier فـprod GET/POST · (2) إذن المالك باش **ننشر الsite للجمهور** (/p/<id> أو استضافة الزبون — action publique) · (3) UI admin للـleads (**لاحقا**) · (4) رقم WhatsApp handoff + logo/contacts حقيقية للزبون (ما عطاهاش المالك) · (5) التنبيه: الsite فيه **الأسعار** ديال الـclient bravo مشمولين فقط من عند المالك (صح ✓ ممارسة صحيحة).
 
+## 2026-12-08 — batch 11b: فشل مبلّغ من المالك «3tayto photo o galt lih adaptéhom fi sit ma adaptahomch» — الأسباب والإصلاح
+3 أسباب وجدوا (ماشي prompt فقط):
+1. **SITE_PHOTO_RULES ما توصّلتش للchat creation path** — كانت توصّل غير لـbuild_website (system ديال creation كان فيه DEV_CRAFT + PRODUCTION_REALITY بلا قواعد الphotos) → حتى jeton ما عند الموديل يكتبها.
+2. **الرزولوشن كان يشوف photos ديال last turn فقط** — client عطا photos فmessage و« adaptihom » فالـmessage التالي → allImages=[] → حتى photo de client ما دخلت للصفحة (agent builder نفس العمى: context.images من lastUser فقط).
+3. **إذا الـbuilder نسي jetons entirely** — حتى رزولوشن ما كينجحش (حتى `<img>` مبنية).
+**الإصلاح (batch 11b)**:
+- `conversationImages()` فـsite-photos.ts: يجمع كل الimages ديال الـconversation (بترتيب الوصول، cap 4) — مستخدم فـchat route + agent route (build_website).
+- SITE_PHOTO_RULES توصّل للchat creation system prompt (بجانب DEV_CRAFT + PRODUCTION_REALITY) وتقول صراحة: استعمل {{USER_PHOTO_1}}… DANS L'ORDRE D'ARRIVÉE — حتى من message سابق.
+- `resolveSitePhotos` ولى يخدم حتى بلا jetons: (a) أي `<img src="data:image/...">` inline → converts optimized WebP خارجي (≤4)؛ (b) إذا الزبون عطا photos والصفحة نهائية ما فيها **حتى photo** من ديالو → **gallery section** مرفقة قبل `</body>` (lazy, grid responsive) — حتى photo ماتضيع.
+- شرط التنفيذ فـchat route: devWanted + (answer يحتوي {{ أو allImages > 0).
+**متبث dev (fixture حقيقية)**: tokens→webp ✓ · HTML بلا jetons + client photo → gallery injected ✓ · inline data: URL → externalized ✓ · GEN توليد ≈6s ✓ · **tsc clean**.
+ما زال: **live end-to-end فprod ماشي متحقق** — المالك خاصو يعاود يجرب نفس المحادثة فـprod للتأكيد.
+
 ## 2026-12-08 — batch 11: Photos exactement adaptées au sujet (generation + adaptation client)
 المالك: «…rajj3 chat dyali khdam bhalk fi génération dyal les photo fi site o l app o mn ybghir chi client y3tih les photo o ygol adapttihom → khaso adapterha b htirafia».
 - **Diagnosis**: الـbuilder كان محصور فـUnsplash (لغة match صعب = صور ماشي للsujet)؛ بلا صور مولّدة بلا adaptation professionnelle للـuploads.

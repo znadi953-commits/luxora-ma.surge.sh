@@ -6,6 +6,9 @@
      (Gemini → FLUX → keyless, same chain as generate_image), stored on the gallery store.
    • {{USER_PHOTO_1}}..{{USER_PHOTO_4}} — the client's attachments, adapted professionally:
      auto-rotated, fitted inside 2000×2000, converted to WebP q82 (metadata stripped).
+   • Any `data:` URL the model pastes straight into an <img> is optimized and externalized the same way.
+   • If the client attached pictures and the final page carries NONE of them, a clean gallery block
+     with the adapted pictures is injected before </body> — a client photo must never vanish.
    Anything else in the page is left untouched. Unresolvable tokens are removed, never leaked. */
 
 import crypto from "node:crypto";
@@ -18,7 +21,15 @@ import { storeFreeMedia } from "@/generation/free/results";
 
 const GEN_RE = /{{\s*GEN:\s*([^}]{6,400})}}/gi;
 const USER_RE = /{{\s*USER_PHOTO_([1-4])\s*}}/gi;
+const INLINE_IMG_RE = /(<img\b[^>]*?\bsrc=")data:image\/(?:jpeg|jpg|png|webp|gif|avif);base64,[A-Za-z0-9+/=]{100,}(")/gis;
 const MAX_GEN = 4;
+const MAX_INLINE = 4;
+const MAX_USER_IMAGES = 4;
+
+/** Images attached by the visitor ACROSS the conversation, in order of arrival, capped. */
+export function conversationImages(messages: { role?: string; images?: string[] }[]): string[] {
+  return messages.filter((message) => message.role !== "system").flatMap((message) => message.images ?? []).slice(0, MAX_USER_IMAGES);
+}
 
 const placeholder = (label: string) =>
   `data:image/svg+xml;utf8,` +
@@ -94,7 +105,8 @@ export async function resolveSitePhotos(
   for (const [token, url] of genPairs) html = html.split(token).join(url);
   html = html.replace(GEN_RE, () => placeholder("Photo")); /* beyond the cap or unresolved */
 
-  /* 2 — the client's own pictures, adapted */
+  /* 2 — the client's own pictures, adapted (tokens) */
+  const clientPhotoUrls: string[] = [];
   for (const match of [...html.matchAll(USER_RE)]) {
     const index = Number(match[1]) - 1;
     const source = userImages[index];
@@ -106,13 +118,69 @@ export async function resolveSitePhotos(
         : null;
     if (buffer) {
       try {
-        html = html.split(match[0]).join(await optimizeClientPhoto(buffer, `photo du client #${index + 1}`));
+        const url = await optimizeClientPhoto(buffer, `photo du client #${index + 1}`);
+        clientPhotoUrls.push(url);
+        html = html.split(match[0]).join(url);
         continue;
       } catch {
         /* fall through to placeholder */
       }
     }
     html = html.split(match[0]).join(placeholder(`Votre photo ${index + 1}`));
+  }
+
+  /* 3 — the client sometimes gets impatient and the model pastes a photo straight into the
+     page as a `data:` URL: externalize + optimize those too (max 4). */
+  let inlineCount = 0;
+  for (const match of [...html.matchAll(INLINE_IMG_RE)]) {
+    if (inlineCount >= MAX_INLINE) break;
+    const full = match[0];
+    const prefix = match[1];
+    const suffix = match[2];
+    const dataUrl = full.slice(prefix.length, -suffix.length);
+    const buffer = dataUrlToBuffer(dataUrl);
+    if (!buffer) continue;
+    try {
+      const url = await optimizeClientPhoto(buffer, "photo intégrée par le modèle");
+      clientPhotoUrls.push(url);
+      html = html.split(full).join(`${prefix}${url}${suffix}`);
+      inlineCount += 1;
+    } catch {
+      /* leave the inline data URL; it still renders */
+    }
+  }
+
+  /* 4 — the builder FORGOT the client's pictures (no token, no inline): adapt them anyway,
+     in a clean gallery block before </body>. Only for real pages, never in plain answers. */
+  if (userImages.length > 0) {
+    const alreadyPresent = clientPhotoUrls.some((url) => html.includes(url));
+    if (!alreadyPresent) {
+      const adapted = await Promise.all(
+        userImages.map(async (source, index) => {
+          if (typeof source !== "string") return null;
+          const buffer = source.startsWith("data:") ? dataUrlToBuffer(source) : await fetchOwnedImage(source);
+          if (!buffer) return null;
+          try {
+            return await optimizeClientPhoto(buffer, `photo du client #${index + 1}`);
+          } catch {
+            return null;
+          }
+        }),
+      );
+      const figures = adapted
+        .map((url, index) =>
+          url
+            ? `<figure style="margin:0;border-radius:14px;overflow:hidden;aspect-ratio:4/3;box-shadow:0 10px 30px rgba(0,0,0,.25)"><img src="${url}" alt="Photo fournie par le client ${index + 1}" loading="lazy" style="width:100%;height:100%;object-fit:cover;display:block"></figure>`
+            : null,
+        )
+        .filter(Boolean);
+      if (figures.length) {
+        const gallery = `<section class="zin-photos" style="max-width:1140px;margin:0 auto;padding:48px 24px"><h2 style="margin:0 0 16px;font-size:clamp(1.4rem,3vw,2rem)">Photos</h2><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px">${figures.join("")}</div></section>`;
+        if (/<\/body>/i.test(html)) html = html.replace(/<\/body>/i, `${gallery}</body>`);
+        else if (/<html[\s>]/i.test(html)) html = html.replace(/<html([\s>])/i, `<html$1>${gallery}`);
+        else html += `\n${gallery}`;
+      }
+    }
   }
   return html;
 }

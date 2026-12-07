@@ -1,8 +1,9 @@
 import { chargeRequest } from "@/billing/charge";
 import { zinjanStep } from "@/security/zinjan";
 import type { Feature } from "@/billing/catalog";
-import { chatSystemPrompt, cleanAssistant, creatorMode, DEV_CRAFT_INSTRUCTIONS, DEV_TRIGGER, INSTALLER_INSTRUCTIONS, INSTALLER_TRIGGER } from "@/router/creator";
+import { chatSystemPrompt, cleanAssistant, creatorMode, DEV_CRAFT_INSTRUCTIONS, DEV_TRIGGER, INSTALLER_INSTRUCTIONS, INSTALLER_TRIGGER, SITE_PHOTO_RULES } from "@/router/creator";
 import { PRODUCTION_REALITY_INSTRUCTIONS } from "@/router/production-reality";
+import { conversationImages } from "@/generation/site-photos";
 import { resolveSitePhotos } from "@/generation/site-photos";
 import { filmLookSuffix } from "@/films/film-dna";
 import { isFilmStyleText, splitFilmStyle } from "@/films/films";
@@ -162,6 +163,7 @@ export async function POST(request: Request) {
   const model = typeof body.model === "string" ? body.model : "auto";
   const temperature = typeof body.temperature === "number" ? Math.min(Math.max(body.temperature, 0), 2) : undefined;
   const lastTurn = [...messages].reverse().find((message) => message.role === "user");
+  const allImages = conversationImages(messages);
   const lastUserRaw = lastTurn?.content ?? "";
   /* 🛡️ AI Guardrail — Input Scan (2026-11-23) : injection / jailbreak /
      exfiltration → arrêt AVANT le modèle et avant toute facturation ;
@@ -231,7 +233,7 @@ export async function POST(request: Request) {
   const devWanted = !customAssistant && !installerWanted && !reaWanted && !ragAnythingWanted && !agentBuilderWanted && (mode === "site" || (mode === "auto" && DEV_TRIGGER.test(lastUser)));
   if (devWanted && messages[0]?.role === "system") {
     messages = [
-      { ...messages[0], content: `${messages[0].content}\n\n${DEV_CRAFT_INSTRUCTIONS}\n\n${PRODUCTION_REALITY_INSTRUCTIONS}` },
+      { ...messages[0], content: `${messages[0].content}\n\n${DEV_CRAFT_INSTRUCTIONS}\n\n${SITE_PHOTO_RULES}\n\n${PRODUCTION_REALITY_INSTRUCTIONS}` },
       ...messages.slice(1),
     ];
   }
@@ -753,10 +755,10 @@ Avant toute action irréversible ou externe (envoi, paiement, publication, suppr
         }
         /* 🖼️ Photos adaptées au sujet : répartit les jetons {{GEN:…}} en vraies images générées et
            {{USER_PHOTO_n}} en photos du client optimisées (WebP) — avant que la page ne parte au navigateur. */
-        if (devWanted && answer.trim() && answer.includes("{{")) {
-          send({ type: "status", text: "🖼️ J'adapte les photos au sujet (génération + optimisation)…" });
+        if (devWanted && answer.trim() && (answer.includes("{{") || allImages.length)) {
+          send({ type: "status", text: "🖼️ J'adapte les photos (vos photos optimisées + images générées pour le sujet)…" });
           try {
-            answer = await resolveSitePhotos(answer, lastTurn?.images ?? []);
+            answer = await resolveSitePhotos(answer, allImages);
             holdback = answer; /* flushOutput(true) ne renvoie que la page résolue */
           } catch (photoError) {
             console.warn("[chat] photo resolution failed:", photoError instanceof Error ? photoError.message : photoError);
