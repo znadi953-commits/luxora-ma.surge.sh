@@ -1,0 +1,169 @@
+/* Zin Live — غرفة المباشر. هوية Zin (ink + lime + violet) — بلا نسخ لعلامات أخرى. */
+.lv-root {
+  min-height: 100vh;
+  background: radial-gradient(1200px 800px at 50% -10%, #181820 0%, #0b0b0d 55%);
+  color: #f5f5f7;
+  display: flex;
+  flex-direction: column;
+  font-feature-settings: "tnum";
+}
+.lv-topbar {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 18px; border-bottom: 1px solid rgba(255,255,255,.07);
+  position: sticky; top: 0; z-index: 5; background: rgba(11,11,13,.82); backdrop-filter: blur(10px);
+}
+.lv-logo { display: flex; align-items: center; gap: 8px; font-weight: 800; letter-spacing: .02em; }
+.lv-logo svg { width: 26px; height: 26px; }
+.lv-livepill {
+  display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 800;
+  letter-spacing: .14em; color: #0b0b0d; background: var(--accent, #d1fe17); border-radius: 999px; padding: 4px 12px;
+}
+.lv-livepill i {
+  width: 7px; height: 7px; border-radius: 50%; background: #e11d2e; display: inline-block;
+  animation: lv-blink 1.1s infinite;
+}
+@keyframes lv-blink { 0%,100% { opacity: 1; transform: scale(1);} 50% { opacity: .35; transform: scale(.8);} }
+.lv-topic { color: #a9a9b3; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lv-topactions { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.lv-chipbtn {
+  background: #17171b; border: 1px solid rgba(255,255,255,.09); color: #e9e9ec;
+  border-radius: 999px; padding: 7px 14px; font-size: 12.5px; cursor: pointer; text-decoration: none;
+  display: inline-flex; align-items: center; gap: 6px; transition: border-color .15s, transform .15s;
+}
+.lv-chipbtn:hover { border-color: rgba(209,254,23,.45); transform: translateY(-1px); }
+.lv-chipbtn--lime { background: #d1fe17; color: #0b0b0d; border-color: transparent; font-weight: 800; }
+.lv-chipbtn--lime:hover { border-color: transparent; }
+
+/* ── البوابة (قبل الدخول) ── */
+.lv-gate { flex: 1; display: grid; place-items: center; text-align: center; padding: 28px 18px 40px; }
+.lv-orbwrap { position: relative; width: 170px; height: 170px; margin: 0 auto 26px; }
+.lv-orbring {
+  position: absolute; inset: 0; border-radius: 50%; border: 1px solid rgba(209,254,23,.35);
+  animation: lv-ring 3.2s ease-out infinite;
+}
+.lv-orbring:nth-child(2) { animation-delay: 1.05s; border-color: rgba(167,139,250,.4); }
+.lv-orbring:nth-child(3) { animation-delay: 2.1s; border-color: rgba(125,211,252,.35); }
+@keyframes lv-ring { 0% { transform: scale(.65); opacity: .9; } 100% { transform: scale(1.9); opacity: 0; } }
+.lv-orb {
+  position: absolute; inset: 26px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #e6ff70 0%, #d1fe17 28%, #5f7d00 78%, #22300a 100%);
+  box-shadow: 0 0 60px rgba(209,254,23,.35), inset -12px -16px 36px rgba(0,0,0,.55), inset 8px 10px 22px rgba(255,255,255,.5);
+  display: grid; place-items: center; font-size: 54px; color: #0b0b0d; animation: lv-orb 2.6s ease-in-out infinite alternate;
+}
+@keyframes lv-orb { from { transform: translateY(-6px) scale(.98);} to { transform: translateY(6px) scale(1.03);} }
+.lv-gate h1 { font-size: clamp(30px, 5vw, 52px); font-weight: 900; line-height: 1.08; margin: 0 0 10px; letter-spacing: -0.02em; }
+.lv-gate h1 em { font-style: normal; color: var(--accent, #d1fe17); }
+.lv-gate p { max-width: 620px; margin: 0 auto 22px; color: #b9b9c2; font-size: 15.5px; line-height: 1.65; }
+.lv-stagetime { display: inline-flex; gap: 14px; flex-wrap: wrap; justify-content: center; margin-bottom: 26px; }
+.lv-stagetime span { background: #141419; border: 1px solid rgba(255,255,255,.08); border-radius: 12px; padding: 8px 14px; font-size: 12.5px; color: #d8d8dc; }
+.lv-stagetime b { color: var(--accent, #d1fe17); font-weight: 800; }
+.lv-enter {
+  display: inline-flex; align-items: center; gap: 12px; background: #d1fe17; color: #0b0b0d; border: 0;
+  font-size: 18px; font-weight: 900; border-radius: 999px; padding: 16px 34px; cursor: pointer;
+  box-shadow: 0 10px 42px rgba(209,254,23,.35); transition: transform .15s;
+}
+.lv-enter:hover { transform: scale(1.04); }
+.lv-gatefoot { margin-top: 26px; color: #6f6f78; font-size: 12px; max-width: 560px; line-height: 1.6; }
+
+/* ── قاعة الاجتماع ── */
+.lv-room { flex: 1; display: grid; grid-template-columns: minmax(0, 8fr) minmax(300px, 4fr); gap: 14px; padding: 14px; max-width: 1280px; margin: 0 auto; width: 100%; }
+.lv-stage { position: relative; border-radius: 22px; overflow: hidden; background: #060607; border: 1px solid rgba(255,255,255,.07); min-height: 380px; display: flex; flex-direction: column; }
+.lv-stagebg { position: absolute; inset: 0; background:
+  radial-gradient(700px 420px at 50% 62%, rgba(120,90,255,.16), transparent 60%),
+  radial-gradient(500px 300px at 78% 18%, rgba(209,254,23,.10), transparent 55%),
+  linear-gradient(180deg, #0d0d12, #08080a);
+}
+.lv-stagebg::after { content: ""; position: absolute; inset: 0; background-image: linear-gradient(rgba(255,255,255,.045) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.045) 1px, transparent 1px); background-size: 44px 44px; mask-image: radial-gradient(ellipse at center, black 35%, transparent 75%); }
+.lv-stageinner { position: relative; flex: 1; display: grid; place-items: center; padding: 26px 20px 84px; }
+.lv-speakerorb { width: 130px; height: 130px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fbfbe8 0%, #e8ff5e 25%, #87a600 72%, #1c2908 100%); box-shadow: 0 0 54px rgba(209,254,23,.28), inset -10px -12px 30px rgba(0,0,0,.5); display: grid; place-items: center; font-size: 44px; color: #0b0b0d; }
+.lv-speakerorb[data-agent="researcher"] { background: radial-gradient(circle at 35% 30%, #efe8ff, #c4b0ff 30%, #6d4fe0 74%, #17102b); box-shadow: 0 0 54px rgba(167,139,250,.3), inset -10px -12px 30px rgba(0,0,0,.5); color: #17102b; }
+.lv-speakerorb[data-agent="strategist"] { background: radial-gradient(circle at 35% 30%, #e6f8ff, #8fe0ff 30%, #0b7ea4 74%, #08222b); box-shadow: 0 0 54px rgba(125,211,252,.3), inset -10px -12px 30px rgba(0,0,0,.5); color: #08222b; }
+.lv-speakerorb[data-agent="editor"] { background: radial-gradient(circle at 35% 30%, #ffe9ee, #ffb3c2 30%, #d43d5e 74%, #2b0a12); box-shadow: 0 0 54px rgba(253,164,175,.3), inset -10px -12px 30px rgba(0,0,0,.5); color: #2b0a12; }
+.lv-lowerthird { position: absolute; left: 16px; bottom: 52px; right: 16px; }
+.lv-spk-chip { display: inline-flex; align-items: center; gap: 8px; background: rgba(10,10,12,.72); border: 1px solid rgba(255,255,255,.12); backdrop-filter: blur(6px); border-radius: 10px; padding: 4px 12px 4px 6px; font-size: 12px; color: #e8e8ec; }
+.lv-spk-chip i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+.lv-caption { margin-top: 8px; font-size: clamp(15px, 2.1vw, 20px); line-height: 1.45; font-weight: 650; color: #fff; text-shadow: 0 2px 14px rgba(0,0,0,.8); max-width: 760px; }
+.lv-ticker { position: absolute; left: 0; right: 0; bottom: 0; height: 40px; border-top: 1px solid rgba(255,255,255,.08); background: rgba(8,8,10,.85); display: flex; align-items: center; overflow: hidden; }
+.lv-ticker-inner { white-space: nowrap; animation: lv-marquee 26s linear infinite; color: #d1fe17; font-size: 12.5px; letter-spacing: .02em; padding-right: 60px; }
+@keyframes lv-marquee { from { transform: translateX(100%); } to { transform: translateX(-100%); } }
+
+/* موجة الصوت (CSS — ماشي مشتقة من mic حقيقي) */
+.lv-wave { display: flex; align-items: flex-end; gap: 3px; height: 22px; margin-top: 10px; }
+.lv-wave i { width: 3px; border-radius: 2px; background: linear-gradient(180deg, #d1fe17, #7a9a00); animation: lv-eq 0.9s ease-in-out infinite; }
+.lv-wave i:nth-child(2) { animation-delay: .12s; height: 60%; } .lv-wave i:nth-child(3) { animation-delay: .24s; height: 90%; }
+.lv-wave i:nth-child(4) { animation-delay: .36s; height: 45%; } .lv-wave i:nth-child(5) { animation-delay: .18s; height: 75%; }
+.lv-wave i:nth-child(1) { height: 55%; } .lv-wave i:nth-child(6) { animation-delay: .42s; height: 65%; }
+@keyframes lv-eq { 0%,100% { transform: scaleY(.35);} 50% { transform: scaleY(1.15);} }
+
+/* tiles ديال الوكلاء */
+.lv-rail { display: flex; flex-direction: column; gap: 12px; }
+.lv-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.lv-tile {
+  position: relative; border-radius: 16px; padding: 12px 12px 10px; min-height: 108px;
+  background: linear-gradient(160deg, #16161c, #101016); border: 1px solid rgba(255,255,255,.07);
+  display: flex; flex-direction: column; gap: 6px; overflow: hidden; transition: border-color .2s;
+}
+.lv-tile--on { border-color: var(--c); box-shadow: 0 0 0 1px var(--c), 0 8px 30px rgba(0,0,0,.45), inset 0 0 26px rgba(255,255,255,.02); }
+.lv-tile--on::after { content: ""; position: absolute; inset: 0; background: radial-gradient(120px 90px at 50% 0%, color-mix(in srgb, var(--c) 16%, transparent), transparent 70%); pointer-events: none; }
+.lv-tile-top { display: flex; align-items: center; gap: 8px; }
+.lv-ava { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-size: 20px; background: color-mix(in srgb, var(--c) 22%, #0d0d10); border: 1px solid color-mix(in srgb, var(--c) 55%, transparent); color: var(--c); }
+.lv-tile-name { font-size: 12.5px; font-weight: 800; letter-spacing: .01em; }
+.lv-tile-role { font-size: 10.5px; color: #8e8e97; }
+.lv-tile-foot { display: flex; align-items: center; justify-content: space-between; margin-top: auto; }
+.lv-dot { width: 8px; height: 8px; border-radius: 50%; background: #3a3a42; }
+.lv-tile--on .lv-dot { background: var(--c); animation: lv-blink 1s infinite; }
+.lv-speaking { font-size: 10px; font-weight: 800; letter-spacing: .12em; color: var(--c); opacity: 0; transition: opacity .2s; }
+.lv-tile--on .lv-speaking { opacity: 1; }
+
+.lv-stats { background: #121217; border: 1px solid rgba(255,255,255,.07); border-radius: 16px; padding: 12px 14px; }
+.lv-stats h3 { margin: 0 0 8px; font-size: 11px; letter-spacing: .14em; color: #8f8f99; text-transform: uppercase; font-weight: 800; }
+.lv-statrow { display: flex; align-items: baseline; justify-content: space-between; padding: 4px 0; border-bottom: 1px dashed rgba(255,255,255,.07); font-size: 12.5px; color: #cfcfd6; }
+.lv-statrow:last-child { border-bottom: 0; }
+.lv-statrow b { color: var(--accent, #d1fe17); font-size: 15px; }
+
+/* التعليقات */
+.lv-comments { background: #101015; border: 1px solid rgba(255,255,255,.07); border-radius: 16px; display: flex; flex-direction: column; overflow: hidden; min-height: 190px; max-height: 300px; }
+.lv-comments-head { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-bottom: 1px solid rgba(255,255,255,.06); font-size: 11.5px; letter-spacing: .1em; text-transform: uppercase; color: #9a9aa4; font-weight: 800; }
+.lv-comments-head span { margin-left: auto; color: var(--accent, #d1fe17); letter-spacing: 0; text-transform: none; }
+.lv-feed { flex: 1; overflow-y: auto; padding: 10px 12px; display: flex; flex-direction: column; gap: 9px; scroll-behavior: smooth; }
+.lv-cmt { display: flex; gap: 8px; font-size: 12.5px; line-height: 1.5; animation: lv-cin .35s ease; }
+@keyframes lv-cin { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.lv-cmt b { color: #d1fe17; font-weight: 800; }
+.lv-cmt--agent b { color: #c4b0ff; }
+.lv-cmt--system b { color: #8f8f99; font-style: italic; }
+.lv-cmt--agent .lv-tag, .lv-cmt--system .lv-tag { font-size: 9.5px; border: 1px solid rgba(255,255,255,.15); border-radius: 5px; padding: 0 5px; margin-left: 5px; color: #b9b9c2; vertical-align: 1px; }
+.lv-cmt p { margin: 2px 0 0; color: #e6e6ea; overflow-wrap: anywhere; }
+
+/* dock */
+.lv-dock { display: grid; grid-template-columns: minmax(0,1fr) auto auto auto; gap: 8px; padding: 12px 14px; border-top: 1px solid rgba(255,255,255,.07); background: #0e0e12; }
+.lv-input { background: #18181e; border: 1px solid rgba(255,255,255,.1); color: #fff; border-radius: 999px; padding: 11px 18px; font-size: 13.5px; outline: none; min-width: 0; }
+.lv-input:focus { border-color: rgba(209,254,23,.5); }
+.lv-send { background: #d1fe17; color: #0b0b0d; border: 0; border-radius: 999px; padding: 0 20px; font-weight: 900; cursor: pointer; }
+.lv-like { position: relative; display: inline-flex; flex-direction: column; align-items: center; gap: 1px; background: transparent; border: 0; cursor: pointer; color: #fff; padding: 0 10px; }
+.lv-like svg { width: 30px; height: 30px; filter: drop-shadow(0 2px 8px rgba(225,29,46,.4)); transition: transform .15s; }
+.lv-like:active svg { transform: scale(1.3); }
+.lv-like small { font-size: 10.5px; color: #cfcfd6; }
+.lv-burst { position: absolute; bottom: 34px; left: 50%; pointer-events: none; font-size: 17px; animation: lv-float 1.1s ease-out forwards; }
+@keyframes lv-float { 0% { opacity: 0; transform: translate(-50%, 0) scale(.6);} 15% { opacity: 1; } 100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), -110px) scale(1.35);} }
+.lv-share { align-self: center; background: #17171b; border: 1px solid rgba(255,255,255,.1); color: #e9e9ec; width: 44px; height: 44px; border-radius: 50%; cursor: pointer; font-size: 17px; }
+.lv-endedband { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; background: rgba(6,6,8,.72); backdrop-filter: blur(4px); text-align: center; padding: 20px; }
+.lv-endedband h2 { font-size: 26px; margin: 0 0 6px; }
+.lv-endedband p { color: #b9b9c2; margin: 0 0 14px; font-size: 13.5px; }
+.lv-foot { border-top: 1px solid rgba(255,255,255,.06); padding: 10px 18px; display: flex; gap: 14px; flex-wrap: wrap; align-items: center; justify-content: center; color: #71717c; font-size: 11.5px; text-align: center; }
+.lv-foot a { color: #9a9aa4; text-decoration: none; } .lv-foot a:hover { color: #d1fe17; }
+
+@media (max-width: 980px) {
+  .lv-room { grid-template-columns: 1fr; }
+  .lv-rail { order: 2; }
+  .lv-tiles { grid-template-columns: repeat(4, minmax(128px, 1fr)); overflow-x: auto; }
+  .lv-tile { min-height: 92px; }
+  .lv-comments { max-height: 240px; }
+}
+@media (max-width: 560px) {
+  .lv-topbar { padding: 10px 12px; gap: 8px; } .lv-topic { display: none; }
+  .lv-room { padding: 8px; gap: 8px; }
+  .lv-stage { min-height: 300px; border-radius: 16px; }
+  .lv-speakerorb { width: 96px; height: 96px; font-size: 34px; }
+  .lv-dock { grid-template-columns: minmax(0,1fr) auto auto; padding: 10px; }
+  .lv-share { display: none; }
+}

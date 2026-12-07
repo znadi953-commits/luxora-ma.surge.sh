@@ -28,6 +28,7 @@ const PUBLIC_PAGES = new Set([
   "/examen-public",
   "/iot-pilote",
   "/agents-gallery",
+  "/live",
   /* SENTINEL : صفحة المالك الدفاعية — الحارس داخل الصفحة (admin فقط، والباقي باب) */
   "/sentinel",
   /* SENTINEL كخدمة مستقلة لأي موقع/شركة : صفحة عرض عمومية بأثمنة سوق موثقة */
@@ -312,6 +313,8 @@ const PUBLIC_API = [
   /* aggregated reads of other people's public data: nothing of anyone's in them, and the pages they
      feed have to work signed out */
   "/api/news",
+  /* Zin Live: lecture + compteurs ; chaque route du groupe pose ses propres limites dans le code */
+  "/api/live/",
   "/api/free",
   "/api/auth/",
   "/api/billing/webhook/",

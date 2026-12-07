@@ -68,7 +68,9 @@ export function t(
     | "company_agent_docs"
     | "live_agents"
     | "live_rtc_signals"
-    | "published_sites",
+    | "published_sites"
+    | "live_shows"
+    | "live_comments",
 ): string {
   return `"${SCHEMA}".${name}`;
 }
@@ -706,6 +708,24 @@ const MIGRATIONS = [
      created_at timestamptz not null default now()
    )`,
   `create index if not exists published_sites_created on ${t("published_sites")} (created_at desc)`,
+  `create table if not exists ${t("live_shows")} (
+     id bigserial primary key,
+     topic text not null,
+     segments jsonb not null default '[]'::jsonb,
+     duration_sec integer not null default 90,
+     likes bigint not null default 0,
+     views bigint not null default 0,
+     created_at timestamptz not null default now()
+   )`,
+  `create table if not exists ${t("live_comments")} (
+     id bigserial primary key,
+     show_id bigint not null references ${t("live_shows")}(id) on delete cascade,
+     kind text not null default 'visitor',
+     name text not null default '',
+     text text not null,
+     created_at timestamptz not null default now()
+   )`,
+  `create index if not exists live_comments_show on ${t("live_comments")} (show_id, id desc)`,
 ];
 
 let ready: Promise<void> | null = null;

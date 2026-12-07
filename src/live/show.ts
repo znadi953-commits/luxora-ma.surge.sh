@@ -1,0 +1,207 @@
+/* Zin Live — غرفة المباشر: اجتماع الفريق ديال الوكلاء، يتولد من معطيات الاستوديو الحقيقية.
+   الحلقة تتجدد كل 6 ساعات (أو بالـcron الساعة 6 صباحاً بتوقيت زيني) — ماشي «حلقة صباح كل يوم» كذب،
+   الـ(topic + segments) كيتخزنوا فـ DB وكيعرضو على الجميع بنفس الشكل. */
+
+import { one, query, t } from "@/db";
+import { routeChatComplete } from "@/router/engine";
+
+export type LiveAgent = "ops" | "researcher" | "strategist" | "editor";
+
+export const LIVE_AGENTS: Record<LiveAgent, { name: string; role: string; color: string }> = {
+  ops: { name: "Ops Agent", role: "المنشورات والـ leads", color: "#d1fe17" },
+  researcher: { name: "Researcher", role: "السوق والاتجاهات", color: "#a78bfa" },
+  strategist: { name: "Strategist", role: "الاستراتيجية والمحتوى", color: "#7dd3fc" },
+  editor: { name: "Editor", role: "الكلمات والنقد", color: "#fda4af" },
+};
+
+export type LiveSegment = { agent: LiveAgent; say: string; seconds: number };
+export type LiveShow = {
+  id: number;
+  topic: string;
+  segments: LiveSegment[];
+  durationSec: number;
+  likes: number;
+  views: number;
+  createdAt: string;
+};
+export type LiveComment = { id: number; kind: string; name: string; text: string; createdAt: string };
+
+const SIX_HOURS_MS = 6 * 60 * 60 * 1000;
+const SEGMENT_MIN_SECONDS = 10;
+const MAX_TOPIC = 140;
+const MAX_SAY = 320;
+
+/** معطيات الاستوديو الحقيقية — الحلقة كتستند عليها (ماشي اختراع أرقام). */
+async function studioStats() {
+  try {
+    const [users, sites, published] = await Promise.all([
+      one<{ n: string }>(`select count(*)::text as n from ${t("users")}`),
+      one<{ n: string; off: string }>(`select count(*)::text as n, count(*) filter (where disabled)::text as off from ${t("published_sites")}`),
+      one<{ title: string | null; created_at: string | null }>(
+        `select title, created_at from ${t("published_sites")} order by created_at desc limit 1`,
+      ),
+    ]);
+    return {
+      users: Number(users?.n ?? 0),
+      publishedSites: Number(sites?.n ?? 0),
+      disabledSites: Number(sites?.off ?? 0),
+      lastPublishedTitle: published?.title ?? null,
+      lastPublishedAt: published?.created_at ?? null,
+    };
+  } catch {
+    return { users: null, publishedSites: null, disabledSites: null, lastPublishedTitle: null, lastPublishedAt: null };
+  }
+}
+
+function cleanSay(raw: unknown): string | null {
+  const say = String(raw ?? "").replace(/\s+/g, " ").trim();
+  if (say.length < 20) return null;
+  return say.slice(0, MAX_SAY);
+}
+
+function sanitizeSegments(raw: unknown): LiveSegment[] {
+  if (!Array.isArray(raw)) return [];
+  const out: LiveSegment[] = [];
+  for (const item of raw) {
+    const agent = String((item as { agent?: unknown })?.agent ?? "").trim().toLowerCase() as LiveAgent;
+    if (!Object.keys(LIVE_AGENTS).includes(agent)) continue;
+    const say = cleanSay((item as { say?: unknown })?.say);
+    if (!say) continue;
+    const seconds = Number((item as { seconds?: unknown })?.seconds ?? 14);
+    out.push({ agent, say, seconds: Math.min(40, Math.max(SEGMENT_MIN_SECONDS, Math.round(seconds) || 14)) });
+  }
+  return out.slice(0, 8);
+}
+
+/** فالباك جاهز إلا الموديل ما جاوبش — حلقة محترمة بمحتوى عام، بلا أرقام. */
+function fallbackShow(): { topic: string; segments: LiveSegment[] } {
+  return {
+    topic: "الاستوديو دابا — شنو كاين فالرادار",
+    segments: [
+      { agent: "ops", say: "صباح الخير. اللي منشور كايتتبع، واللي موقوف لخاطر ما خلصش — خاصنا نكونوا شفافين: الإحصائيات كاملة فلوحة الـAdmin.", seconds: 14 },
+      { agent: "researcher", say: "الملاحظة ديال هاد السيمانة: الفيديو القصير كيتقرا بالكتف ماشي بالعين. الـhook خاصو يكون واضح فالاول ثانيتين ولا الـaudience غادية.", seconds: 15 },
+      { agent: "strategist", say: "الخطة ديالنا بسيطة: فيلم زاخر لـlaunch، نشر حي للمنشورات، ومراجعة أسبوعية كايت learning. ماشي كميات — انتظام.", seconds: 14 },
+      { agent: "editor", say: "القاعدة ديالي اليوم: اقتطاع الكلمات الزايدة. أي جملة بلا معلومة هي ضوضاء — وحتى call-to-action خاصو يكون واحد ماشي ثلاثة.", seconds: 13 },
+      { agent: "ops", say: "الحلقة تتجدد كل 6 ساعات — الأرقام ديالكم ديما من الاستوديو الحقيقي. شكرًا لي كتبع المباشر.", seconds: 12 },
+    ],
+  };
+}
+
+const SHOW_SYSTEM = `You are the studio's internal morning stand-up, performed by four Zin agents: ops (published sites & leads), researcher (market & formats), strategist (offers & content plan), editor (copy quality). Given REAL studio stats JSON, write the 90-second stand-up in French or Moroccan Darija (Latin or Arabic script) — first person plural "hna/nous", concrete and useful, each agent speaks ONCE, 15–35 words each.
+Hard rules: use ONLY the provided stats for numbers; invent NOTHING (no fake leads, no fake revenue); when a stat is null say "خاصنا نحسبوها فاللوحة" instead of fake numbers. No emojis inside say. Return ONLY JSON: {"topic":"…","segments":[{"agent":"ops|researcher|strategist|editor","say":"…","seconds":12}]}`;
+
+export async function generateShow(): Promise<LiveShow> {
+  const stats = await studioStats();
+  let topic = "";
+  let segments: LiveSegment[] = [];
+  try {
+    const done = await routeChatComplete(
+      "auto",
+      [
+        { role: "system", content: SHOW_SYSTEM },
+        { role: "user", content: `Studio stats right now:\n${JSON.stringify(stats, null, 1)}` },
+      ],
+      { temperature: 0.75, maxTokens: 1400, strong: true, skipArabicDemotion: true },
+    );
+    const match = /\{[\s\S]*\}/.exec(done.content);
+    const parsed = match ? (JSON.parse(match[0]) as { topic?: unknown; segments?: unknown }) : null;
+    topic = String(parsed?.topic ?? "").replace(/\s+/g, " ").trim().slice(0, MAX_TOPIC);
+    segments = sanitizeSegments(parsed?.segments);
+  } catch (error) {
+    console.warn("[live] show generation failed, using fallback:", error instanceof Error ? error.message : error);
+  }
+  if (!topic || segments.length < 3) {
+    const fb = fallbackShow();
+    topic = topic || fb.topic;
+    segments = segments.length >= 3 ? segments : fb.segments;
+  }
+  const durationSec = segments.reduce((sum, segment) => sum + segment.seconds, 0);
+  const rows = await query<{ id: string; created_at: string }>(
+    `insert into ${t("live_shows")} (topic, segments, duration_sec) values ($1, $2::jsonb, $3) returning id, created_at`,
+    [topic, JSON.stringify(segments), durationSec],
+  );
+  const id = Number(rows[0]?.id ?? 0);
+  /* تعليقات البداية بحال الوكلاء كيطركو المباشر — تيتسمو بالوكلاء الحقيقيين ديال الحلقة */
+  const seeds = segments.slice(0, 3).map((segment) => ({
+    kind: "agent",
+    name: LIVE_AGENTS[segment.agent].name,
+    text: segment.say.length > 120 ? `${segment.say.slice(0, 118)}…` : segment.say,
+  }));
+  for (const seed of seeds) {
+    await query(`insert into ${t("live_comments")} (show_id, kind, name, text) values ($1, $2, $3, $4)`, [id, seed.kind, seed.name, seed.text]).catch(() => null);
+  }
+  return { id, topic, segments, durationSec, likes: 0, views: 0, createdAt: rows[0]?.created_at ?? new Date().toISOString() };
+}
+
+/** الحلقة الحالية: الأخيرة إلا عندها أقل من 6 ساعات — وإلا نتولّد وحدة فاللحظة. */
+export async function currentShow(): Promise<LiveShow> {
+  const rows = await query<{
+    id: string; topic: string; segments: unknown; duration_sec: number; likes: string; views: string; created_at: string;
+  }>(`select id, topic, segments, duration_sec, likes, views, created_at from ${t("live_shows")} order by created_at desc limit 1`);
+  const latest = rows[0];
+  const parsed = latest ? sanitizeSegments(latest.segments) : [];
+  if (latest && Date.now() - new Date(latest.created_at).getTime() < SIX_HOURS_MS && parsed.length >= 3) {
+    return {
+      id: Number(latest.id),
+      topic: latest.topic,
+      segments: parsed,
+      durationSec: Number(latest.duration_sec) || parsed.reduce((s, g) => s + g.seconds, 0),
+      likes: Number(latest.likes) || 0,
+      views: Number(latest.views) || 0,
+      createdAt: latest.created_at,
+    };
+  }
+  return generateShow();
+}
+
+export async function bumpView(showId: number): Promise<void> {
+  await query(`update ${t("live_shows")} set views = views + 1 where id = $1`, [showId]).catch(() => null);
+}
+
+export async function likeShow(showId: number): Promise<number | null> {
+  const rows = await query<{ likes: string }>(
+    `update ${t("live_shows")} set likes = likes + 1 where id = $1 returning likes`,
+    [showId],
+  ).catch(() => []);
+  return rows[0] ? Number(rows[0].likes) : null;
+}
+
+const URL_RE = /https?:\/\/\S+/gi;
+const BAD_WORDS = /(نيك|قحبة|خرا|كس\b|زبي|sharmuta|sharmouta|putain|salope|connard|merde|fuck|bitch)/i;
+
+/** تعليق زائر نظيف ولا مرفوض — بلا روابط، بلا ألفاظ، 280 حرف. */
+export function sanitizeComment(raw: unknown): { name: string; text: string } | null {
+  const text = String(raw ?? "").replace(URL_RE, "").replace(/\s+/g, " ").trim();
+  if (text.length < 2 || text.length > 280) return null;
+  if (BAD_WORDS.test(text)) return null;
+  return { name: "", text };
+}
+
+export function cleanName(raw: unknown): string {
+  return String(raw ?? "")
+    .replace(/[<>"'`]/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 40);
+}
+
+export async function listComments(showId: number, afterId = 0, limit = 40): Promise<LiveComment[]> {
+  const rows = await query<{ id: string; kind: string; name: string; text: string; created_at: string }>(
+    `select id, kind, name, text, created_at from ${t("live_comments")}
+      where show_id = $1 and id > $2
+      order by id desc limit $3`,
+    [showId, afterId, limit],
+  );
+  return rows
+    .map((row) => ({ id: Number(row.id), kind: row.kind, name: row.name, text: row.text, createdAt: row.created_at }))
+    .sort((a, b) => a.id - b.id);
+}
+
+export async function addVisitorComment(showId: number, name: string, text: string): Promise<LiveComment | null> {
+  const rows = await query<{ id: string; kind: string; name: string; text: string; created_at: string }>(
+    `insert into ${t("live_comments")} (show_id, kind, name, text) values ($1, 'visitor', $2, $3) returning id, kind, name, text, created_at`,
+    [showId, cleanName(name) || "زائر", text],
+  ).catch(() => []);
+  const row = rows[0];
+  return row ? { id: Number(row.id), kind: row.kind, name: row.name, text: row.text, createdAt: row.created_at } : null;
+}
