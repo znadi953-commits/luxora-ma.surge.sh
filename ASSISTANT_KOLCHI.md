@@ -1545,3 +1545,13 @@ Owner: «FI LIVE OLA APPEL BGHIRA BI NAFS FIKRA O STYL OCONCEPTE DYRAH CLAUD» �
 - **Prod regeneration**: id=2 (فرانسي بصوت ar-MA) و id=3 (fallback من الجنرة الفاشلة — كانت طالعة محل id=2 فالـcron sequence) = Deleted فـ prod schema public — **تحقق مسبقا: 3+3 comments كلهم seed agents، صفر visitor comments**؛ صفر بيانات ديال المستعمل راحت. Purge مرتين على مرحلتين: نشر أولاً (512b6fb → deploy luxora-studio-ri8sm77pc) ثم sn delete — تَسَلسُل ce n'est pas par accident.
 - **النتيجة المحققة فـ prod**: /api/live/today ← **show id=4** «stand-up sba7 l-khir 3la jami3…» (Latin Darija topic) مع 4 قطع: say بالدارجة الشات + saySpeak بالعربية + audioUrl Blob كامل (4/4 HEAD = 200 audio/mpeg ~50-70KB) + seeds (agent comments) + stats 0/0 حقيقي + 730 حقيقي. durationSec=85.
 - **للمالك**: افتح /live — إلا بغا الحلقة تتجدد بـid=4 فاللحظة، هي already live (latest >=6h = elle-même). الحلقة تتجدد 06:00 UTC cronياً.
+
+## 2026-12-07 (خ׳) — 2bd6f57 · Zin Live: الصوت ولّا طبيعية — root-cause + retry + fallback bilingual
+المالك: «la ra katba li kay 9ra mn chat maktoba bi arbiya khash ygade bach yçrawha mzn» — الـsaySpeak القديم فيه **i-transliteration صوتية** («يوزرز»، «سايتس مبليين» — Arabic script حروف إنجليزية بأصواتها) — الهاتف ما كيقراهاش مزيان.
+- **البرومبت** ترفع: saySpeak = عربية سليمة spell بحال مذيع التلفزة، ممنوع transliteration، الأرقام بالكلمات («سبع مية وثلاثين»)، أمثلة في البرومبت.
+- **الـfallback ولّى bilingual** (say Latin chat + saySpeak عربية) — حتى إلا تعذر الموديل مرتين، الحلقة تخرج نظيفة.
+- **الخلل الحقيقي فـ prod** (وجدته فـ logs): «[live] few segments kept: 0 model raw: null» — الـmodel (mode=balanced prod — chain مختلف من dev فالإنتاج) يجاوب خاوي moment-by-moment؛ ماشي cookies sanitizer. ظهر مع لوك «[router] mode=balanced before=…qwen/qwen3.8-27b after=gemini-3.1-flash-lite > Llama-3_3-70B-Instruct».
+- **التطبيق**: retry ×2 (attempt 1/2 مع logging للمحتوى)، بعدها fallback — exact same pattern ما يحصلش fallback silencioso.
+- **verify final prod**: deploy **luxora-studio-fdhrkafv3** → show id=8: topic «mowadaba dyal l-istudio o l-waqifa»، say بالدارجة الشات، **saySpeak عربية سليمة** («سلام خوتي… سبع مية وثلاثين مستخدماً… المواقع المنشورة بصفر»)، 4/4 audio Blob (HEAD 200). tsc نظيف.
+- **audit trail**: shows 5,6,7 ممحشوين الواحد تلو الآخر (كلهم agent seeds فقط، صفر visitor comments — تحققت قبل كل حذف). id=5 فيه saySpeak transliteration (وكانت الخدمة قبل البرومبت الرافع). id=7 fallback بالعربية بلا Latin captions — حذفت.
+- fi.prod feedback needs re-listen from owner — أنا ما نسمعش؛ الحكم دياله حاسم.
