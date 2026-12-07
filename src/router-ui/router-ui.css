@@ -2847,10 +2847,24 @@
 .rt-preview-frame { flex: 1; width: 100%; border: 0; background: #fff; }
 .rt-preview-frame--phone { max-width: 390px; margin: 0 auto; border-inline: 1px solid var(--line); }
 .rt-preview-note { color: #8f9bb0; font-size: 12.5px; padding: 8px 12px; margin: 0; border-top: 1px solid var(--line); line-height: 1.6; }
-@media (max-width: 1100px) { .rt-chat--preview { grid-template-columns: 220px 1fr min(52vw, 560px); } }
+@media (max-width: 1100px) {
+  /* tablette / petit portable en paysage : la preview prend tout l'écran comme un tiroir — fini le squeeze 3 colonnes */
+  .rt-chat--preview { grid-template-columns: 1fr; }
+  .rt-preview { position: fixed; inset: 0; z-index: 90; height: 100dvh; }
+}
 @media (max-width: 760px) {
   .rt-chat--preview { grid-template-columns: 1fr; }
   .rt-preview { position: fixed; inset: 0; z-index: 90; height: 100dvh; }
+}
+.rt-preview-frame--tablet { max-width: 768px; margin: 0 auto; border-inline: 1px solid var(--line); }
+.rt-preview-tvwrap { flex: 1; overflow: hidden; background: #05060a; position: relative; }
+.rt-preview-frame--tv { position: absolute; top: 0; left: 0; transform-origin: top left; border: 0; background: #fff; }
+.rt-preview-bar { overflow-x: auto; scrollbar-width: none; }
+.rt-preview-bar::-webkit-scrollbar { display: none; }
+@media (max-width: 760px) {
+  /* écrans tactiles : barre d'actions défilable, boutons plus gros, note masquée pour gagner la hauteur */
+  .rt-btn--sm { min-height: 38px; }
+  .rt-preview-note { display: none; }
 }
 .rt.zcs-light .rt-chat.rt-chat--preview { grid-template-columns: 284px 1fr min(44vw, 700px); }
 @media (max-width: 1100px) { .rt.zcs-light .rt-chat.rt-chat--preview { grid-template-columns: 240px 1fr min(52vw, 560px); } }

@@ -71,6 +71,12 @@
 | **Determinism** | seed من محتوى الصفحة (title+scrollH) — نفس الـreplay كل مرة | ✅ مقصود |
 | **ماشي فالـ/p/ pages** | الـreplay اليوم كاينة وبالعكس فالـchat preview فقط؛ /p/<id> تقدر تاخود نفس الحقنة بعد (option لاحق) | ⏳ option |
 
+**تحديث 2026-12-07 (batch 8-bis) «adaptive لكل الشاشات»**: طلبات المالك — Replay يخدم على **TV / mobile / PC / tablet**، وكل site/app/project لازم يكون متكيف. المنفذ:
+- `replay.ts`: **re-snapshot + restart على resize/orientation** · dpr cap 2 · **unit scale** (0.72→1.5) تجبر حجم الـcursors/badges على الشاشة · skip button **min-height 36px + tap** · chip يلتف لسطرين على شاشات ضيقة · **prefers-reduced-motion ⇒ الreplay ما يبدأش** · الـbadge ماشي فالـfull-width bars (nav) باش ما يغطي التيكستس.
+- **chat-client**: device modes جداد **⬜ tablet (768)** و **📺 TV (1920×1080 logical, مُصغّرة بـ ResizeObserver داخل اللوحة)** + الـpreview **تأخذ الشاشة كاملة كـoverlay على ≤1100px** (tablet) بدل الsqueeze 3-colonnes · barre الأزرار `overflow-x:auto` بدون scrollbar · note مخطية على ≤760px · boutons min-height 38px للمس.
+- **المواقع المنشورة /p/<id>**: `injectReplayButton` — الصفحة للزوار **حية 100%**؛ زر عائم «🎬 شاهد البناء — replay» (≥44px) يشعل الreplay على الطلب؛ skip يرجع **الزر**. ماشي auto-play — الزبون المدفوع ما يتضايقش.
+- **متبث بـPlaywright على 4 viewports** (390×844 · 834×1112 · 1280×800 · 1920×1080) × جوج modes (auto + fab): chip ظاهر ✓ · skip ⇒ canvas=0 والصفحة حية ✓ · fab يختفي/يرجع ✓ · **صفر console/pageerror** ✓ · `tsc` نظيف ✓.
+
 **متبث حيا (Playwright, file:// fixture — صفحة yacht حقيقية)**: veil الداكن · badge «1280×60» على nav · typewriter caret على H1 · 3 cursors توهج · chip + «تخطي» · صفر console/pageerror · skip ⇒ canvas زال، **الصفحة رجعت حية 100%** (screenshot بعد).
 
 ## ما اتنفذ فعلاً (متبث بالفحص)

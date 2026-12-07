@@ -667,7 +667,20 @@ export function ChatClient() {
   /* « شاهد الswarm يعاود يبني الموقع » — deterministic DOM replay of the built page (clean-room).
      ON = the iframe reloads with the replay player injected; OFF = back to the live page. */
   const [replayMode, setReplayMode] = useState(false);
-  const [previewDevice, setPreviewDevice] = useState<"desktop" | "phone">("desktop");
+  /* "TV" = a 1920×1080 logical viewport scaled down to fit the pane (dpr-safe), via ResizeObserver. */
+  const tvWrapRef = useRef<HTMLDivElement>(null);
+  const [tvScale, setTvScale] = useState(0.6);
+  const [previewDevice, setPreviewDevice] = useState<"desktop" | "phone" | "tablet" | "tv">("desktop");
+  useEffect(() => {
+    if (previewDevice !== "tv") return;
+    const el = tvWrapRef.current;
+    if (!el) return;
+    const update = () => setTvScale(Math.min(1, el.clientWidth / 1920));
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [previewDevice]);
   const [previewPublishing, setPreviewPublishing] = useState(false);
   const pendingSiteIds = useRef(new Set<string>());
   const autoOpenedId = useRef<string | null>(null);
@@ -1908,7 +1921,9 @@ export function ChatClient() {
             <b>🖥️ {preview.title}</b>
             <span className="rt-preview-spacer" />
             <button type="button" className="rt-btn rt-btn--sm" aria-pressed={previewDevice === "desktop"} onClick={() => setPreviewDevice("desktop")} title="حاسوب">🖥️</button>
+            <button type="button" className="rt-btn rt-btn--sm" aria-pressed={previewDevice === "tablet"} onClick={() => setPreviewDevice("tablet")} title="tablette">⬜</button>
             <button type="button" className="rt-btn rt-btn--sm" aria-pressed={previewDevice === "phone"} onClick={() => setPreviewDevice("phone")} title="هاتف">📱</button>
+            <button type="button" className="rt-btn rt-btn--sm" aria-pressed={previewDevice === "tv"} onClick={() => setPreviewDevice("tv")} title="تلفاز 1920×1080">📺</button>
             <button type="button" className="rt-btn rt-btn--sm" onClick={() => {
               const url = URL.createObjectURL(new Blob([preview.html], { type: "text/html" }));
               window.open(url, "_blank", "noopener");
@@ -1956,12 +1971,24 @@ export function ChatClient() {
             }}>💻 Installer</button>
             <button type="button" className="rt-btn rt-btn--sm" onClick={() => setPreviewOpen(false)} title="سكّر اللوحة">✕</button>
           </div>
-          <iframe
-            className={`rt-preview-frame${previewDevice === "phone" ? " rt-preview-frame--phone" : ""}`}
-            title={preview.title}
-            sandbox="allow-scripts allow-forms allow-popups"
-            srcDoc={replayMode ? injectReplay(preview.html) : preview.html}
-          />
+          {previewDevice === "tv" ? (
+            <div ref={tvWrapRef} className="rt-preview-tvwrap">
+              <iframe
+                className="rt-preview-frame rt-preview-frame--tv"
+                style={{ transform: `scale(${tvScale})`, width: 1920, height: 1080 }}
+                title={preview.title}
+                sandbox="allow-scripts allow-forms allow-popups"
+                srcDoc={replayMode ? injectReplay(preview.html) : preview.html}
+              />
+            </div>
+          ) : (
+            <iframe
+              className={`rt-preview-frame${previewDevice === "phone" ? " rt-preview-frame--phone" : previewDevice === "tablet" ? " rt-preview-frame--tablet" : ""}`}
+              title={preview.title}
+              sandbox="allow-scripts allow-forms allow-popups"
+              srcDoc={replayMode ? injectReplay(preview.html) : preview.html}
+            />
+          )}
           <p className="rt-preview-note">{replayMode ? "replay حتمي: الصفحة كتتعاود تبنى من DOM الحقيقي ديالها — ماشي وكلاء AI، لا snapshot مزور. Esc ولا «تخطي» يردك للحي." : "هادي معاينة حية ديال آخر مشروع تبنى — كمّل الهضرة في الشات وغادي يتحدث هنا بوحدو."}</p>
         </aside>
       ) : null}

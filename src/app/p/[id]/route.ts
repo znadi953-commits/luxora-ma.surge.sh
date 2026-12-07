@@ -1,3 +1,4 @@
+import { injectReplayButton } from "@/replay/replay";
 import { withNavScrollFix } from "@/router-ui/site-tools";
 import { withInstallableApp } from "@/router/pwa";
 import { isSiteId, readSite, siteDisabled, sitesOrigin, withStorageShim } from "@/router/sites";
@@ -37,7 +38,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   if (stored === null) return notFound();
   /* Toute page publiée est une app installable (Windows/Mac) : manifest,
      icônes, service worker et bouton d'installation injectés à la volée. */
-  const html = withNavScrollFix(withInstallableApp(stored, id));
+  /* Visitors get the live page; one floating «replay» button mounts the deterministic rebuild on demand. */
+  const html = injectReplayButton(withNavScrollFix(withInstallableApp(stored, id)));
 
   const headers: Record<string, string> = {
     "content-type": "text/html; charset=utf-8",
