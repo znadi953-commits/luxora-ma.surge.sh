@@ -3,6 +3,7 @@ import { zinjanStep } from "@/security/zinjan";
 import type { Feature } from "@/billing/catalog";
 import { chatSystemPrompt, cleanAssistant, creatorMode, DEV_CRAFT_INSTRUCTIONS, DEV_TRIGGER, INSTALLER_INSTRUCTIONS, INSTALLER_TRIGGER } from "@/router/creator";
 import { PRODUCTION_REALITY_INSTRUCTIONS } from "@/router/production-reality";
+import { resolveSitePhotos } from "@/generation/site-photos";
 import { filmLookSuffix } from "@/films/film-dna";
 import { isFilmStyleText, splitFilmStyle } from "@/films/films";
 import { routeChat, type ChatMessage } from "@/router/engine";
@@ -745,10 +746,21 @@ Avant toute action irréversible ou externe (envoi, paiement, publication, suppr
           answer += scanned.redacted;
           send({ type: "delta", text: scanned.redacted });
         };
-        for await (const event of routeChat(model, messages, { temperature, signal: request.signal, strong: builds, buffer: builds })) {
+        for await (const event of routeChat(model, messages, { temperature, signal: request.signal, strong: builds, buffer: builds || devWanted })) {
           if (event.type === "delta") { holdback += event.text; flushOutput(false); continue; }
           if (event.type === "error") failed = true;
           send(event);
+        }
+        /* 🖼️ Photos adaptées au sujet : répartit les jetons {{GEN:…}} en vraies images générées et
+           {{USER_PHOTO_n}} en photos du client optimisées (WebP) — avant que la page ne parte au navigateur. */
+        if (devWanted && answer.trim() && answer.includes("{{")) {
+          send({ type: "status", text: "🖼️ J'adapte les photos au sujet (génération + optimisation)…" });
+          try {
+            answer = await resolveSitePhotos(answer, lastTurn?.images ?? []);
+            holdback = answer; /* flushOutput(true) ne renvoie que la page résolue */
+          } catch (photoError) {
+            console.warn("[chat] photo resolution failed:", photoError instanceof Error ? photoError.message : photoError);
+          }
         }
         flushOutput(true);
         /* 🧠 Apprentissage de l'équipe Sites : la section « Leçons

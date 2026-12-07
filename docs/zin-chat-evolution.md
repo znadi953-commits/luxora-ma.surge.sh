@@ -111,6 +111,17 @@
 
 **الحدود**: ما كاينش UI admin تشوف منها الـleads (جدول Neon `dev/company_agent_leads` — الاستعلام لازم SQL أو نضيف صفحة لاحقة) · WhatsApp handoff **فاضي** فالـseed (ما عطاوش رقم — ما نختلقهو) · aucun prix/inventé · publishing الجمهور ديال الsite (/p/<id>) **بانتظار إذن المالك** (action publique) · photo installation Unsplash+ verification غير نهائية نقدر نبدل.
 
+## مصدر جديد (2026-12-08): «photos adapté**es* b chkel professional» (نفس سلوك «ha kat» agents)
+**طلب المالك**: chat/agent اللي كيصايبو sites/apps ما كيعطيوش photos مناسبة للsujet؛ خاص Zin يدي تصاوير ** адаптées فعلا** فالجوج ديال الحالات (generation + adaptation من عند الزبون).
+| القطعة | المنفذ | الحالة |
+|---|---|---|
+| **Generation للsujet** | builder يكتب jetons `{{GEN: وصف إنجليزي مفصل}}` (store بالأكثر **4 jetons/page**) — build_website + création virtuelle /api/router/chat (يتحتّمو: buffer=builds‖devWanted) | ✅ dev-verified (Gemini, ~14s/image) |
+| **Adaptation من عند الزبون** | jetons `{{USER_PHOTO_1..4}}`: sharp (EXIF/GPS striped؟ النص: auto-rotate 2000px WebP q82) — المستخدم image contentType يبقى safe | ✅ dev-verified |
+| **post-processing** | `src/generation/site-photos.ts` `resolveSitePhotos()` —يحل jetons قبل ما الDocument يوصل للمستخدم/لل/p/نشر (storeFreeMedia → Vercel Blob absolute URLs فprod) | ✅ tsc/test أخضرين |
+|**Fallback**: إذا GEN فشل، يتبدل بـ **placeholder SVG honnête** (ماشي لوجو MA، ماشي KL")، والتصويرotherapy Unsplash بقيت** fallback** بس إلا كان creation ولم يرفق الزبون صوراً | ✅ |
+**متبث**: résoudre jetons علي fixture حقيقي → `/api/free-media/site_*.webp` (GEN + USER) — صفر أخطاء؛ الprod عندو BLOB_READ_WRITE_TOKEN مشفّر (✓ verified عبر Vercel env)؛ local dev <محل> `.free-media/` (gitignored).
+**الحدود**: لازم الـbuilder يكتب jetons (ماشي 100% حتمي — إذا نساها: تبقى السابلاي dürüstUnsplash)؛ prod page /p/<id> (luxora-sites.vercel.app) ماشي link-backbone للـrelative /api/free-media — prod uses Blob absolute so OK؛ local publish لاحقا=God's job.
+
 ## ما اتنفذ فعلاً (متبث بالفحص)
 
 1. **b290330** — `src/router/engine.ts`: `REASONING_MARK` + `reasoningBudget()` (floor 1024 على نماذج reasoning)؛

@@ -8,6 +8,8 @@ import { brainText, siteBrain } from "@/brain/site";
 import { GOALS, GPUS, MODELS, planBrain } from "@/brain/openmodel";
 import { formatRuns, improveSkill, learnSkill, listLearned, matchLearned, recallRuns, recordUse, retireSkill } from "@/skills/learn";
 import { storeFreeMedia } from "@/generation/free/results";
+import { resolveSitePhotos } from "@/generation/site-photos";
+import { SITE_PHOTO_RULES } from "@/router/creator";
 import { FILM_FORMATS, filmBrief, libraryStyleText, type FilmFormat, type LibraryStyle } from "@/films/films";
 import { cleanVoice, instaSystemPrompt } from "@/insta/prompt";
 /* the fixtures are a fact about the world: the tool, the page and the face read them from one place */
@@ -280,19 +282,28 @@ export const TOOLS: Tool[] = [
     name: "build_website",
     label: "Building a website",
     signature: '{"brief": "what to build: purpose, sections, style, content, language"}',
-    description: "Builds anything that runs in a browser, as one HTML/CSS/JS file with a live preview and a Publish button: a business site, a landing page, a portfolio, a shop, a dashboard, a calculator, a booking form, a small game, an internal tool. If the user attached a screenshot, the builder sees it and follows that design. Write a full brief: purpose, every section, real texts in the user's language, colours, and how each button should behave. Never answer \"I cannot build apps\" — this builds them.",
+    description: "Builds anything that runs in a browser, as one HTML/CSS/JS file with a live preview and a Publish button: a business site, a landing page, a portfolio, a shop, a dashboard, a calculator, a booking form, a small game, an internal tool. If the user attached a screenshot, the builder sees it and follows that design. Write a full brief: purpose, every section, real texts in the user's language, colours, and how each button should behave. Photos: the client's attachments become {{USER_PHOTO_1}}… tokens (replaced server-side by optimized WebP images); otherwise use 2-5 {{GEN: detailed English prompt}} tokens, which are replaced server-side by real images generated for the subject. Never invent image URLs. Never answer \"I cannot build apps\" — this builds them.",
     cost: () => [{ feature: "site" }],
     needs: 120,
     run: async (args, context) => {
       const brief = str(args.brief, 6000);
       if (!brief) return { ok: false, forModel: "Error: empty brief.", summary: "No brief" };
       const messages: ChatMessage[] = [
-        { role: "system", content: chatSystemPrompt("site", null) },
+        { role: "system", content: `${chatSystemPrompt("site", null)}\n\n${SITE_PHOTO_RULES}` },
         { role: "user", content: brief, ...(context.images.length ? { images: context.images.slice(0, 4) } : {}) },
       ];
       const answer = await routeChatComplete("auto", messages, { signal: context.signal });
       const match = /```html[^\n]*\n([\s\S]*?)(?:```|$)/i.exec(answer.content);
-      const html = match?.[1]?.trim() ?? "";
+      let html = match?.[1]?.trim() ?? "";
+      /* resolve photo tokens server-side: generated images for the subject + the client's
+         attachments, adapted professionally (WebP, 2000px, no EXIF) — before the preview or publish. */
+      if (html) {
+        try {
+          html = await resolveSitePhotos(html, context.images);
+        } catch (error) {
+          console.warn("[build_website] photo resolution failed:", error instanceof Error ? error.message : error);
+        }
+      }
       if (!/<html|<body|<!doctype/i.test(html)) return { ok: false, forModel: "The builder did not return a page. Try again with a clearer brief.", summary: "No page" };
       const title = /<title>([^<]{1,120})<\/title>/i.exec(html)?.[1]?.trim() ?? "Website";
       return {
