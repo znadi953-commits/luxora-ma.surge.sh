@@ -1579,3 +1579,13 @@ Owner: «FI LIVE OLA APPEL BGHIRA BI NAFS FIKRA O STYL OCONCEPTE DYRAH CLAUD» �
 - `scripts/preflight.mjs` + `npm run preflight`: tsc (حقيقي — أي سطر `error TS` = FAIL، ماشي `$?` ديال head اللي كان يلبس PASS دايما) · envelope regression (13/13) · وجود scripts الملفات الحراس (envelope.ts/audit.ts/tracker/journal) · **scan للملفات المتتبعة على أنماط مفاتيح** (sk-/AIza/ghp_/xox*) · `LIVE=1`: prod /live = 200 + segments≥3.
 - النتيجة: PASS offline و **PASS بـ LIVE=1** (prod segments=4). ما حطيتهاش فـ CI — المالك ما طلبش، وهاد الشي يتدار يدويا قبل كل deploy.
 - GitHub: commit جاي. prod مزال على `luxora-studio-q325c6n1p` (preflight ما تبدلش كود المنتج — لا داعي لـ redeploy).
+
+## 2026-12-07 (evolution d) — batch 4: mattpocock/skills فالـ chat (66a0b4d)
+المالك: «HADI THAYA INTEGREHA M3A CHAT» — دمج مهارات Matt Pocock (agent engineering, ماشي vibe coding) متكيّفة:
+- **`/grill`** (human-invoked): مقابلة قبل البناء — 3–7 أسئلة حادة تحدد شنو يتبدل بالضبط (scope · مستخدم النتيجة · data · القيود · شكل «done»)؛ ماشي يجاوب ويعمر فنفس الجولة؛ إلا عرف الجواب من المحادثة يقول «سأفترض …» بدل ما يسول.
+- **`/spec`** (من to-spec): الهدف بجملة · المستخدم واللحظة · القيود (stack/budget/deadline) · **معايير قبول كلها checkable وكيف تتثبت** · out-of-scope صريح · أخطر رهان + شنو كايدحضه؛ أي حاجة ناقصة = «[à confirmer: …]» ماشي اختراع.
+- **`/tdd`** (من tdd skill): أحمر → أخضر → refactor **بالتنفيذ** عبر run_code؛ إلا تعذر التشغيل كايسلم الاختبار marki «ما تخدمش» — ماشي red/green ملفّقين.
+- **`docs/zin-glossary.md`** (من domain modeling / GLOSSARY): المعجم المشترك — Agent/Tool/Code/Skill/envelope fidelity/Proof/Charge/Darija-first… + جدول **human-invoked (codes)** vs **agent-autonomous (chat-skills/learned/audit/preflight)**.
+- عددها ولّات **15 code، بلا duplicates** — selftest `/api/codes?selftest=1`: **19/19 pass فprod** بعد deploy (luxora-studio-4b331rv73، alias blush). GitHub push ✔.
+- **ماشي منفذ**: «not vibe coding» كسياسة عامة ماشي automatic enforcement فالملفات — غير بالانضباط فالـcodes + preflight؛ install ديال `npx skills@latest add mattpocock/skills` **ما ديرتوش** (ماشي git تبعنا، وماشي عندي حق أحط أي skill فيه بحالها فالسيت من برّا؛ أي skill lib خارجية تدخل بالتسلسل: قراءة → تكييف → gate → journal).
+- preflight PASS قبل commit. /live id=8 مزال ماتسمعش من المالك (عالق من ذي قبل).
