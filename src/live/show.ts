@@ -149,15 +149,16 @@ function sanitizeSegments(raw: unknown, stats: StatsBundle): LiveSegment[] {
 
 /** فالباك جاهز إلا الموديل ما جاوبش — حلقة محترمة بمحتوى عام، بلا أرقام. */
 function fallbackShow(): { topic: string; segments: LiveSegment[] } {
-  const raw: { agent: LiveAgent; say: string; seconds: number }[] = [
-
-      { agent: "ops", say: "صباح الخير. اللي منشور كايتتبع، واللي موقوف لخاطر ما خلصش — خاصنا نكونوا شفافين: الإحصائيات كاملة فلوحة الـAdmin.", seconds: 14 },
-      { agent: "researcher", say: "الملاحظة ديال هاد السيمانة: الفيديو القصير كيتقرا بالكتف ماشي بالعين. الـhook خاصو يكون واضح فالاول ثانيتين ولا الـaudience غادية.", seconds: 15 },
-      { agent: "strategist", say: "الخطة ديالنا بسيطة: فيلم زاخر لـlaunch، نشر حي للمنشورات، ومراجعة أسبوعية كايت learning. ماشي كميات — انتظام.", seconds: 14 },
-      { agent: "editor", say: "القاعدة ديالي اليوم: اقتطاع الكلمات الزايدة. أي جملة بلا معلومة هي ضوضاء — وحتى call-to-action خاصو يكون واحد ماشي ثلاثة.", seconds: 13 },
-      { agent: "ops", say: "الحلقة تتجدد كل 6 ساعات — الأرقام ديالكم ديما من الاستوديو الحقيقي. شكرًا لي كتبع المباشر.", seconds: 12 },
+  /* كيطيح غير إلا فشل الموديل جوج مرات — بحال ما كونش fallback «بارد» بل سكريبت ديال استوديو:
+     say بحال الشات (Latin)، saySpeak بحال التلفزة (عربية سليمة) — الأصوات ديما mzyana. */
+  const raw: { agent: LiveAgent; say: string; saySpeak: string; seconds: number }[] = [
+    { agent: "ops", say: "sbah l-khir. nta f Zin Live — ops, researcher, strategist, w editor. stats ta3na ma hiya chi khtra3: mcha3 f l-dashboard.", saySpeak: "صباح الخير. نتا فالزن لايف — أوبس، ريسيرشر، ستراتيجي، وإيديتر. الإحصائيات ديالنا ماشي اختراع: كاينة فاللوحة.", seconds: 14 },
+    { agent: "researcher", say: "l-mula7ada dial had l-simana: l-video l-qsir kayt9ra b l-ktaaf, ma chi b l-3in. l-hook khas ykoun wad7 f l-wal.", saySpeak: "الملاحظة ديال هاد السيمانة: الفيديو القصير كيتقرا بالكتف ماشي بالعين. الـhook خاصو يكون واضح فالاول.", seconds: 14 },
+    { agent: "strategist", say: "l-plan dialna bssit: film wa7d l-launch, nchrou menchour ma3 l-ejma3a, w moraja3a simanatiya. ma kaynch l-kammiyat — kayn l-intizam.", saySpeak: "الخطة ديالنا بسيطة: فيلم واحد للإطلاق، منشورات حية كل أسبوع، ومراجعة أسبوعية. ما كاينش الكميات — كاين الانتظام.", seconds: 14 },
+    { agent: "editor", say: "l-qa3ida dial elyam: 9ta3 l-kelmat zayda. ay jomla bla 3loomat hiya dowsha — w hatta l-call-to-action khas ykoun wa7ed, ma chi tlata.", saySpeak: "القاعدة ديال اليوم: اقتطاع الكلمات الزائدة. أي جملة بلا معلومة هي ضوضاء — وحتى الـcall-to-action خاصو يكون واحد ماشي ثلاثة.", seconds: 13 },
+    { agent: "ops", say: "l-حلqa katjaddad kol 6 sa3at — stats ta3na mn l-site ha9i9i. choukran lkol l-حاضر.", saySpeak: "الحلقة تتجدد كل ست ساعات — الأرقام ديالنا من الاستوديو الحقيقي. شكراً للحاضرين.", seconds: 12 },
   ];
-  return { topic: "الاستوديو دابا — شنو كاين فالرادار", segments: raw.map((segment) => ({ ...segment, saySpeak: segment.say })) };
+  return { topic: "stand-up dial l-youm f l-studio", segments: raw.map((segment) => ({ ...segment })) };
 }
 
 const SHOW_SYSTEM = `You are the studio's internal morning stand-up, performed by four Zin agents: ops (published sites & leads), researcher (market & formats), strategist (offers & content plan), editor (copy quality). Given REAL studio stats JSON, write the 90-second stand-up in MOROCCAN DARIJA written in LATIN letters — exactly like Moroccans text in chats ("salam khoti", "wach kayn", "nharkom sa3id"), French/Arabic words allowed mixed in, first person plural "hna/nous", concrete and useful, each agent speaks ONCE, 15–35 words each.
@@ -172,37 +173,48 @@ export async function generateShow(): Promise<LiveShow> {
   const stats = await studioStats();
   let topic = "";
   let segments: LiveSegment[] = [];
-  try {
-    const done = await routeChatComplete(
-      "auto",
-      [
-        { role: "system", content: SHOW_SYSTEM },
-        { role: "user", content: `Studio stats right now:\n${JSON.stringify(stats, null, 1)}` },
-      ],
-      { temperature: 0.75, maxTokens: 1400, strong: true, skipArabicDemotion: true },
-    );
-    const match = /\{[\s\S]*\}/.exec(done.content);
-    const parsed = match ? (JSON.parse(match[0]) as { topic?: unknown; segments?: unknown }) : null;
-    const rawTopic = String(parsed?.topic ?? "").replace(/\s+/g, " ").trim().slice(0, MAX_TOPIC);
-    topic = rawTopic && numbersMatchStats(rawTopic, stats) ? rawTopic : "الاستوديو دابا — شنو كاين فالرادار";
-    segments = sanitizeSegments(parsed?.segments, stats);
-    if (segments.length < 3) {
-      const rawDbg = Array.isArray(parsed?.segments)
-        ? (parsed.segments as { agent?: unknown; say?: unknown; saySpeak?: unknown }[]).map((s) => ({
-            agent: String(s?.agent ?? ""),
-            say: String(s?.say ?? "").slice(0, 70),
-            speak: String(s?.saySpeak ?? "").slice(0, 70),
-          }))
-        : null;
-      console.warn("[live] few segments kept:", segments.length, "model raw:", JSON.stringify(rawDbg));
+  /* جوج محاولات — الموديل كيعطي أحياناً جواب خاوي (logs: «few segments kept: 0 model raw: null») */
+  for (let attempt = 1; attempt <= 2 && segments.length < 3; attempt++) {
+    try {
+      const done = await routeChatComplete(
+        "auto",
+        [
+          { role: "system", content: SHOW_SYSTEM },
+          { role: "user", content: `Studio stats right now:\n${JSON.stringify(stats, null, 1)}` },
+        ],
+        { temperature: 0.75, maxTokens: 1400, strong: true, skipArabicDemotion: true },
+      );
+      const match = /\{[\s\S]*\}/.exec(done.content);
+      const parsed = match ? (JSON.parse(match[0]) as { topic?: unknown; segments?: unknown }) : null;
+      if (!parsed) {
+        console.warn("[live] attempt", attempt, "no JSON — head:", String(done.content ?? "").slice(0, 120));
+        continue;
+      }
+      const rawTopic = String(parsed.topic ?? "").replace(/\s+/g, " ").trim().slice(0, MAX_TOPIC);
+      const attemptTopic = rawTopic && numbersMatchStats(rawTopic, stats) ? rawTopic : "stand-up dial l-youm f l-studio";
+      const attemptSegments = sanitizeSegments(parsed.segments, stats);
+      if (attemptSegments.length < 3) {
+        const rawDbg = Array.isArray(parsed.segments)
+          ? (parsed.segments as { agent?: unknown; say?: unknown; saySpeak?: unknown }[]).map((s) => ({
+              agent: String(s?.agent ?? ""),
+              say: String(s?.say ?? "").slice(0, 70),
+              speak: String(s?.saySpeak ?? "").slice(0, 70),
+            }))
+          : null;
+        console.warn("[live] attempt", attempt, "segments rejected:", attemptSegments.length, "raw:", JSON.stringify(rawDbg));
+        continue;
+      }
+      topic = attemptTopic;
+      segments = attemptSegments;
+    } catch (error) {
+      console.warn("[live] attempt", attempt, "failed:", error instanceof Error ? error.message : error);
     }
-  } catch (error) {
-    console.warn("[live] show generation failed, using fallback:", error instanceof Error ? error.message : error);
   }
-  if (!topic || segments.length < 3) {
+  if (!segments.length) {
+    console.warn("[live] model unreachable twice — using curated fallback");
     const fb = fallbackShow();
-    topic = topic || fb.topic;
-    segments = segments.length >= 3 ? segments : fb.segments;
+    topic = fb.topic;
+    segments = fb.segments;
   }
   const durationSec = segments.reduce((sum, segment) => sum + segment.seconds, 0);
   const rows = await query<{ id: string; created_at: string }>(
