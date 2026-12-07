@@ -1651,7 +1651,7 @@ Owner: «FI LIVE OLA APPEL BGHIRA BI NAFS FIKRA O STYL OCONCEPTE DYRAH CLAUD» �
 ## 2026-12-08 — batch 11c: «Adapté li hado fi sit» مع صاور مرفقة فـ<<Auto>> mode — DEV_TRIGGER ماشدّتش intent
 الصورة اللي بعث المالك تثبت: mode=**Auto** (ماشي Site/App)، 3 صاور sneakers مرفقة، الجملة «Adapter li hado fi sit». DEV_TRIGGER كان فيها غير: verbs (crée|sawb|dir…) مافيهاش **adapt**، وobjects مافيهاش **sit** (Darija/français transliteration) → devWanted=false → لا system prompt ديال creation، لا SITE_PHOTO_RULES، لا buffer (مايتभरم حتى token)، والرزولوشن ماتفعّلش. يعني الخدمة كلها مانشراتش.
 **الإصلاح**: DEV_TRIGGER زد فيها verbe `adapt\w*` (Adapter/adaptez/adapti/adapté…) والobject `sit\b` + `mo9i3` وبسلسلات للسطر الأول والثاني. باش الجملة «Adapter li hado fi sit» تشد creation intent فـ mode Auto — الصاور يتخلو تلقائياً للموديل (Gemini عبر vision) و**الرزولوشن** يخدم.
-**ماشي robost 100%**: owners خاصو يبقى يكتب «Adapté» أو أي verb واضح ولا يختار مود **Site / App** مباشرة للضمان القصوى. **Deploy/push جايين**.
+**ماشي robust 100%**: إذا المالك كتب شي tense غريب خارج اللائحة، الأضمن يبقا يختار مود **Site / App** مباشرة. **منشور**: prod `luxora-studio-7nshidmro` (alias blush، 2026-12-08) + push origin/main (`c1b8a73`)؛ prod smoke / · /login · /c/marocsolar · /api/health → 200.
 
 ## 2026-12-08 — batch 11b: فشل مبلّغ من المالك «3tayto photo o galt lih adaptéhom fi sit ma adaptahomch» — الأسباب والإصلاح
 3 أسباب وجدوا (ماشي prompt فقط):
