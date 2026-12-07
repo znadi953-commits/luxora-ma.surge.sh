@@ -1599,3 +1599,10 @@ Owner: «FI LIVE OLA APPEL BGHIRA BI NAFS FIKRA O STYL OCONCEPTE DYRAH CLAUD» �
 - **To unblock**: token بـ`repo`+`workflow` (GitHub PAT) → نpushيو ci.yml → كل PR تيجي بـchecks (tsc + envelope + preflight) تلقائياً. واحد من هادشي باش «y-testi-ihom b rassou» يبقى موعود حتى يتقرب للمالك.
 - **prod**: deploy **luxora-studio-m7rebxgd8** (alias blush) فيها الأداة — بالـadmin gate بصراحة: **prod مافيهش GITHUB_TOKEN** → tool كيفيد بوضوح «token missing» ماشي يكذب؛ المالك زيد token فـVercel env إلا بغا writer فprod.
 - **PR #2 باق open** — المالك هو إلّي يمرج. ماشي أنا.
+
+## 2026-12-07 (evolution f) — batch 6: 4 الـ"oyob" ديال المالك — تمحيص + repo_doctor `index`
+المالك: «Hado huma l-3oyob LI NA9SINA FI CHAT» — l4 claims dyal "extended context / 20-step CoT / artifacts / browser agent".
+- **تمحيص صادق فالـtracker**: (1) 1M tokens مستحيل — موجود: compactHistory · ctx_docs · graph؛ **جديد**: `repo_doctor index` (خريطة كاملة 1563 ملف/27MB + hits مسلسلة؛ excerpts بـ read) — فعليا «connais le repo whole + lit les windows» ماشي «1M context». (2) «Zero-Shot Bug-Free» مرفوض كعبارة — الانضباط: /grill→/spec→/tdd + aegis proof + verifyClaims؛ ماشي planner مزور. (3) Artifacts/sandbox كاينة: run_code (locked, 4s) + sessions + artifacts + /p/<id> — ماكاينش شي كان خاص ندير. (4) Browser navigation مستحيل فـserverless prod بلا browser farm — البديل الصادق: read_url/web_search/api_call (docs حديثة + APIs حقيقية لحظيا).
+- **repo_doctor index مُحقق حيا** (dev → GitHub API): tree recursive · junk filter (binaries/locks/node_modules) · scoring بالـquery (tokens، stop-list FR/EN) · top-30 hits · top-level map + byte totals + `TREE TRUNCATED` إلا قس GitHub الـtree. مثال: query "envelope fidelity tool args" ← لقط envelope.ts فالـhits ✓. بـ `shrinkToolText` (6k) أكتنس الـmap حتى 5.4k — يبقى readable.
+- prod مافيهش GITHUB_TOKEN → status/index يقولو «token missing» بوضوح.
+- **tsc نظيف** · preflight PASS · commit جا جاي + deploy + push.

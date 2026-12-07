@@ -38,6 +38,16 @@
 | **Proof pointer داخ PR** | كل PR من doctor: title/finding/verification/checklist مراجعة بشرية + ماشي merge — والـaudit trail (`agent_audit`) يسجل كل عملية | ✅ متبث |
 | **Preuve vivante** | PR #2: `docs/repo-doctor.md` ouvert عبر نفس المسار prod (admin gate → branch → PR) — https://github.com/znadi953-commits/luxora-ma.surge.sh/pull/2 | ✅ ouvert |
 
+## مصدر جديد (2026-12-07): l'owner: «Hado huma l-3oyob LI NA9SINA FI CHAT» — 4 claims تسويقية تُفحصed بصراحة
+| الـclaim | فين فوقي (الواقع) | شنو زدنا دابا | الحكم |
+|---|---|---|---|
+| **1. Extended Context (ملايين tokens)** | مستحيل حرفي — حتى مدل ما يقرأش 1M tokens ديالنا. الموجود قبل: `compactHistory` (جدل الـfolding) · `ctx_docs`/`ctx_chunks` (كتب 300k حرف تُقرأ بـ 8k window مع coverage reported) · knowledge-graph | **جديد**: `repo_doctor index` (action=index) — خريطة كاملة للريبو (1563 ملف نصي · 27 MB — مفلترة binaries/locks) + hits مسلسلة بالسكور للـquery (ex: «envelope fidelity» لقط `src/agent/envelope.ts` ✓) + المالك يقرا files action=read؛ map-first/on-demand windows ماشي 1M — coverage مصرّح | ✅ مفيد حقيقي · ❌ ماشي كما الحلم |
+| **2. 20-step CoT / Zero-Shot Bug-Free** | «Zero-Shot Bug-Free» **مستحيل** — لا كود بلا bugs. الموجود قبل: `/deep` (phases مرئية) · `task_plan` (multi-turn steps) · `reason_deep` (tensions) · `critic` + `aegis` proof + `verifyClaims` (لا «Done» بلا فحص على الأثر) | الانضباط الموجود ربطناه: `/grill` → `/spec` → `/tdd` (tests تُنفذ) — **المنعطف = process ماشي promise**؛ ما زدتش planner مزور لنفسو | ✅ موجود + مقوّى بالـcodes · ❌ عبارة «bug-free» مرفوضة |
+| **3. Artifacts & Live Sandbox** | `run_code` sandbox حقيقي مقفل (no network, 4s, no env) · sessions (notebook عبر الأيام) · artifacts (site/image/video تُعاين فـchat) · `/p/<id>` publish · films | ماشي ناقص حيت كاينة، منعتهاش باش نبان productive بلا جدوى | ✅ موجود · ماكاينش prior missing |
+| **4. Browser navigation** | serverless prod ماكايطلعش Playwright لكل request (لا binaries على Vercel، ولا budget). الموجود: `read_url` (صفحة حية كاملة) · `web_search` · `api_call`/`data_api` (APIs حقيقية بزمن حقيقي + results فالـanswer) — هادشي = «يشوف docs جداد ويجرب APIs لحظيا» بصدق | ماشي زدنا browser automation — **لا يمكن** فهاد البنية؛ الموعود بصراحة: عبر tools حقيقية ماشي DOM automation | ✅ بأدوات حقيقية · ❌ scraping/automation SD بقراء |
+
+**الخلاصة للمالك**: من لويبان 4= total، ~3 موجودة فالسيت بصُور متكيفة (موثقة فوقها بلا زيادات مفتعلة)؛ الجديد الوحيد = whole-repo mode (`index`). أي واحد كيقولك «1M tokens / bug-free / browser agent» بلا prefixes ⟹ marketing.
+
 ## ما اتنفذ فعلاً (متبث بالفحص)
 
 1. **b290330** — `src/router/engine.ts`: `REASONING_MARK` + `reasoningBudget()` (floor 1024 على نماذج reasoning)؛

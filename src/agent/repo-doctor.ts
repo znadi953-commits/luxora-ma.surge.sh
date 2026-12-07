@@ -12,6 +12,10 @@
      the doctor may only CREATE a missing workflow (the bootstrap) — never edit an existing one,
      so the agent cannot rewrite its own gate.
    - ≤ 8 files per PR, ≤ 80 KB each — reviewable, never a mega-dump.
+   - action=index is the whole-repository MODE, honestly: a compressed map of the entire tree
+     (dirs + byte totals, truncated flag if GitHub cut the tree) plus the paths that best match
+     YOUR query, ranked — then the agent reads what it needs with action=read. Not a 1M-token
+     context: the map + on-demand windows, with coverage stated.
    - CI on the PR is the "testing it itself" step: tsc + envelope regression + preflight.
    - Every action lands in agent_audit. If anything is missing (token, repo, admin), it says so. */
 
@@ -73,10 +77,11 @@ function validPath(path: string): string | null {
 export const repoDoctorTool: Tool = {
   name: "repo_doctor",
   label: "Repo doctor (this studio's repo)",
-  signature: '{"action": "status | read | patch", "path": "repo-relative file path (read)", "files": [{"path": "...", "content": "..."}], "title": "PR title (patch)", "body": "PR body (patch)", "branch": "optional branch name"}',
+  signature: '{"action": "status | index | read | patch", "query": "what you want to understand (index)", "path": "repo-relative file path (read)", "files": [{"path": "...", "content": "..."}], "title": "PR title (patch)", "body": "PR body (patch)", "branch": "optional branch name"}',
   description:
-    "The autonomous code agent for THIS studio's own repository on GitHub (admin only). Three actions: " +
+    "The autonomous code agent for THIS studio's own repository on GitHub (admin only). Four actions: " +
     "status — repo health: default branch, last commits, whether CI runs on PRs, token readiness; " +
+    "index — the WHOLE-repository mode: a compressed map of the entire tree plus the paths that best match your query, ranked by relevance (use it BEFORE read when you need the lay of the land); " +
     "read — the full content of one file so YOU (the agent) can inspect it; " +
     "patch — you propose the fix as complete file contents; the tool creates a BRANCH, commits them, and opens a PULL REQUEST with the finding, the fix and the verification. GitHub CI runs tsc + the envelope regression suite + preflight on the PR. The tool NEVER merges to main and never edits .github/workflows; the owner merges after review. Use it when the owner asks you to fix, clean or improve the codebase. Read first, patch second; never patch blind.",
   cost: () => [],
@@ -108,6 +113,67 @@ export const repoDoctorTool: Tool = {
         forModel: `repo: ${REPO}\ndefault branch: ${base}\nlast push: ${repo.pushed_at ?? "?"}\nlatest commits:\n${list.map((line) => `  ${line}`).join("\n") || "  (none)"}\nCI workflows on ${base}: ${ci}\n\nTo inspect a file: action=read, path=... ; to propose a fix: action=patch with files[], title, body. PRs get CI (tsc + envelope regression + preflight) automatically once .github/workflows exists.`,
         summary: `status · CI: ${ci === "none" ? "not configured yet" : ci}`,
       };
+    }
+
+    if (action === "index") {
+      const queryText = typeof args.query === "string" ? args.query.trim().slice(0, 400) : "";
+      const ref = await gh(`/repos/${REPO}/git/ref/heads/main`, token);
+      if (ref.status !== 200) return { ok: false, forModel: `${ghError(ref)}. No change was made.`, summary: `index ${ref.status}` };
+      const mainSha = (ref.json as { object?: { sha?: string } }).object?.sha ?? "main";
+      const tree = await gh(`/repos/${REPO}/git/trees/${mainSha}?recursive=1`, token);
+      if (tree.status !== 200) return { ok: false, forModel: `${ghError(tree)}. No change was made.`, summary: `index ${tree.status}` };
+      const data = tree.json as { tree?: Array<{ path?: string; type?: string; size?: number }>; truncated?: boolean };
+      const JUNK = /(^|\/)(node_modules|\.next|\.git|dist|out|uploads|coverage|build|\.turbo)(\/|$)|\.(png|jpe?g|gif|webp|ico|mp4|mp3|wav|woff2?|ttf|eot|zip|pdf|map|lock)$|^package-lock\.json$|^pnpm-lock\.yaml$/i;
+      const blobs = (data.tree ?? []).filter((entry) => entry.type === "blob" && entry.path && !JUNK.test(entry.path));
+      const totalBytes = blobs.reduce((sum, entry) => sum + (entry.size ?? 0), 0);
+
+      /* ranked hits for the query — the agent then pulls windows with action=read */
+      const STOP = new Set(["the", "and", "for", "with", "this", "that", "from", "dans", "pour", "avec", "une", "des", "les", "sur", "qui", "que", "est", "comment", "code", "file", "fichiers", "projet", "site"]);
+      const tokens = (queryText.toLowerCase().match(/[a-z0-9\u0600-\u06FF]{3,}/g) ?? []).filter((token) => !STOP.has(token));
+      const scored = blobs
+        .map((entry) => {
+          const path = (entry.path ?? "").toLowerCase();
+          let score = 0;
+          for (const token of tokens) {
+            if (path.includes(token)) score += path.endsWith(token) || path.includes(`/${token}`) || path.includes(`.${token}`) ? 4 : 2;
+          }
+          /* source files outrank docs when the query smells like code */
+          if (/\.(ts|tsx|js|mjs)$/.test(path)) score += 1;
+          return { path: entry.path ?? "", size: entry.size ?? 0, score };
+        })
+        .filter((entry) => entry.score > 0)
+        .sort((a, b) => b.score - a.score || a.size - b.size)
+        .slice(0, 30);
+
+      /* compressed map: top-level dirs with file counts + bytes */
+      const dirs = new Map<string, { files: number; bytes: number }>();
+      for (const entry of blobs) {
+        const top = (entry.path ?? "").split("/")[0] || "(root)";
+        const slot = dirs.get(top) ?? { files: 0, bytes: 0 };
+        slot.files += 1;
+        slot.bytes += entry.size ?? 0;
+        dirs.set(top, slot);
+      }
+      const dirLines = [...dirs.entries()]
+        .sort((a, b) => b[1].bytes - a[1].bytes)
+        .map(([dir, slot]) => `  ${dir}/ — ${slot.files} files · ${(slot.bytes / 1024).toFixed(0)} KB`);
+
+      const hits = scored.map((entry) => `  ${String(entry.score).padStart(2)}× ${entry.path} (${(entry.size / 1024).toFixed(1)} KB)`);
+      const head = `repo map — ${REPO} @ main (${mainSha.slice(0, 7)})
+${blobs.length} text files · ${(totalBytes / 1024).toFixed(0)} KB total${data.truncated ? " · TREE TRUNCATED BY GITHUB — coverage is partial" : ""}
+
+top-level map:
+${dirLines.join("\n")}
+`;
+      const body = scored.length
+        ? `ranked for "${queryText}":
+${hits.join("\n")}
+
+Now read what you need with action=read (one file per call). Answer with the files you actually read — cite paths, and say when the map is all you have.`
+        : `no path matched "${queryText || "(empty query)"}" — try a different query (feature name, domain word), or action=read a known path. The map above is what exists.`;
+      await auditSensitive({ userId: context.userId, deviceId: context.deviceId, tool: "repo_doctor", args: { action: "index", query: queryText }, ok: true, ms: 0, ask: queryText });
+      return { ok: true, forModel: `${head}
+${body}`.slice(0, 5_400), summary: `index · ${blobs.length} files mapped · ${scored.length} ranked${data.truncated ? " · truncated" : ""}` };
     }
 
     if (action === "read") {
