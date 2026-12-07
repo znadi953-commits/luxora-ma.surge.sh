@@ -1,0 +1,46 @@
+# Zin Chat — سجل التطور (Evolution Ledger)
+
+> المنهج: المالك كيعطي تيكنيكات/مصادر/سكيسات → كنقتبس الدرس ديالهم (ماكانسخوهش) →
+> كنكيّفو للبنية ديال Zin → **نتبث بالفحص** → commit → journal. أي درس ماتنقلش لـ
+> كود إلا ما كان (أ) آمن (ماشي هجوم حي)، (ب) deterministic قدر الإمكان، (ج) مرتبط بمشكل حقيقي ديال Zin.
+>
+> ملاحظة على الحالة: المالك ما جاوبش على 3 أسئلة (طريقة تقديم المصادر / المحور الأول / واش نحتفظ بهاد الملف)
+> — افترضنا: المصادر تتلقا يدويا هنا فالمحادثة، التنفيد بالتدريج من الأكثر أمانا، وهاد الملف مقبول كمtracker
+> (ماشي وثيقة رسمية — مجرد سردين داخلي). كل حاجة هنا **متبثة بالكود** ماشي بالكلام.
+
+## المصادر المقروءة حتى الآن (جلسة 2026-12-07)
+
+| المصدر (كما تلقا) | الدرس اللي ينتقل | الرد فـ Zin | الحالة |
+|---|---|---|---|
+| **RedMuse** (skill pack للpentest — mkazmıyorه) | skills معيارية + tiers (core vs lab) + بوابة تصريح (scope/auth مسجلة قبل أي فحص فعال) + validate-then-report + diff scans | Zin عنده أصلا `src/router/chat-skills.ts` (skill registry) و `script-guard`. **المفروض**: طبقة authorization/audit صريحة لأي سكيس side-effecting (shell/make_tool/publish) بحال البوابة ديالو | مخطط — ماشي منفذ (خاص design آمن أولاً) |
+| **MuseFactory** (مصنع برمجيات بـ Erlang/OTP concepts) | ملفات/ماركون كـ queue دائمة · مهمة وحدة فكل cycle · mutex + checkpoint state machine · **crash-only idempotent recovery** (run-ids متتابعة) · supervisor منفصل عن workers · مراجعة بcontext جديد · liveness tick ضد "الموت الصامت" | Zin عندو steps/retry/fallback فـ engine + `/runs` history. **المفروض**: supervisor/watchdog pattern للـ agent runs + idempotency keys للأدوات ذات الأثر (charge/publish/make_tool) | مخطط — ماشي منفذ |
+| **Muse-Glimmer 30B (ROCm / RTX 5090)** ("Qwen3.6/Meta" repos، hardware) | نماذج الـ reasoning تصرف ~256 token "تفكير" قبل أول مخرج · **max_tokens < 1024 = جواب خاوي** · prefix caching economics · slot/context budgeting · نشر النتايج "Not supported" كأرصدة | **منفذ**: `reasoningBudget()` فـ `src/router/engine.ts` — أي حد صريح < 1024 على موديل فئة thinking ترفع تلقائياً؛ محتواش | ✅ b290330 |
+| **muse-spark-identity-substitution-repro** | envelope ديال الطلب يبدل stochastic argument values (ملف قريب بدل المطلوب — 80/80 نظيف neutral مقابل 12/12 غلط بـ OpenCode envelope)· validate tool args مستقلاً عن النموذج | **منفذ**: `src/agent/envelope.ts` — فحص deterministic للـ args ضد corpus الحقيقي (latin+عربي)، refusal قبل التنفيذ/الcharge؛ 13 فحص regression 🟢 | ✅ b7f52bb |
+| **muse-sub-proxy / muse-stack** | Protocol translation لـ OpenAI-compatible · prefix caching economics (stable prefix = رخص) · **model masking بfloor لـ max_tokens** · ميزات modular · quota `/v1/usage` · **403 DataPolicyError على tier Contributor** (لازم opt-in صريح) | **منفذ**: نفس فكرة الـ floor فالـ engine؛ رسالة errorHint لـ 403/DataPolicy تشرح للمستخدم لازم يقبل الـ opt-in صراحة · quota/usage monitoring ماشي منفذ بعد | ✅ b290330 (hint+floor) · ⏳ usage ledger |
+| **muse-code-sbx-kit** (Docker sandbox) | sandbox مع **allowlist للشبكة** (auth/update/API فقط) · persistence محدود (auth/session dirs) · kit validate قبل publish | Zin عندو sandbox جزئي فالـ DynamicTool/make_tool path (pre-exist). **المفروض**: network allowlist صريحة للأدوات dynamic | مخطط — ماشي منفذ |
+| **Muse Glimmer ROCm/5090** جزئية الأجهزة | DFlash speculative decoding ~1.5–2.5×، acceptance 18–41%، preflight checks، reproducibility بالـ hashes | لا ينزل — ماشي عندنا GPU ولا model serving محلي · الدرس الوحيد القابل للنقل: "انشر النتايج السلبية" + preflight قبل deploy | ✅ مطبّق كممارسة (cap/notes) |
+
+## ما اتنفذ فعلاً (متبث بالفحص)
+
+1. **b290330** — `src/router/engine.ts`: `REASONING_MARK` + `reasoningBudget()` (floor 1024 على نماذج reasoning)؛
+   `errorHint()` لـ 403 DataPolicy. tsc نظيف.
+2. **b7f52bb** — `src/agent/envelope.ts` + `scripts/check_envelope.ts` (`npm run audit:envelope`) +
+   wiring فـ `src/app/api/agent/route.ts` (قبل secret-screen وcharge — بحال منطق refusal القائم). tsc نظيف؛ 13/13 فحص.
+3. prod: deploy `luxora-studio-cvg55lqvt` (alias blush) · push GitHub `d5649a2..b7f52bb` · HTTP 200 على / /live /api/live/today.
+
+## ما تخطط ولم ينفذ (بالترتيب المنطقي)
+
+- **A. Authorization/audit gate للأدوات الحساسة** (من RedMuse): سجل إلزامي (who/when/scope) قبل publish, shell,
+  make_tool, delete — + tiering core/lab للسكايل. التصميم خاص يكون آمن ولا يعطي قدرة هجومية حية.
+- **B. Supervisor + crash-only idempotent runs** (من MuseFactory): watchdog "الموت الصامت" لـ agent runs،
+  idempotency keys للأدوات ذات الأثر، checkpoint/resume من run-id. أُسس جزئياً موجودة (`/runs`، retry/fallback).
+- **C. Usage/quota ledger لـ /v1/usage** (من muse-stack): تعرض للمستخدم استهلاك Agnes/free-tier بحال quota visibility.
+- **D. Network allowlist صريحة للـ dynamic tools** (من sbx-kit): ماشي allow-all.
+- **E. Tiers + لافتات "lab" للسكايل الحساسة** (من RedMuse).
+
+## حدود صادقة
+
+- ما طبّقناش أي قدرة هجومية حية (scan/exploit/…).
+- "Prefix stability" caching ما مشروهاش — مزال غير note معرفي.
+- envelope check = heuristics (Levenshtein/containment, threshold 0.6) — كيعترض بالخطأ ممكن → refusal بـ phrase واضحة (المستخدم يقدر يحكي exact value) ماشي fail دايمومي.
+- ما سنجلهاش voices كحقيقة (Edge TTS = أصوات Microsoft عصبية، ماشي بشرية).
