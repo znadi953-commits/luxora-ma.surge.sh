@@ -30,6 +30,14 @@
 | **فصل أدوار الإنسان عن الوكيل** | الجدول فالـglossary + قاعدة: skill جدية → code إلا الإنسان كيستدعيها؛ وإلا تبقى خلف الكواليس وتتسجل فالـaudit | ✅ موثق |
 | استبدال «vibe coding» بحرص المنهج | 15 code بدل 12، بلا duplicates — selftest `/api/codes?selftest=1` (19 check، 0 فشل ✓) | ✅ متبث |
 
+## مصدر جديد (2026-12-07): Autonomous code agent — l'owner: «qader yjib l-machaquil dyal code dyalk, y-patchi-ihom f github dyalk w y-testi-ihom b rassou. HDA TAHWA ANTEGRE FI CHAT»
+| الدرس | التكييف فـ Zin | الحالة |
+|---|---|---|
+| **agent autonome للإصلاح** | Tool `repo_doctor` فالـchat (admin-only): `status` (صحة repo + CI present؟) · `read` (ملف واحد) · `patch` (الملف كامل content — ماشي diff) → branch → PR — **ما كيمرجش على main حتى كون، بال construction** | ✅ committed bef1f04 |
+| **الوكيل يدير الاختبارات** | CI file `.github/workflows/ci.yml` (tsc + envelope 13/13 + preflight على كل PR/push) — **ماقدرتش نpushيو: token ديالنا مافيهش scope `workflow`** (GitHub رفض حتى الـpush). الملف باقي فالـworkspace، والخطوة الحقيقية للمالك: token بـ`workflow` scope | ⏳ blocé على token |
+| **Proof pointer داخ PR** | كل PR من doctor: title/finding/verification/checklist مراجعة بشرية + ماشي merge — والـaudit trail (`agent_audit`) يسجل كل عملية | ✅ متبث |
+| **Preuve vivante** | PR #2: `docs/repo-doctor.md` ouvert عبر نفس المسار prod (admin gate → branch → PR) — https://github.com/znadi953-commits/luxora-ma.surge.sh/pull/2 | ✅ ouvert |
+
 ## ما اتنفذ فعلاً (متبث بالفحص)
 
 1. **b290330** — `src/router/engine.ts`: `REASONING_MARK` + `reasoningBudget()` (floor 1024 على نماذج reasoning)؛

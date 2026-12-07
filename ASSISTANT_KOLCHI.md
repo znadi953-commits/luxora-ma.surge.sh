@@ -1589,3 +1589,13 @@ Owner: «FI LIVE OLA APPEL BGHIRA BI NAFS FIKRA O STYL OCONCEPTE DYRAH CLAUD» �
 - عددها ولّات **15 code، بلا duplicates** — selftest `/api/codes?selftest=1`: **19/19 pass فprod** بعد deploy (luxora-studio-4b331rv73، alias blush). GitHub push ✔.
 - **ماشي منفذ**: «not vibe coding» كسياسة عامة ماشي automatic enforcement فالملفات — غير بالانضباط فالـcodes + preflight؛ install ديال `npx skills@latest add mattpocock/skills` **ما ديرتوش** (ماشي git تبعنا، وماشي عندي حق أحط أي skill فيه بحالها فالسيت من برّا؛ أي skill lib خارجية تدخل بالتسلسل: قراءة → تكييف → gate → journal).
 - preflight PASS قبل commit. /live id=8 مزال ماتسمعش من المالك (عالق من ذي قبل).
+
+## 2026-12-07 (evolution e) — batch 5: repo_doctor — agent autonomo dyal code (admin-only) + PR #2
+المالك: «Autonomous Agent qader yjib l-machaquil dyal code dyalk, y-patchi-ihom f github dyalk w y-testi-ihom b rassou. HDA TAHWA ANTEGRE FI CHAT».
+- **`repo_doctor`** (`src/agent/repo-doctor.ts`): admin-only server-side · 3 actions: `status` (branch/commits/CI workflows present؟/token readiness — التوكن ما يتكتب حتى لأني ما) · `read` (ملف code/docs/text واحد) · `patch` (الملف كامل content — ماشي diff؛ branch `doctor/…` → PR — **ما كاينش path للـmerge على main بالبناء**).
+- **Safety contract**: allowlist مسارات (ماكاينش `.env|.git|keys`) · content refuses secrets-shaped (`sk-*` `AIza*` `ghp_*` `github_pat_*` `xox*` `PRIVATE KEY`) · ≤8 files / 80KB · `.github/workflows`: **creation فقط** (agent ماشي كيكتب gate ديالو) · admin check بـ`role === 'admin'` server-side · auditSensitive فكل عملية (حتى refused).
+- **Dogfood حي**: status/read ضد الrepo الحقيقي ✓ · patch → **PR #2** عبر نفس المسار → `docs/repo-doctor.md` (54 additions) https://github.com/znadi953-commits/luxora-ma.surge.sh/pull/2 — المالك يراجع ويمرج.
+- **GitHub bloqué partiellement — بالمباشرة وبالفشل**: token ديالنا مافيهش scope `workflow` → (1) tool create-missing-workflow: 404 من GitHub ← rollback بbranch فاضي ثم حيدتو على نفسي؛ (2) `git push` بـcommit ci.yml: **rejected صراحة** («without `workflow` scope») ← reset محلي، ci.yml باقي فالـworkspace غير متبعش · (3) `git remote origin` ضاع مع snapshot الحزمة ← رجعتو يدوياً · git identity (user.*) كانت ضايعة كذلك ← ضبطتها (znadi953-commits).
+- **To unblock**: token بـ`repo`+`workflow` (GitHub PAT) → نpushيو ci.yml → كل PR تيجي بـchecks (tsc + envelope + preflight) تلقائياً. واحد من هادشي باش «y-testi-ihom b rassou» يبقى موعود حتى يتقرب للمالك.
+- **prod**: deploy **luxora-studio-m7rebxgd8** (alias blush) فيها الأداة — بالـadmin gate بصراحة: **prod مافيهش GITHUB_TOKEN** → tool كيفيد بوضوح «token missing» ماشي يكذب؛ المالك زيد token فـVercel env إلا بغا writer فprod.
+- **PR #2 باق open** — المالك هو إلّي يمرج. ماشي أنا.
