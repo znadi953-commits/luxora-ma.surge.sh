@@ -59,7 +59,26 @@ function cleanSay(raw: unknown): string | null {
   return say.slice(0, MAX_SAY);
 }
 
-function sanitizeSegments(raw: unknown): LiveSegment[] {
+type StatsBundle = Awaited<ReturnType<typeof studioStats>>;
+
+const AR_DIGITS = "٠١٢٣٤٥٦٧٨٩";
+
+/** أرقام سحرية: أي رقم ≥ 3 فالحلقة خاصو يكون من الإحصائيات الحقيقية — وإلا القطعة تتقطع. */
+function numbersMatchStats(text: string, stats: StatsBundle): boolean {
+  const normalized = text.replace(/[٠-٩]/g, (d) => String(AR_DIGITS.indexOf(d)));
+  const allowed = new Set(
+    [stats.users, stats.publishedSites, stats.disabledSites].filter((n): n is number => typeof n === "number"),
+  );
+  const found = normalized.match(/\d{1,9}/g) ?? [];
+  for (const token of found) {
+    const value = Number(token);
+    if (value >= 3 && !allowed.has(value)) return false;
+  }
+  return true;
+}
+
+/* قراءة القطع المخزونة فـ DB — بلا فحص أرقام (الحلقة تتقطعات وقت الإنشاء؛ إعادة الفحص كل قراءة = خطر إنتاج حلقة جديدة مع كل طلب). */
+function parseStoredSegments(raw: unknown): LiveSegment[] {
   if (!Array.isArray(raw)) return [];
   const out: LiveSegment[] = [];
   for (const item of raw) {
@@ -67,6 +86,21 @@ function sanitizeSegments(raw: unknown): LiveSegment[] {
     if (!Object.keys(LIVE_AGENTS).includes(agent)) continue;
     const say = cleanSay((item as { say?: unknown })?.say);
     if (!say) continue;
+    const seconds = Number((item as { seconds?: unknown })?.seconds ?? 14);
+    out.push({ agent, say, seconds: Math.min(40, Math.max(SEGMENT_MIN_SECONDS, Math.round(seconds) || 14)) });
+  }
+  return out.slice(0, 8);
+}
+
+function sanitizeSegments(raw: unknown, stats: StatsBundle): LiveSegment[] {
+  if (!Array.isArray(raw)) return [];
+  const out: LiveSegment[] = [];
+  for (const item of raw) {
+    const agent = String((item as { agent?: unknown })?.agent ?? "").trim().toLowerCase() as LiveAgent;
+    if (!Object.keys(LIVE_AGENTS).includes(agent)) continue;
+    const say = cleanSay((item as { say?: unknown })?.say);
+    if (!say) continue;
+    if (!numbersMatchStats(say, stats)) continue;
     const seconds = Number((item as { seconds?: unknown })?.seconds ?? 14);
     out.push({ agent, say, seconds: Math.min(40, Math.max(SEGMENT_MIN_SECONDS, Math.round(seconds) || 14)) });
   }
@@ -105,8 +139,9 @@ export async function generateShow(): Promise<LiveShow> {
     );
     const match = /\{[\s\S]*\}/.exec(done.content);
     const parsed = match ? (JSON.parse(match[0]) as { topic?: unknown; segments?: unknown }) : null;
-    topic = String(parsed?.topic ?? "").replace(/\s+/g, " ").trim().slice(0, MAX_TOPIC);
-    segments = sanitizeSegments(parsed?.segments);
+    const rawTopic = String(parsed?.topic ?? "").replace(/\s+/g, " ").trim().slice(0, MAX_TOPIC);
+    topic = rawTopic && numbersMatchStats(rawTopic, stats) ? rawTopic : "الاستوديو دابا — شنو كاين فالرادار";
+    segments = sanitizeSegments(parsed?.segments, stats);
   } catch (error) {
     console.warn("[live] show generation failed, using fallback:", error instanceof Error ? error.message : error);
   }
@@ -139,7 +174,7 @@ export async function currentShow(): Promise<LiveShow> {
     id: string; topic: string; segments: unknown; duration_sec: number; likes: string; views: string; created_at: string;
   }>(`select id, topic, segments, duration_sec, likes, views, created_at from ${t("live_shows")} order by created_at desc limit 1`);
   const latest = rows[0];
-  const parsed = latest ? sanitizeSegments(latest.segments) : [];
+  const parsed = latest ? parseStoredSegments(latest.segments) : [];
   if (latest && Date.now() - new Date(latest.created_at).getTime() < SIX_HOURS_MS && parsed.length >= 3) {
     return {
       id: Number(latest.id),
