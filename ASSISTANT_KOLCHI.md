@@ -1574,3 +1574,8 @@ Owner: «FI LIVE OLA APPEL BGHIRA BI NAFS FIKRA O STYL OCONCEPTE DYRAH CLAUD» �
 - **prod**: deploy **luxora-studio-q325c6n1p** (alias blush) · GitHub push → `8cb659f` · HTTP 200 `/` `/live` `/api/live/today`.
 - **تصحيح نزيه**: أثناء wiring مسحت بالغلط سطر `if (result.ok && ttl) cacheSet(...)` — رجعته فوراً + `tsc` نظيف تاني (خطأ TS6133 فضحو) — دابا السلوك الأصلي محفوظ.
 - **الباقي فالـ tracker**: tiers core/lab للسكايل (حتى موافقة المالك) · supervisor/watchdog crash-only idempotent (MuseFactory) · usage ledger (/v1/usage) · network allowlist للـ dynamic tools · **/live id=8 مزال ماتسمعش من المالك**.
+
+## 2026-12-07 (evolution c) — batch 3: preflight قبل أي build/deploy (من muse-stack + 5090 preflight)
+- `scripts/preflight.mjs` + `npm run preflight`: tsc (حقيقي — أي سطر `error TS` = FAIL، ماشي `$?` ديال head اللي كان يلبس PASS دايما) · envelope regression (13/13) · وجود scripts الملفات الحراس (envelope.ts/audit.ts/tracker/journal) · **scan للملفات المتتبعة على أنماط مفاتيح** (sk-/AIza/ghp_/xox*) · `LIVE=1`: prod /live = 200 + segments≥3.
+- النتيجة: PASS offline و **PASS بـ LIVE=1** (prod segments=4). ما حطيتهاش فـ CI — المالك ما طلبش، وهاد الشي يتدار يدويا قبل كل deploy.
+- GitHub: commit جاي. prod مزال على `luxora-studio-q325c6n1p` (preflight ما تبدلش كود المنتج — لا داعي لـ redeploy).

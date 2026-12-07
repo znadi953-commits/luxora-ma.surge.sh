@@ -28,6 +28,7 @@
    wiring فـ `src/app/api/agent/route.ts` (قبل secret-screen وcharge — بحال منطق refusal القائم). tsc نظيف؛ 13/13 فحص.
 3. **8cb659f** — **authorization/audit trail** (من RedMuse): `agent_audit` (additive migration، dev verified، prod self-migrates) + `src/agent/audit.ts` (masking للأسرار بـ `***`، best-effort) + wiring فالـ agent loop (refusals + outcomes) + `GET /api/admin/audit` (requireAdmin، 401 بلا auth ✓).
 4. prod batch 1+2: deploy `luxora-studio-cvg55lqvt` ثم `luxora-studio-q325c6n1p` (alias blush) · push GitHub → `8cb659f` · HTTP 200 `/` `/live` `/api/live/today`، 401 على /api/admin/audit بلا auth.
+5. **preflight** (من muse-stack/Muse-Glimmer: «preflight قبل builds»): `scripts/preflight.mjs` + `npm run preflight` — tsc (حقيقي: أي `error TS` = FAIL) · envelope 13/13 · scripts موجودة · ملفات الحراس · **لا مفاتيح بشكل key فالملفات المتتبعة** · و`LIVE=1` يزيد checks الشبكة (prod /live 200 + show ≥3 segments). النسخة الأولى كانت كتلبس `$?` ديال head — تصححت قبل commit. Result: PASS شامل (LIVE=1).
 
 ## ما تخطط ولم ينفذ (بالترتيب المنطقي)
 
