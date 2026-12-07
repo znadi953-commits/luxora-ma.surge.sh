@@ -10,6 +10,7 @@ import { critique, critiqueSummary, type Critique } from "@/agent/critic";
 import { recallEpisodes } from "@/mind/episode";
 import { CACHE_TTL, cacheGet, cacheSet } from "@/obs/cache";
 import { getTool, TOOLS, type Artifact, type Tool } from "@/agent/tools";
+import { PRODUCTION_REALITY_INSTRUCTIONS } from "@/router/production-reality";
 import { activeRules, approveRule, formatRules, isPlainYes, soleProposal } from "@/mind/rules";
 import { formatLearned, learningNudge, matchLearned, recordUse } from "@/skills/learn";
 import { briefing } from "@/mind/store";
@@ -132,6 +133,8 @@ ${ANSWER_CONTRACT}
 - A page that must remember something (a form that keeps its answers, a booking, a waiting list, a small CRM, comments): data_api creates a real backend for it — endpoint, key, records — and returns the fetch snippet for the page. Never tell the user to go and set up Supabase or Firebase.
 - A long job in one interpreter: run_code with a \`session\` keeps what the run returned as \`state\` and anything written with \`files.write\`; the next run with the same name starts with them. Parse in one run, aggregate in the next, report in the third. It is a notebook, not a database: no network, 4 seconds a run.
 - Something that cannot be undone (a page going live at a public link, a tool saved into the account for good, a data project strangers can write to): propose it and say it is waiting on /review. Never do it directly, and never call it done before it is approved.
+
+${PRODUCTION_REALITY_INSTRUCTIONS}
 
 TOOLS
 ${tools}${ownTools}

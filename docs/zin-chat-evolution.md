@@ -79,6 +79,26 @@
 
 **متبث حيا (Playwright, file:// fixture — صفحة yacht حقيقية)**: veil الداكن · badge «1280×60» على nav · typewriter caret على H1 · 3 cursors توهج · chip + «تخطي» · صفر console/pageerror · skip ⇒ canvas زال، **الصفحة رجعت حية 100%** (screenshot بعد).
 
+## مصدر جديد (2026-12-07): صورة «Full-Stack Production Reality» (Instagram reel) — 13 طبقة
+**شنو هي**: stack ديال production: Frontend · APIs & Backend · Database & Storage · Auth & Permissions · Hosting & Deployment · Cloud & Compute · CI/CD & Version Control · Security & RLS · Rate Limiting · Caching & CDN · Load Balancing & Scaling · Error Tracking & Logs · Availability & Recovery.
+| الطبقة | واش Zin يخدم فعليا | الحالة |
+|---|---|---|
+| Frontend | ✓ (un fichier, responsive, a11y de base) — والتفويض لـbuilder | ✅ |
+| APIs & Backend | **data_api** فعلا موجود: endpoint REST عام + key + JSON فPostgres (create/insert/query/list/drop/snippet، mode open/key) | ✅ wired عبر instruction |
+| Database & Storage | records JSON par collection؛ **uploads للزبناء فالصفحة = غير ممكن** | ⚠️ صادق |
+| Auth & Permissions | /p/<id> **pubblica**؛ password client-side = décor صرف؛ key-mode = كتابة محمية (key hors صفحة عامة) | ⚠️/❌ صادقين |
+| Hosting & Deploy | /p/<id> Vercel + Publish + PWA | ✅ |
+| Cloud & Compute | serverless Vercel (géré) | ✅/géré |
+| CI/CD & Version Control | **❌ مزال — مشروع ما كاينش لكل app (ملف واحد)** | ❌ صادق |
+| Security & RLS | CSP sandbox على /p/ (بلا domaine مهيأ) · noopener · escaped inputs · **❌ RLS par tenant (endpoint partagé open/key)** | ⚠️/❌ |
+| Rate Limiting | debounce + disabled + honeypot client-side؛ **quota serveur par IP data_api = غير exposé** | ⚠️ |
+| Caching & CDN | Vercel CDN + cache ≤300s + **service worker PWA = hors-ligne réel** | ✅/⚠️ |
+| Load Balancing & Scaling | Vercel auto-scale (géré) | ✅/géré |
+| Error Tracking & Logs | fire-and-forget POST collection="errors" (data_api) = **RÉEL**؛ Sentry dédié = ❌ | ⚠️/❌ |
+| Availability & Recovery | PWA offline + repli localStorage | ⚠️ |
+**كسيطال**: `src/router/production-reality.ts` — `PRODUCTION_REALITY_INSTRUCTIONS`: 13 طبقة بverdicts ✅/⚠️/❌ + **rapport إجباري** آخر كل livrable (13 سطر + سطر «Ce que je n'ai pas fourni»). **مقرون**: /api/router/chat (creation intent, مع DEV_CRAFT) + /api/agent (agent loop، wakha مع build_website). الفكرة: «متين» بلا maquillage — إذا شي طبقة ما خدماش، xhata ❌.
+**مزال ما كاينش**: audit حتمي (production_audit tool بscore /100) — owner اختار «checklist + rapport» بلا audit تلقائي («checklist_prompt»).
+
 ## ما اتنفذ فعلاً (متبث بالفحص)
 
 1. **b290330** — `src/router/engine.ts`: `REASONING_MARK` + `reasoningBudget()` (floor 1024 على نماذج reasoning)؛
