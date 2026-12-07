@@ -9,7 +9,7 @@ import { GOALS, GPUS, MODELS, planBrain } from "@/brain/openmodel";
 import { formatRuns, improveSkill, learnSkill, listLearned, matchLearned, recallRuns, recordUse, retireSkill } from "@/skills/learn";
 import { storeFreeMedia } from "@/generation/free/results";
 import { resolveSitePhotos } from "@/generation/site-photos";
-import { SITE_PHOTO_RULES } from "@/router/creator";
+import { BUSINESS_FACTS_RULES, SITE_PHOTO_RULES } from "@/router/creator";
 import { FILM_FORMATS, filmBrief, libraryStyleText, type FilmFormat, type LibraryStyle } from "@/films/films";
 import { cleanVoice, instaSystemPrompt } from "@/insta/prompt";
 /* the fixtures are a fact about the world: the tool, the page and the face read them from one place */
@@ -289,7 +289,7 @@ export const TOOLS: Tool[] = [
       const brief = str(args.brief, 6000);
       if (!brief) return { ok: false, forModel: "Error: empty brief.", summary: "No brief" };
       const messages: ChatMessage[] = [
-        { role: "system", content: `${chatSystemPrompt("site", null)}\n\n${SITE_PHOTO_RULES}` },
+        { role: "system", content: `${chatSystemPrompt("site", null)}\n\n${SITE_PHOTO_RULES}\n\n${BUSINESS_FACTS_RULES}` },
         { role: "user", content: brief, ...(context.images.length ? { images: context.images.slice(0, 4) } : {}) },
       ];
       const answer = await routeChatComplete("auto", messages, { signal: context.signal });

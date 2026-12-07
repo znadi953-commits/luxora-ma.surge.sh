@@ -1648,6 +1648,24 @@ Owner: «FI LIVE OLA APPEL BGHIRA BI NAFS FIKRA O STYL OCONCEPTE DYRAH CLAUD» �
 - **متبث dev**: `ensureSchema()` OK → seed مطبّق (agent row + 3 docs ✓) · `askCompanyAgent("marocsolar")` → أجاب من الـcatalogue (citations: catalogue+faq+sav) · lead `0612345678…` **تسجل فـ company_agent_leads** ثم **تمسح** (test data) ✓ · Playwright 1280×800/390×844 → **صفر console/pageerror** ما عدا widget 404 المتوقع **pre-deploy** ✓ · يساري قبل deploy.
 - **مزال معلق**: (1) deploy+push Zin → vérifier فـprod GET/POST · (2) إذن المالك باش **ننشر الsite للجمهور** (/p/<id> أو استضافة الزبون — action publique) · (3) UI admin للـleads (**لاحقا**) · (4) رقم WhatsApp handoff + logo/contacts حقيقية للزبون (ما عطاهاش المالك) · (5) التنبيه: الsite فيه **الأسعار** ديال الـclient bravo مشمولين فقط من عند المالك (صح ✓ ممارسة صحيحة).
 
+## 2026-12-08 — batch 11f: الصفحة المنشورة /p/g3zj7nuwq69f بصح مزالت، ولكن المحتوى مختلق كامل
+المالك بعث صفحة المنتج «KICKS LAB MAROC — NB 1906A» بعد ما عطى الطلب فـ Site/App mode بصح. التحقق: الصاور ديالو دخلت بصح (صفر picsum، absolute Blob URLs، sizes picker + FAQ + deck galerie + sticky bar كلها خدامة).
+**لكن المحتوى ماشي قابل للنشر على الإطلاق:**
+- الطلبات **ما تمشيش لحتى بلاصة**: «Confirmer la Commande» = localStorage فقط ديال المتصفح ديال الزبون + toast «Nous vous contacterons dans 15min» = تو❌ تصديق كذباشي على الزبون النهائي، والمالك ما يوصلوش حتى حاجة.
+- **أرقام faux**: `wa.me/212600000000` + «+212 6 00 00 00 00» + `contact@kickslab.ma` — ماشي ديالو.
+- **Reviews مختلقة بالكامل** (Youssef/Casablanca، Othmane/Rabat، Karim/Marrakech + شارات «verified») — تقييمات كاذبة بشارة توثيق.
+- **Claims مختلقة**: 890 MAD مع «-26%»، «Édition Limitée»، «En stock 24h»، «Livraison gratuite»، «Échange 7 jours»، «orginalité boîte+embauchoirs» — ما عطاها حتى واحد.
+- **Unsplash fashion معنونة «Angle 5/6/7/8» للمنتج** = images stock عرضت كمنتج، مع نص «Pas d'images d'illustration trompeuses !» فنفس الصفحة.
+- **الفيديو = 4 frames static** معنونة « Extrait » بلا أي <video> في الـHTML.
+- **markdown leak**: «**Dark Burgundy / Cream Accent**» خام فالـHTML.
+- **موديل المنتج**: 1906A بدل 1906R اللي صحيح فالمنتج (خلّطهم).
+**السبب الجذري**: pipeline الصور حُلّ ✓، أما **contenu الأعمال ما فيه حتى حاجز** — الموديل كيكمل الفراغات بالاختلاق.
+**الإصلاح (code، 2026-12-08)**:
+- `BUSINESS_FACTS_RULES` فالـprompt (creation system prompt فـchat route + build_website): prix/contacts/avis/claims — UNIQUEMENT ما الزبون عطاه فالمحادثة؛ sinon `[à confirmer]` + قائمة فالتقرير. **ممنوع reviews المختلقة**. **ممنوع localStorage كطلبات** (wa.me/mailto/data_api مع الرقم الحقيقي). **ممنوع «فيديو» بلا <video>**. **ممنوع Unsplash كصور منتج**. **ممنوع markdown فـHTML**. اسم المنتج exact.
+- حراس server-side (`site-photos.ts`): تجريد `**gras**`→`<strong>` من الـHTML fence؛ تعطيل `wa.me/212[67]?0{7..10}` (أرقام faux)؛ masker «+212 6/7 00 00 00 00» → «+212 [à confirmer]».
+**متبث dev**: fixture → markdown cleaned ✓ · wa.me neutered ✓ · footer masked ✓. tsc نظيف.
+**ماشي إصلاح رجعي**: الصفحات القديمة باقية (3b2328…، lq77…، g3zj7…) — خاص إعادة توليد بعد deploy + المالك يعطي الحقائق (الثمن/الرقم/موديل المنتج/الشحن/الضمان). خاصة: الفيديو الحقيقي ماشي متاح (VID manifest+frames فقط) — السيت الحالي كيعرض frames بدون <video> ويلزم الإفصاح فيه.
+
 ## 2026-12-08 — batch 11e: صفحة المنتج المنشورة (/p/lq77n0q4b8r3) — الصاور ديال المالك طلعت بصح، لكن PWA ميتة على الحالتين
 المالك نشر صفحة NB 1906R. التحقق: كل الصور `site_*.webp` ×3 من uploads ديالو (WebP ≈45–120KB، Blob URLs absolute) — **صفر picsum** ✓؛ structure كاملة (hero/gallery/sizes/checkout/footer)؛ CTA «Commander» → #commande موجود ✓.
 **لكن PWA كانت ميتة**: `/api/pwa/<id>/manifest.webmanifest` → **404** على luxora-sites.vercel.app (الـproxy يرد «Not found» كيفSITES_HOST ما فيه حتى /api route) و**401** على blush (session gate؛ /api/pwa ماشي allowlisted). النتيجة: زر «Installer» فالصفحة مايقدرش يخد's فكل المتصفات.

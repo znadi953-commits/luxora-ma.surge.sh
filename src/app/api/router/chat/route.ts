@@ -1,7 +1,7 @@
 import { chargeRequest } from "@/billing/charge";
 import { zinjanStep } from "@/security/zinjan";
 import type { Feature } from "@/billing/catalog";
-import { chatSystemPrompt, cleanAssistant, creatorMode, DEV_CRAFT_INSTRUCTIONS, DEV_TRIGGER, INSTALLER_INSTRUCTIONS, INSTALLER_TRIGGER, SITE_PHOTO_RULES } from "@/router/creator";
+import { BUSINESS_FACTS_RULES, chatSystemPrompt, cleanAssistant, creatorMode, DEV_CRAFT_INSTRUCTIONS, DEV_TRIGGER, INSTALLER_INSTRUCTIONS, INSTALLER_TRIGGER, SITE_PHOTO_RULES } from "@/router/creator";
 import { PRODUCTION_REALITY_INSTRUCTIONS } from "@/router/production-reality";
 import { conversationImages } from "@/generation/site-photos";
 import { resolveSitePhotos } from "@/generation/site-photos";
@@ -233,7 +233,7 @@ export async function POST(request: Request) {
   const devWanted = !customAssistant && !installerWanted && !reaWanted && !ragAnythingWanted && !agentBuilderWanted && (mode === "site" || (mode === "auto" && DEV_TRIGGER.test(lastUser)));
   if (devWanted && messages[0]?.role === "system") {
     messages = [
-      { ...messages[0], content: `${messages[0].content}\n\n${DEV_CRAFT_INSTRUCTIONS}\n\n${SITE_PHOTO_RULES}\n\n${PRODUCTION_REALITY_INSTRUCTIONS}` },
+      { ...messages[0], content: `${messages[0].content}\n\n${DEV_CRAFT_INSTRUCTIONS}\n\n${SITE_PHOTO_RULES}\n\n${BUSINESS_FACTS_RULES}\n\n${PRODUCTION_REALITY_INSTRUCTIONS}` },
       ...messages.slice(1),
     ];
   }

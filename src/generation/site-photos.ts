@@ -155,6 +155,12 @@ export async function resolveSitePhotos(
     }
   }
 
+  /* 4.5 — markdown emphasis leaking into the HTML fence (renders as raw asterisks) */
+  html = html.replace(/(?<![\w*])\*\*([^*\n]{1,120})\*\*(?![\w*])/g, "<strong>$1</strong>");
+  /* 4.6 — the model reached for a classic placeholder WhatsApp number (212 + mostly zeros): distrust it */
+  html = html.replace(/https:\/\/wa\.me\/212[67]?0{7,10}[^"'\s)]*/g, "#order-form");
+  html = html.replace(/\+212\s*[67]\s*00\s*00\s*00\s*00/g, "+212 [à confirmer]");
+
   /* 5 — FAKE/GENERIC stock the model reached for anyway: replace with images generated
      for the subject (from the alt text), capped by the remaining GEN budget. */
   const SUSPECT_IMG = /<img\b[^>]*>/gis;

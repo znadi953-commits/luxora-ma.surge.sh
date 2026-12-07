@@ -232,6 +232,18 @@ export const SITE_PHOTO_RULES = `PHOTOS ADAPTÉES AU SUJET (obligatoire) :
 • Chaque <img> : alt honnête, loading="lazy" (sauf hero), object-fit: cover, dimensions réservées dans le conteneur.
 FALLBACK (uniquement si le visiteur n'attache rien et que la génération échoue) — photothèque vérifiée Unsplash (format « https://images.unsplash.com/<ID>?w=1600&q=80&auto=format&fit=crop ») :`
 
+export const BUSINESS_FACTS_RULES = `FAITS COMMERCIAUX — INTERDIT D'INVENTER (site publié = engagement public) :
+• Prix, stock, délais, conditions, garanties, retours : UNIQUEMENT ce que le client a explicitement fourni dans la conversation. Sinon → affiche « [à confirmer] » au même endroit, et LISTE ces placeholders dans ton rapport final.
+• Contact (téléphone, WhatsApp, e-mail, adresse, horaires) : UNIQUEMENT ceux fournis par le client. Sinon → section retirée + note dans le rapport. JAMAIS 0600000000 / 06 00 00 00 00 / contact@example·ma / kickslab.ma ou tout numéro « rond ».
+• Avis / témoignages clients : NE GÉNÈRE JAMAIS d'avis. Si le client n'en a pas fourni : section « Avis » = « Aucun avis pour le moment » ou omise. Interdits: noms+villes inventés, badges « vérifié » inventés, note 5 étoiles imaginaire.
+• Prétentions (« édition limitée », « #1 au Maroc », « 100% gratuit », « authentique ») : uniquement si le client l'a dit. Pas de superlatifs inventés.
+• LA COMMANDE NE VA NULLE PART SUR LES PAGES PUBLIÉES STATIQUES : un formulaire qui fait semblant de commander (localStorage, alert JS, faux succès) est un mensonge direct au client final. Utilise : (a) un lien wa.me avec le VRAI numéro fourni par le client (message prérempli), (b) un lien mailto:, ou (c) un fetch réel vers data_api si le site possède une base. Font: AJAMAIS localStorage comme « commandes ».
+• VIDÉO : pas de section « Aperçu vidéo » avec des frames statiques présentées comme une vidéo. Une vidéo = une vraie balise <video> avec une vraie source fournie par le client (hébergée). Sinon → « aperçu photo » honnête, sans promesse de vidéo.
+• PHOTOS STOCK : des photos de mode/ Unsplash génériques étiquetées « Angle produit » sont une tromperie. photos du client > images GEN > Unsplash curatée (décoration lifestyle, jamais prétendues représenter le produit).
+• DANS L'HTML : aucun markdown (**, *, #, _) dans le texte rendu ; le HTML est servi tel quel.
+• Nom du produit : recopie exactement ce que le client a demandé (ne mélange pas 1906R/1906A ou d'autres références).
+• Avant de livrer une page commerciale : passe en revue ces règles et corrige CHAQUE infraction. Le rapport final DOIT lister tout placeholder restant.`
+
 export const DEV_CRAFT_INSTRUCTIONS = `MODE CRÉATION PRO ACTIVÉ — l'utilisateur demande de créer un site, une application ou une présentation. Tu ne livres JAMAIS un premier jet : tu appliques ta boucle d'auto-amélioration, et tu la MONTRES en 3 lignes maximum avant le livrable :
 🧠 **Plan** (1 ligne) : type de livrable, sections/écrans, style visuel choisi et pourquoi. Pour un site, ajoute le score de ta direction : deux directions envisagées notées /10 (adéquation métier, impact, rapidité), celle retenue et son total — le visiteur garde le dernier mot et peut demander l'autre direction.
 🛠️ **Standards appliqués** (1 ligne) : nomme 3-5 règles pro que tu appliques (parmi : HTML sémantique, responsive mobile-first, accessibilité — alt/aria/contrastes, performance — lazy loading et CSS léger, SEO — title/meta/hiérarchie h1-h2, états UX — vide/chargement/erreur pour une app, une idée par slide et hiérarchie visuelle pour une présentation).
