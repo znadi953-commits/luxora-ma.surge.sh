@@ -444,7 +444,11 @@ function errorHint(provider: ProviderId, status: number, body: string, billing: 
   }
   if (provider === "openrouter" && /agentic harness/i.test(body))
     return "This free model only answers inside the coding apps OpenRouter lists — pick another free model.";
-  if (status === 401 || status === 403) return def?.authHint ?? "";
+  if (status === 401 || status === 403) {
+    if (/data[-_ ]?policy|DataPolicyError|data contribution/i.test(body))
+      return "The provider requires the Data Contribution policy to be accepted explicitly for this tier (the install shows the opt-in link). Accept it and try again — until then no request goes through.";
+    return def?.authHint ?? "";
+  }
   if (status === 413 || TOO_BIG.test(body)) return def?.limitHint ?? "";
   return "";
 }
@@ -582,6 +586,17 @@ function openrouterBackups(config: RouterConfig, model: string, needsSight = fal
 
 const ACCOUNT_LIMIT = /free-models-per-(day|min)/i;
 
+/* muse-stack (Muse Spark 1.2 Contributor, ~256 reasoning tokens before the first visible word):
+   a small max_tokens on a reasoning-first model buys an empty answer and a dead chain.
+   Zin inherits the lesson: when the model is reasoning-class, the floor is 1024 — callers
+   that budget 30 tokens for a classifier ask get a usable answer or a clean fallback, never silence. */
+const REASONING_MARK = /think|qwq|reason|agnes|qwen3|nemotron|gpt-oss|magistral|cogito|o3-|o4-|reasoning/i;
+function reasoningBudget(model: string, requested?: number): number | undefined {
+  if (requested === undefined) return requested;
+  if (requested >= 1024) return requested;
+  return REASONING_MARK.test(model) ? 1024 : requested;
+}
+
 async function* attempt(
   config: RouterConfig,
   target: AutoEntry,
@@ -636,7 +651,7 @@ async function* attempt(
           stream: true,
           ...(options.temperature !== undefined ? { temperature: options.temperature } : {}),
           ...(options.topP !== undefined ? { top_p: options.topP } : {}),
-          ...(options.maxTokens ? { max_tokens: options.maxTokens } : {}),
+          ...(options.maxTokens ? { max_tokens: reasoningBudget(target.model, options.maxTokens) } : {}),
         }),
         signal: controller.signal,
         cache: "no-store",
