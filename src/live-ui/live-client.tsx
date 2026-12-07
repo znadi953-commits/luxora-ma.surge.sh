@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from "re
 import Link from "next/link";
 
 type AgentId = "ops" | "researcher" | "strategist" | "editor";
-type Segment = { agent: AgentId; say: string; seconds: number; audioUrl?: string };
+type Segment = { agent: AgentId; say: string; saySpeak?: string; seconds: number; audioUrl?: string };
 type Show = { id: number; topic: string; durationSec: number; likes: number; views: number; createdAt: string; segments: Segment[] };
 type AgentMeta = Record<AgentId, { name: string; role: string; color: string }>;
 type Comment = { id: number; kind: string; name: string; text: string; createdAt: string };
@@ -155,10 +155,11 @@ export function LiveClient() {
       return;
     }
     if (!window.speechSynthesis) return;
-    const hasArabic = /[\u0600-\u06FF]/.test(segment.say);
+    const heard = segment.saySpeak ?? segment.say; // النسخة العربية للصوت، واللاتينية للعرض
+    const hasArabic = /[\u0600-\u06FF]/.test(heard);
     const speak = () => {
       const voices = window.speechSynthesis.getVoices();
-      const utterance = new SpeechSynthesisUtterance(segment.say);
+      const utterance = new SpeechSynthesisUtterance(heard);
       utterance.lang = hasArabic ? "ar" : "fr-FR";
       utterance.pitch = VOICE_PITCH[segment.agent];
       utterance.rate = 0.97;

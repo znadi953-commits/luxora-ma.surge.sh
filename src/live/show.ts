@@ -17,7 +17,7 @@ export const LIVE_AGENTS: Record<LiveAgent, { name: string; role: string; color:
   editor: { name: "Editor", role: "الكلمات والنقد", color: "#fda4af" },
 };
 
-export type LiveSegment = { agent: LiveAgent; say: string; seconds: number; audioUrl?: string };
+export type LiveSegment = { agent: LiveAgent; say: string; saySpeak?: string; seconds: number; audioUrl?: string };
 export type LiveShow = {
   id: number;
   topic: string;
@@ -45,7 +45,8 @@ async function attachAudio(showId: number, segments: LiveSegment[]): Promise<Liv
     const segment = segments[index];
     try {
       const pick = EDGE_AGENT_VOICES[segment.agent];
-      const speech = await speakEdge(segment.say, { voice: pick.voice, lang: "darija", pitch: pick.pitch, rate: pick.rate });
+      const script = segment.saySpeak ?? segment.say;
+      const speech = await speakEdge(script, { voice: pick.voice, lang: "darija", pitch: pick.pitch, rate: pick.rate });
       const blob = await put(`live/show-${showId}-${index}.mp3`, speech.audio, {
         access: "public",
         ...(token ? { token } : {}),
@@ -123,7 +124,8 @@ function parseStoredSegments(raw: unknown): LiveSegment[] {
     if (!say) continue;
     const seconds = Number((item as { seconds?: unknown })?.seconds ?? 14);
     const audioUrl = typeof (item as { audioUrl?: unknown })?.audioUrl === "string" ? String((item as { audioUrl?: string }).audioUrl).slice(0, 600) : undefined;
-    out.push({ agent, say, seconds: Math.min(40, Math.max(SEGMENT_MIN_SECONDS, Math.round(seconds) || 14)), ...(audioUrl ? { audioUrl } : {}) });
+    const saySpeak = cleanSay((item as { saySpeak?: unknown })?.saySpeak);
+    out.push({ agent, say, ...(saySpeak ? { saySpeak } : {}), seconds: Math.min(40, Math.max(SEGMENT_MIN_SECONDS, Math.round(seconds) || 14)), ...(audioUrl ? { audioUrl } : {}) });
   }
   return out.slice(0, 8);
 }
@@ -137,8 +139,10 @@ function sanitizeSegments(raw: unknown, stats: StatsBundle): LiveSegment[] {
     const say = cleanSay((item as { say?: unknown })?.say);
     if (!say) continue;
     if (!numbersMatchStats(say, stats)) continue;
+    const saySpeak = cleanSay((item as { saySpeak?: unknown })?.saySpeak);
+    if (!saySpeak || !numbersMatchStats(saySpeak, stats)) continue;
     const seconds = Number((item as { seconds?: unknown })?.seconds ?? 14);
-    out.push({ agent, say, seconds: Math.min(40, Math.max(SEGMENT_MIN_SECONDS, Math.round(seconds) || 14)) });
+    out.push({ agent, say, saySpeak, seconds: Math.min(40, Math.max(SEGMENT_MIN_SECONDS, Math.round(seconds) || 14)) });
   }
   return out.slice(0, 8);
 }
@@ -157,8 +161,11 @@ function fallbackShow(): { topic: string; segments: LiveSegment[] } {
   };
 }
 
-const SHOW_SYSTEM = `You are the studio's internal morning stand-up, performed by four Zin agents: ops (published sites & leads), researcher (market & formats), strategist (offers & content plan), editor (copy quality). Given REAL studio stats JSON, write the 90-second stand-up in French or Moroccan Darija (Latin or Arabic script) — first person plural "hna/nous", concrete and useful, each agent speaks ONCE, 15–35 words each.
-Hard rules: use ONLY the provided stats for numbers; invent NOTHING (no fake leads, no fake revenue); when a stat is null say "خاصنا نحسبوها فاللوحة" instead of fake numbers. No emojis inside say. Return ONLY JSON: {"topic":"…","segments":[{"agent":"ops|researcher|strategist|editor","say":"…","seconds":12}]}`;
+const SHOW_SYSTEM = `You are the studio's internal morning stand-up, performed by four Zin agents: ops (published sites & leads), researcher (market & formats), strategist (offers & content plan), editor (copy quality). Given REAL studio stats JSON, write the 90-second stand-up in MOROCCAN DARIJA written in LATIN letters — exactly like Moroccans text in chats ("salam khoti", "wach kayn", "nharkom sa3id"), French/Arabic words allowed mixed in, first person plural "hna/nous", concrete and useful, each agent speaks ONCE, 15–35 words each.
+Every segment needs TWO versions of the same sentence (same meaning, same numbers):
+- "say": Latin Darija, chat style, for the caption display.
+- "saySpeak": the SAME sentence in ARABIC script ("صباح الخير خويا"), for the Moroccan neural voice (it reads Arabic script natively).
+Hard rules: use ONLY the provided stats for numbers; invent NOTHING (no fake leads, no fake revenue); when a stat is null say "khasna n7esbouha f l-dashboard" / "خاصنا نحسبوها فاللوحة" instead of fake numbers. No emojis. Topic in the same Latin Darija chat style. Return ONLY JSON: {"topic":"…","segments":[{"agent":"ops|researcher|strategist|editor","say":"…","saySpeak":"…","seconds":12}]}`;
 
 export async function generateShow(): Promise<LiveShow> {
   const stats = await studioStats();
