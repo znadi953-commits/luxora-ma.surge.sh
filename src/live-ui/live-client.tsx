@@ -3,7 +3,7 @@
 /* Zin Live — غرفة المباشر: يدخل المشاهد، يسمع اجتماع الوكلاء (أصوات المتصفح)،
    يشوف الموضوع والأرقام الحقيقية، ويدخل فالجدار بالتعليقات ولا بالقلوب. */
 
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 
 type AgentId = "ops" | "researcher" | "strategist" | "editor";
@@ -55,15 +55,10 @@ export function LiveClient() {
 
   const segments = today?.show.segments ?? [];
   const stats = today?.stats;
-  const startOffsets = useMemo(() => {
-    const offsets: number[] = [];
-    let acc = 0;
-    for (const segment of segments) {
-      offsets.push(acc);
-      acc += segment.seconds;
-    }
-    return offsets;
-  }, [segments]);
+  /* مرجع ثابت للـsegments — الـpolling (setToday كل 4 ثواني) كيبدل الهوية ديال الـarray؛
+     ما نبغيوش لا التايمور لا الـTTS يعاودو يبدأو مع كل poll. */
+  const segmentsRef = useRef(segments);
+  segmentsRef.current = segments;
 
   /* تحميل الحلقة + المشاهدة مرة واحدة لكل السيسيون */
   const fetchToday = useCallback(async (initial: boolean) => {
@@ -103,22 +98,32 @@ export function LiveClient() {
     }
   }, [today?.comments]);
 
-  /* الجدول الزمني: من اللحظة لي دخل فيها المشاهد (ماشي من وقت الحلقة) */
+  /* الجدول الزمني: من اللحظة لي دخل فيها المشاهد (ماشي من وقت الحلقة) —
+     قراية واحدة من segmentsRef فالدخول، ما كيعتمدش على polling. */
   useEffect(() => {
-    if (!entered || ended || !segments.length) return;
+    if (!entered || ended) return;
+    const segs = segmentsRef.current;
+    if (!segs.length) return;
+    const offsets: number[] = [];
+    let acc = 0;
+    for (const segment of segs) {
+      offsets.push(acc);
+      acc += segment.seconds;
+    }
+    const total = acc;
     startRef.current = Date.now();
     setCurrentIndex(0);
     const timer = setInterval(() => {
       const now = (Date.now() - startRef.current) / 1000;
-      if (now >= (segments.at(-1)?.seconds ?? 14) + (startOffsets.at(-1) ?? 0)) {
+      if (now >= total) {
         setEnded(true);
         window.speechSynthesis?.cancel();
         clearInterval(timer);
         return;
       }
-      let index = segments.length - 1;
-      for (let i = 0; i < segments.length; i++) {
-        if (now < startOffsets[i] + segments[i].seconds) {
+      let index = segs.length - 1;
+      for (let i = 0; i < segs.length; i++) {
+        if (now < offsets[i] + segs[i].seconds) {
           index = i;
           break;
         }
@@ -126,24 +131,39 @@ export function LiveClient() {
       setCurrentIndex((previous) => (previous === index ? previous : index));
     }, 200);
     return () => clearInterval(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [entered, segments]);
+  }, [entered, ended]);
 
-  /* الصوت: كل segement كيولي active، كنقراوه بvoice المتصفح */
+  /* الصوت: كل segment كيولي active، كنقراوه بvoice المتصفح. */
   useEffect(() => {
     if (!entered || ended || typeof window === "undefined" || !window.speechSynthesis) return;
-    const segment = segments[currentIndex];
+    const segment = segmentsRef.current[currentIndex];
     if (!segment) return;
-    const utterance = new SpeechSynthesisUtterance(segment.say);
-    utterance.lang = /[؀-ۿ]/.test(segment.say) ? "ar" : "fr-FR";
-    utterance.pitch = VOICE_PITCH[segment.agent];
-    utterance.rate = 0.97;
-    const voices = window.speechSynthesis.getVoices();
-    const preferred = voices.find((voice) => voice.lang.startsWith("fr")) ?? voices.find((voice) => voice.lang.startsWith("ar")) ?? voices[0];
-    if (preferred) utterance.voice = preferred;
-    window.speechSynthesis.cancel();
-    window.speechSynthesis.speak(utterance);
-  }, [currentIndex, entered, ended, segments]);
+    const hasArabic = /[\u0600-\u06FF]/.test(segment.say);
+    const speak = () => {
+      const voices = window.speechSynthesis.getVoices();
+      const utterance = new SpeechSynthesisUtterance(segment.say);
+      utterance.lang = hasArabic ? "ar" : "fr-FR";
+      utterance.pitch = VOICE_PITCH[segment.agent];
+      utterance.rate = 0.97;
+      utterance.volume = 1;
+      const preferred = hasArabic
+        ? voices.find((voice) => voice.lang.toLowerCase().startsWith("ar"))
+        : voices.find((voice) => voice.lang.toLowerCase().startsWith("fr"));
+      const chosen = preferred ?? voices[0];
+      if (chosen) utterance.voice = chosen;
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(utterance);
+    };
+    if (window.speechSynthesis.getVoices().length === 0) {
+      const onVoices = () => {
+        speak();
+        window.speechSynthesis.removeEventListener("voiceschanged", onVoices);
+      };
+      window.speechSynthesis.addEventListener("voiceschanged", onVoices);
+      return () => window.speechSynthesis.removeEventListener("voiceschanged", onVoices);
+    }
+    speak();
+  }, [currentIndex, entered, ended]);
 
   /* التمرير للأسفل فالفييد */
   useEffect(() => {
@@ -151,6 +171,17 @@ export function LiveClient() {
   }, [comments.length]);
 
   function enter() {
+    /* نفتح السيستم فـنفس جلسة الـclick — متصفحات الجوال كترفض speak() خارج gesture */
+    if (typeof window !== "undefined" && window.speechSynthesis) {
+      try {
+        window.speechSynthesis.getVoices();
+        const unlock = new SpeechSynthesisUtterance(" ");
+        unlock.volume = 0;
+        window.speechSynthesis.speak(unlock);
+      } catch {
+        /* ماكاين حتى مشكلة — المتصفح يقرر */
+      }
+    }
     setEntered(true);
     setEnded(false);
   }
