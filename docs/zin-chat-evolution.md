@@ -12,7 +12,7 @@
 
 | المصدر (كما تلقا) | الدرس اللي ينتقل | الرد فـ Zin | الحالة |
 |---|---|---|---|
-| **RedMuse** (skill pack للpentest — mkazmıyorه) | skills معيارية + tiers (core vs lab) + بوابة تصريح (scope/auth مسجلة قبل أي فحص فعال) + validate-then-report + diff scans | Zin عنده أصلا `src/router/chat-skills.ts` (skill registry) و `script-guard`. **المفروض**: طبقة authorization/audit صريحة لأي سكيس side-effecting (shell/make_tool/publish) بحال البوابة ديالو | مخطط — ماشي منفذ (خاص design آمن أولاً) |
+| **RedMuse** (skill pack للpentest — mkazmıyorه) | skills معيارية + tiers (core vs lab) + بوابة تصريح (scope/auth مسجلة قبل أي فحص فعال) + validate-then-report + diff scans | Zin عندو `src/router/chat-skills.ts` (skill registry). **المنفذ دابا**: `agent_audit` table + `src/agent/audit.ts` — سجل لكل من السكايل side-effecting (make_tool/shell_setup/run_code/api_call/data_api/security_audit/reverse_*/linux_tools/skill_scan): who/ask/masked args (secrets→***)/refused?/ok/ms — refusal branches داخلين فالسجل حتى هما · `GET /api/admin/audit` (admin-only). **قرار تصميم**: ماشي hard block — رسالة الشات هي التصريح، false refusals كتكسر المنتج. Tiers core/lab مزال مخطط | ✅ 8cb659f (audit) · ⏳ tiers |
 | **MuseFactory** (مصنع برمجيات بـ Erlang/OTP concepts) | ملفات/ماركون كـ queue دائمة · مهمة وحدة فكل cycle · mutex + checkpoint state machine · **crash-only idempotent recovery** (run-ids متتابعة) · supervisor منفصل عن workers · مراجعة بcontext جديد · liveness tick ضد "الموت الصامت" | Zin عندو steps/retry/fallback فـ engine + `/runs` history. **المفروض**: supervisor/watchdog pattern للـ agent runs + idempotency keys للأدوات ذات الأثر (charge/publish/make_tool) | مخطط — ماشي منفذ |
 | **Muse-Glimmer 30B (ROCm / RTX 5090)** ("Qwen3.6/Meta" repos، hardware) | نماذج الـ reasoning تصرف ~256 token "تفكير" قبل أول مخرج · **max_tokens < 1024 = جواب خاوي** · prefix caching economics · slot/context budgeting · نشر النتايج "Not supported" كأرصدة | **منفذ**: `reasoningBudget()` فـ `src/router/engine.ts` — أي حد صريح < 1024 على موديل فئة thinking ترفع تلقائياً؛ محتواش | ✅ b290330 |
 | **muse-spark-identity-substitution-repro** | envelope ديال الطلب يبدل stochastic argument values (ملف قريب بدل المطلوب — 80/80 نظيف neutral مقابل 12/12 غلط بـ OpenCode envelope)· validate tool args مستقلاً عن النموذج | **منفذ**: `src/agent/envelope.ts` — فحص deterministic للـ args ضد corpus الحقيقي (latin+عربي)، refusal قبل التنفيذ/الcharge؛ 13 فحص regression 🟢 | ✅ b7f52bb |
@@ -26,12 +26,12 @@
    `errorHint()` لـ 403 DataPolicy. tsc نظيف.
 2. **b7f52bb** — `src/agent/envelope.ts` + `scripts/check_envelope.ts` (`npm run audit:envelope`) +
    wiring فـ `src/app/api/agent/route.ts` (قبل secret-screen وcharge — بحال منطق refusal القائم). tsc نظيف؛ 13/13 فحص.
-3. prod: deploy `luxora-studio-cvg55lqvt` (alias blush) · push GitHub `d5649a2..b7f52bb` · HTTP 200 على / /live /api/live/today.
+3. **8cb659f** — **authorization/audit trail** (من RedMuse): `agent_audit` (additive migration، dev verified، prod self-migrates) + `src/agent/audit.ts` (masking للأسرار بـ `***`، best-effort) + wiring فالـ agent loop (refusals + outcomes) + `GET /api/admin/audit` (requireAdmin، 401 بلا auth ✓).
+4. prod batch 1+2: deploy `luxora-studio-cvg55lqvt` ثم `luxora-studio-q325c6n1p` (alias blush) · push GitHub → `8cb659f` · HTTP 200 `/` `/live` `/api/live/today`، 401 على /api/admin/audit بلا auth.
 
 ## ما تخطط ولم ينفذ (بالترتيب المنطقي)
 
-- **A. Authorization/audit gate للأدوات الحساسة** (من RedMuse): سجل إلزامي (who/when/scope) قبل publish, shell,
-  make_tool, delete — + tiering core/lab للسكايل. التصميم خاص يكون آمن ولا يعطي قدرة هجومية حية.
+- **A. Tiering core/lab للسكايل** (من RedMuse): اللافتات core/lab لأي skill scanner/security ديالنا — ماشي دابا (خاص موافقة المالك على شكلها).
 - **B. Supervisor + crash-only idempotent runs** (من MuseFactory): watchdog "الموت الصامت" لـ agent runs،
   idempotency keys للأدوات ذات الأثر، checkpoint/resume من run-id. أُسس جزئياً موجودة (`/runs`، retry/fallback).
 - **C. Usage/quota ledger لـ /v1/usage** (من muse-stack): تعرض للمستخدم استهلاك Agnes/free-tier بحال quota visibility.

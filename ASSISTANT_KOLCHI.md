@@ -1564,3 +1564,13 @@ Owner: «FI LIVE OLA APPEL BGHIRA BI NAFS FIKRA O STYL OCONCEPTE DYRAH CLAUD» �
 - **prod**: deploy **luxora-studio-cvg55lqvt** (alias blush) · GitHub push `d5649a2..b7f52bb` · HTTP 200 `/` `/live` `/api/live/today`.
 - **ما اتنفذش بعد (فالـ tracker)**: RedMuse-style authorization/audit gate للأدوات الحساسة (publish/make_tool/shell — تصميم آمن أول) · MuseFactory-style supervisor + crash-only idempotent runs + watchdog ضد «الموت الصامت» · usage ledger `/v1/usage` · network allowlist للـ dynamic tools.
 - **الحدود بصراحة**: envelope = heuristics (threshold 0.6) — false positive ممكن → refusal واضحة (الـexact value تحزر) ماشي block دايمومي · «prefix stability caching» مزال note معرفية ماشي منفذة · ما طبقناش أي قدرة هذرية/هجومية من RedMuse — غير **الدرس التنظيمي** (tiers + authorization-first) · ما نقولش على voices حاجة (Edge TTS = أصوات Microsoft neural ماشي بشرية) · المالك مزال ما سمعش /live id=8 (عالق من ذي قبل).
+
+## 2026-12-07 (evolution b) — batch 2: سجل التدقيق للسكايل الحساسة (8cb659f)
+تنفيد توصية الريدMuse متكيّفة — **بوابة تدقيق ماشي hard block** (رسالة الشات هي التصريح؛ false refusals كتكسر المنتج وكتفوت على صلاحيات المالك لنفسه):
+- **جدول `agent_audit`** (migration إضافية `if not exists`؛ tbثت على dev schema بـ tsx — `select count(*)` رجع 0 rows؛ prod self-migrates فأول query بعد deploy): user_id · device_id · tool · args_summary (مكتوبة بالنجوم للأسرار) · ask (سطر المستخدم) · ok · refused · ms · created_at + indexان (user, tool).
+- **`src/agent/audit.ts`**: SENSITIVE_TOOLS = make_tool · shell_setup · run_code · api_call · data_api · security_audit · reverse_site · reverse_engineering · linux_tools · skill_scan. maskArgsSummary: قيم >24 حرف أوݣـopaque → `***`، secret-looking keys → `***`، بيمشي nested؛ best-effort — **كتابة التدقيق ما توقف حتى run**. تحقق: `"sk-live-…" → "***"`، URL → retained، ask عادي → retained.
+- **wired فالـ agent loop**: فرع refusal ديال envelope + فرع refusal ديال taint + النتيجة executed (ok + ms) + pathالـ catch — **المرفوضين داخلين فالسجل حتى هما**.
+- **`GET /api/admin/audit?limit=N`** (requireAdmin) — لوحة القراءة؛ بلا auth رجع **401** فprod ✓. (UI tab مؤجل.)
+- **prod**: deploy **luxora-studio-q325c6n1p** (alias blush) · GitHub push → `8cb659f` · HTTP 200 `/` `/live` `/api/live/today`.
+- **تصحيح نزيه**: أثناء wiring مسحت بالغلط سطر `if (result.ok && ttl) cacheSet(...)` — رجعته فوراً + `tsc` نظيف تاني (خطأ TS6133 فضحو) — دابا السلوك الأصلي محفوظ.
+- **الباقي فالـ tracker**: tiers core/lab للسكايل (حتى موافقة المالك) · supervisor/watchdog crash-only idempotent (MuseFactory) · usage ledger (/v1/usage) · network allowlist للـ dynamic tools · **/live id=8 مزال ماتسمعش من المالك**.
