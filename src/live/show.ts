@@ -108,7 +108,7 @@ function numbersMatchStats(text: string, stats: StatsBundle): boolean {
   const found = normalized.match(/\d{1,9}/g) ?? [];
   for (const token of found) {
     const value = Number(token);
-    if (value >= 3 && !allowed.has(value)) return false;
+    if (value > 10 && !allowed.has(value)) return false;
   }
   return true;
 }
@@ -185,6 +185,16 @@ export async function generateShow(): Promise<LiveShow> {
     const rawTopic = String(parsed?.topic ?? "").replace(/\s+/g, " ").trim().slice(0, MAX_TOPIC);
     topic = rawTopic && numbersMatchStats(rawTopic, stats) ? rawTopic : "الاستوديو دابا — شنو كاين فالرادار";
     segments = sanitizeSegments(parsed?.segments, stats);
+    if (segments.length < 3) {
+      const rawDbg = Array.isArray(parsed?.segments)
+        ? (parsed.segments as { agent?: unknown; say?: unknown; saySpeak?: unknown }[]).map((s) => ({
+            agent: String(s?.agent ?? ""),
+            say: String(s?.say ?? "").slice(0, 70),
+            speak: String(s?.saySpeak ?? "").slice(0, 70),
+          }))
+        : null;
+      console.warn("[live] few segments kept:", segments.length, "model raw:", JSON.stringify(rawDbg));
+    }
   } catch (error) {
     console.warn("[live] show generation failed, using fallback:", error instanceof Error ? error.message : error);
   }
