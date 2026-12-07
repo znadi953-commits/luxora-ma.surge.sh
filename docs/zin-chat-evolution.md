@@ -129,7 +129,7 @@
 **الإصلاح (آخر طبقة server-side)**: `resolveSitePhotos` يطوّ أي `<img>` من: picsum / source.unsplash / placekitten / placehold.co / dummyimage / loremflickr → **image générée للsujet** (من alt + باقي الـGEN budget) أو placeholder صادق. images.unsplash.com curated لا تتحذف.
 **متبث dev**: fixture حقيقي (2 picsum + 1 unsplash curated) → التخليص كامل، curated باقٍ، picsum = 0 ✓. tsc نظيف.
 **الحل الرجعي معدوم**: لازم يعاد توليد وre-publish؛ الموقع السالف يقدر المالك ينزلو من /admin (تاب « Sites publiés » — زر أوقف).
-**Deploy/push جايين**.
+**منشور**: prod `luxora-studio-q9jlvamve-abdelkarim2.vercel.app` (alias blush، 2026-12-08) + push origin/main (`e48f2eb`)؛ prod smoke / · /login · /c/marocsolar · /api/health → 200.
 ## batch 11b (2026-12-08): مالك بلغ فشل «3tayto photo o galt lih adaptéhom fi sit ma adaptahomch» — إصلاح الجذور
 3 أسباب: (1) SITE_PHOTO_RULES ما توصلتش للchat creation system prompt؛ (2) الرزولوشن كان يشوف last turn images فقط → photos فmessage سابق ما كيبقاوش؛ (3) الـbuilder نسي jetons → حتى رزولوشن ما كاين.
 **الإصلاح**: `conversationImages()` (collect-all, cap 4) فchat + agent routes · SITE_PHOTO_RULES فsystem prompt ديال creation · `resolveSitePhotos` ولى يطوي أي `<img src="data:…">` inline → WebP مُحسّن (≤4) **+** إذا المستخدم عطا photos والصفحة النهائية فيها حتى photo من ديالو → gallery block مقروء قبل `</body>` (styled, lazy, grid responsive) — حتى photo ماتضيع.
