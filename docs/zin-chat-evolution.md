@@ -132,7 +132,7 @@
 حراس server-side: تجريد `**gras**` → `<strong>` فالـHTML fence؛ تعطيل wa.me/212[67]?0{7..10} (أرقام faux)؛ «+212 6/7 00 00 00 00» → «+212 [à confirmer]».
 **متبث dev**: fixture → markdown cleaned ✓ · wa.me neutered ✓ · footer masked ✓ · tsc نظيف.
 **ماشي إصلاح رجعي**: الصفحات القديمة باقية (3b2328…، lq77…، g3zj7…) — خاص إعادة توليد بعد deploy + المالك يعطي الحقائق (الثمن/الرقم/الموديل/التسليم). خاصة: الفيديو الحقيقي ماشي متاح (VID manifest+frames فقط).
-**Deploy/push جايين**.
+**منشور**: prod `luxora-studio-bfxh5l1wu-abdelkarim2.vercel.app` (alias blush، 2026-12-08) + push origin/main (`3224d5a`)؛ prod smoke / · /login · /api/health · /c/marocsolar → 200؛ manifest blush → 200. **luxora-sites ماتحرّكش مضاعاً** (التغييرات/الروابط /api/pwa لپگعد تبقى 404) — يحتاج نقل الـalias لكيل خدام، قرار المالك.
 ## batch 11e (2026-12-08): صفحة المنشورة /p/lq77n0q4b8r3 فيها صاور الزبون بصح — لكن PWA ميتة
 ✓ پيج NB 1906R (`site_*.webp` ×3 من uploads ديالو، WebP ≈45–120KB؛ structure كاملة + #commande موجود؛ picsum = 0.
 ✗ ليه: `/api/pwa/<id>/manifest.webmanifest` → **404** على luxora-sites (SITES_HOST يُقفل /api/*) و**401** على blush (session gate؛ /api/pwa ماشي allowlisted) → الزر «Installer» فالصفحة مايقدرش يخدم فكل المتصفحات.
