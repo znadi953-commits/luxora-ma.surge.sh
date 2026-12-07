@@ -70,7 +70,8 @@ export function t(
     | "live_rtc_signals"
     | "published_sites"
     | "live_shows"
-    | "live_comments",
+    | "live_comments"
+    | "agent_audit",
 ): string {
   return `"${SCHEMA}".${name}`;
 }
@@ -726,6 +727,23 @@ const MIGRATIONS = [
      created_at timestamptz not null default now()
    )`,
   `create index if not exists live_comments_show on ${t("live_comments")} (show_id, id desc)`,
+  /* The authorization-and-audit trail for the agent's sensitive tools (the RedMuse lesson, adapted):
+     WHO ran WHICH tool with WHICH (masked) argument summary, for what ask, and did it work —
+     recorded whether the tool ran or was refused first. Best-effort: an audit write never breaks a run. */
+  `create table if not exists ${t("agent_audit")} (
+     id bigserial primary key,
+     user_id text not null default '',
+     device_id text not null default '',
+     tool text not null,
+     args_summary text not null default '',
+     ask text not null default '',
+     ok boolean,
+     refused boolean not null default false,
+     ms integer not null default 0,
+     created_at timestamptz not null default now()
+   )`,
+  `create index if not exists agent_audit_user on ${t("agent_audit")} (user_id, created_at desc)`,
+  `create index if not exists agent_audit_tool on ${t("agent_audit")} (tool, created_at desc)`,
 ];
 
 let ready: Promise<void> | null = null;

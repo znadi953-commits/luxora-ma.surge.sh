@@ -29,6 +29,7 @@ import { compactHistory, compactNote } from "@/router/compact";
 import { samplingFor, samplingNote, stepSampling, type Sampling } from "@/router/sampling";
 import { claimNote, repairInstruction, unsupportedClaims } from "@/agent/claims";
 import { checkEnvelopeFidelity, envelopeRefusal } from "@/agent/envelope";
+import { auditSensitive } from "@/agent/audit";
 
 /* The agent: give it a task and it works step by step with the site's tools (web search, page
    reader, images, video, websites, Google Maps leads, e-mails, voice, Instagram), then answers.
@@ -1191,6 +1192,7 @@ export async function POST(request: Request) {
               forModel = `Refused before it left: ${envelopeNote} Tell the person in one line what was refused.`;
               send({ type: "result", id, ok: false, summary: "Refused (argument not faithful to the conversation)" });
               messages.push({ role: "user", content: `TOOL RESULT (${tool.name}, refused):\n${forModel}` });
+              void auditSensitive({ userId: accountId, deviceId: deviceId ?? undefined, tool: tool.name, args: call.args, ask: lastUser.content, ok: false, refused: true, ms: 0 });
               continue;
             }
             const callCheck = screenToolCall(tool.name, call.args);
@@ -1203,6 +1205,7 @@ export async function POST(request: Request) {
                 summary: callCheck.risk === "metadata" ? "Refused (a URL pointing at this machine)" : "Refused (would have sent a secret)",
               });
               messages.push({ role: "user", content: `TOOL RESULT (${tool.name}, refused):\n${forModel}` });
+              void auditSensitive({ userId: accountId, deviceId: deviceId ?? undefined, tool: tool.name, args: call.args, ask: lastUser.content, ok: false, refused: true, ms: 0 });
               continue;
             }
             const cost = tool.cost(call.args);
@@ -1231,6 +1234,7 @@ export async function POST(request: Request) {
                   else if (art.kind === "site") await recordAsset({ deviceId, kind: "site", title: art.brief.slice(0, 160), meta: { html: art.html.slice(0, 60_000), tool: tool.name } });
                 }
                 if (!result.ok) await charge.giveBack(paid.amount, fee, `${tool.label} found nothing`);
+                void auditSensitive({ userId: accountId, deviceId: deviceId ?? undefined, tool: tool.name, args: call.args, ask: lastUser.content, ok: result.ok, ms: Date.now() - toolStarted });
                 /* a successful read-only answer is worth keeping for the next person who asks the
                    same thing inside the TTL window */
                 if (result.ok && ttl) cacheSet({ tool: tool.name, args: call.args }, result.forModel, ttl);
@@ -1263,6 +1267,7 @@ export async function POST(request: Request) {
                 await charge.giveBack(paid.amount, fee, `${tool.label} failed`);
                 const message = error instanceof Error ? error.message : String(error);
                 /* a TypeError is our bug, not the user's: say so plainly, never paste the stack */
+                void auditSensitive({ userId: accountId, deviceId: deviceId ?? undefined, tool: tool.name, args: call.args, ask: lastUser.content, ok: false, ms: 0 });
                 const plain = error instanceof TypeError ? "that step broke on our side" : message.slice(0, 400);
                 forModel = `The tool failed: ${plain}. Nothing was charged for it. Say what happened in one line and either try a different route or ask the user for what is missing.`;
                 send({ type: "result", id, ok: false, summary: plain.slice(0, 200) });
