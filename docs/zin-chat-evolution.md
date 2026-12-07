@@ -20,6 +20,16 @@
 | **muse-code-sbx-kit** (Docker sandbox) | sandbox مع **allowlist للشبكة** (auth/update/API فقط) · persistence محدود (auth/session dirs) · kit validate قبل publish | Zin عندو sandbox جزئي فالـ DynamicTool/make_tool path (pre-exist). **المفروض**: network allowlist صريحة للأدوات dynamic | مخطط — ماشي منفذ |
 | **Muse Glimmer ROCm/5090** جزئية الأجهزة | DFlash speculative decoding ~1.5–2.5×، acceptance 18–41%، preflight checks، reproducibility بالـ hashes | لا ينزل — ماشي عندنا GPU ولا model serving محلي · الدرس الوحيد القابل للنقل: "انشر النتايج السلبية" + preflight قبل deploy | ✅ مطبّق كممارسة (cap/notes) |
 
+## مصدر جديد (2026-12-07): mattpocock/skills — المهارات الرسمية لهندسة الوكلاء
+| الدرس | التكييف فـ Zin | الحالة |
+|---|---|---|
+| **Alignment قبل التنفيذ**: الوكيل يسول أولا، يوقتشي يبني حاجة غايطة | كود `/grill` جديد: أسئلة حادة (3–7) قبل أي شغل، ماشي code فنفس الجولة، ماشي بناء | ✅ ضمن batch 4 |
+| **Spec قبل البناء** (/to-spec) | كود `/spec`: goal بجملة · المستخدم · القيود · **معايير قبول قابلة للفحص** · out-of-scope · أخطر رهان + كيفاش يتدحض | ✅ ضمن batch 4 |
+| **TDD red-green-refactor مع تنفيذ** (/tdd) | كود `/tdd`: الاختبار كايتكتب أولا ويتخدم فعليا بـ `run_code` (أحمر ثم أخضر ثم refactor)؛ إلا تعذر — كتسلم الاختبار marki ملول كانش تشغّل | ✅ ضمن batch 4 |
+| **Domain modeling / glossary** | `docs/zin-glossary.md` — المعجم المشترك ديال Zin/Luxora بمصطلحات حقيقية (Agent/Tool/Code/Skill/Proof/…) + جدول فصل **human-invoked codes** vs **agent-autonomous** | ✅ ضمن batch 4 |
+| **فصل أدوار الإنسان عن الوكيل** | الجدول فالـglossary + قاعدة: skill جدية → code إلا الإنسان كيستدعيها؛ وإلا تبقى خلف الكواليس وتتسجل فالـaudit | ✅ موثق |
+| استبدال «vibe coding» بحرص المنهج | 15 code بدل 12، بلا duplicates — selftest `/api/codes?selftest=1` (19 check، 0 فشل ✓) | ✅ متبث |
+
 ## ما اتنفذ فعلاً (متبث بالفحص)
 
 1. **b290330** — `src/router/engine.ts`: `REASONING_MARK` + `reasoningBudget()` (floor 1024 على نماذج reasoning)؛

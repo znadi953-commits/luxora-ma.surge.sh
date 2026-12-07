@@ -11,8 +11,10 @@
  *      /brief really is shorter, /sources really lists the links the tools returned. Those two can be
  *      checked without a model, so they are (see codeSelftest below and /api/codes?selftest=1).
  *
- * Twelve codes, no duplicates, no synonyms dressed up as new powers. Each one is in French on screen
+ * Fifteen codes, no duplicates, no synonyms dressed up as new powers. Each one is in French on screen
  * because the site is, and in English inside the prompt because every model here reads English best.
+ * /grill, /spec and /tdd adapt mattpocock/skills (alignment before code, spec before build,
+ * red-green-refactor) to this site's own toolbox — the questions and the tests are real, not theatre.
  */
 
 export type CodeEffect = "shorten" | "sources" | "deep";
@@ -141,6 +143,34 @@ export const CODES: Code[] = [
     first: "run_code",
     tone: "lime",
     badge: "exécuté",
+  },
+  {
+    id: "grill",
+    label: "Grill",
+    line: "Des questions d'abord — aucune ligne de code avant vos réponses.",
+    rule:
+      "THE PERSON ASKED FOR /grill. Do not do the work yet and do not outline it: interview them first, like an engineer who refuses to build the wrong thing. Ask the three to seven sharpest questions whose answers would most change what gets built — scope, the user of the result, the data, the constraints that actually bind, and what done looks like. Number them, one line each, and stop after the questions. If you already know the answers from the conversation, say what you will assume instead of asking. Never start building in the same turn as the questions.",
+    tone: "amber",
+    badge: "questions d'abord",
+  },
+  {
+    id: "spec",
+    label: "Spec",
+    line: "La spec d'abord : objectif, contraintes, critères d'acceptation.",
+    rule:
+      "THE PERSON ASKED FOR /spec. Before any implementation, write the spec and stop there: (1) the goal in one sentence, in the person's words; (2) the user and the moment of use; (3) the hard constraints (stack, budget, deadline, what exists); (4) the acceptance criteria as checkable statements — each one says how it will be verified; (5) explicit out-of-scope; (6) the riskiest assumption and what would falsify it. Mark anything the conversation does not answer as [à confirmer: …] — never invent a requirement to look complete. The spec is the deliverable of this turn; code is the next one.",
+    tone: "sky",
+    badge: "spec d'abord",
+  },
+  {
+    id: "tdd",
+    label: "TDD",
+    line: "Le test d'abord : rouge, vert, refactor — en exécutant vraiment.",
+    rule:
+      "THE PERSON ASKED FOR /tdd. Work in red-green-refactor and RUN the steps with run_code instead of narrating them: first write the failing test(s) for the behavior asked for and show the red output; then the smallest implementation that passes and show the green output; then refactor without changing behavior and show it still green. Keep the test file in the answer. If run_code cannot execute this language or the task has no runnable form here, say so plainly and deliver the test anyway, marked as not executed — never claim red or green you did not see.",
+    first: "run_code",
+    tone: "lime",
+    badge: "rouge → vert",
   },
   {
     id: "ghost",
