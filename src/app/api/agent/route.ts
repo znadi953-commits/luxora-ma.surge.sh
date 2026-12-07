@@ -28,6 +28,7 @@ import { cleanMessages } from "@/router/messages";
 import { compactHistory, compactNote } from "@/router/compact";
 import { samplingFor, samplingNote, stepSampling, type Sampling } from "@/router/sampling";
 import { claimNote, repairInstruction, unsupportedClaims } from "@/agent/claims";
+import { checkEnvelopeFidelity, envelopeRefusal } from "@/agent/envelope";
 
 /* The agent: give it a task and it works step by step with the site's tools (web search, page
    reader, images, video, websites, Google Maps leads, e-mails, voice, Instagram), then answers.
@@ -783,6 +784,11 @@ export async function POST(request: Request) {
       if (episodes.hits.length) {
         send({ type: "episode", count: episodes.hits.length, runs: episodes.hits.map((hit) => hit.prompt.slice(0, 60)) });
       }
+      /* Envelope fidelity (src/agent/envelope.ts): the Muse Spark identity-substitution repro —
+         an agent-style envelope made the model emit near-miss file arguments 12/12. Tool args are
+         checked against everything the conversation has produced so far, before anything runs.
+         Built on demand from the live messages array, so it is always the whole truth. */
+      const envelopeCorpusOf = () => messages.map((message) => typeof message.content === "string" ? message.content : "").join("\n");
       const messages: ChatMessage[] = [
         {
           role: "system",
@@ -1176,6 +1182,17 @@ export async function POST(request: Request) {
             /* The same threat flow, other direction: what leaves *in the arguments*. A secret in a
                URL is an exfiltration, and a URL aimed at 127.0.0.1 or the cloud metadata service is
                how an instance hands over its credentials. Refused here — before the charge. */
+            /* the other half of call vetting: is this argument even faithful to the conversation?
+               (src/agent/envelope.ts) — a near-miss filename is refused before anything leaves.
+               Runs BEFORE the secret-screen and before the charge, and `continue`s like a refusal. */
+            const envelope = checkEnvelopeFidelity(call.args, envelopeCorpusOf());
+            const envelopeNote = envelopeRefusal(envelope);
+            if (envelopeNote) {
+              forModel = `Refused before it left: ${envelopeNote} Tell the person in one line what was refused.`;
+              send({ type: "result", id, ok: false, summary: "Refused (argument not faithful to the conversation)" });
+              messages.push({ role: "user", content: `TOOL RESULT (${tool.name}, refused):\n${forModel}` });
+              continue;
+            }
             const callCheck = screenToolCall(tool.name, call.args);
             if (callCheck.block) {
               forModel = `Refused before it left: ${callCheck.note} Do not retry with the same arguments. Tell the person in one line what was blocked.`;
