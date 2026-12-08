@@ -1653,6 +1653,8 @@ Owner: «FI LIVE OLA APPEL BGHIRA BI NAFS FIKRA O STYL OCONCEPTE DYRAH CLAUD» �
 **الحدود**: e2e ما تجرّباتش (خص login)؛ Groq-cap بلا finish=length ما قابل للكشف؛ إلا الموديل ما التزمش بالعلامة → ماشي تقدم (بقصد).
 **متبث**: fixtures حية (create→done→done→done + cleanup) ✓ tsc ✓ preflight ✓.
 **منشور**: prod `luxora-studio-f2nbrv3vt-abdelkarim2.vercel.app` (alias blush، 2026-12-09) + push origin/main. smoke / · /login · /api/health → 200.
+> نشر prod Reels Factory (2026-12-09): luxora-studio-98m498dtk-abdelkarim2.vercel.app → alias luxora-studio-blush.vercel.app — smoke 200 (/, /login, /api/health) · /admin/reels → 307→/login (sentinel guard كما متوقع).
+
 ## 2026-12-09 — Zin Reels Factory : « Claude Code + Reels Factory » مبنية حقيقية (ماشي skrinshot)
 
 - **الحدث**: المالك بعث لقطة Instagram ديال `mihaill_artificial` (« Claude Code + Reels Factory = 🤯 »، montage UI + GTA 6) وطلب: **بحال هدي، نفس الخدمة، نفس الفكرة والستايل، بحث على التقنية اللي كتدير cloud، وعطيني نفس النتيجة**.

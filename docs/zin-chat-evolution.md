@@ -9,6 +9,8 @@
 > (ماشي وثيقة رسمية — مجرد سردين داخلي). كل حاجة هنا **متبثة بالكود** ماشي بالكلام.
 
 > نشر prod (2026-12-09): luxora-studio-a409190ok-abdelkarim2.vercel.app → alias luxora-studio-blush.vercel.app — smoke 200/200/200 (/, /login, /api/health).
+> نشر prod Reels Factory (2026-12-09): luxora-studio-98m498dtk-abdelkarim2.vercel.app → alias luxora-studio-blush.vercel.app — smoke 200 (/, /login, /api/health) · /admin/reels → 307→/login (sentinel guard كما متوقع).
+
 ## مصدر جديد (2026-12-09): capture Instagram — « Claude Code + Reels Factory » (mihaill_artificial) — Zin Reels Factory مبني من الصفر
 | الدرس | التكييف فـ Zin | الحالة |
 |---|---|---|
