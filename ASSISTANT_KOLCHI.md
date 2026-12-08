@@ -1652,7 +1652,7 @@ Owner: «FI LIVE OLA APPEL BGHIRA BI NAFS FIKRA O STYL OCONCEPTE DYRAH CLAUD» �
 المالك: «wach ymkan lihom ydevlopawe m3a ktrat khdma» ← اختار بجوجهم. **A**: النص الطويل (بلا كود) كيكمل أوتوماتيك إذا وقف عند حد الموديل (3 أجزاء max، notice مرئي). **B**: جدول agent_projects + tool `project` للوكيل + فالـchat: كل «kaml» يدي خطوة وحدة من المشروع (LIVRE UNIQUEMENT CETTE ÉTAPE)، والتقدم ما يقعش حتى يكتب المساعد «✅ Étape terminée» (ماشي تقدم مخترع). إلا كانتش الligne → الخطوة تبقى + status يقاليه «ليست خطوة لم تتقدم». دفتر مشروع واحد active.
 **الحدود**: e2e ما تجرّباتش (خص login)؛ Groq-cap بلا finish=length ما قابل للكشف؛ إلا الموديل ما التزمش بالعلامة → ماشي تقدم (بقصد).
 **متبث**: fixtures حية (create→done→done→done + cleanup) ✓ tsc ✓ preflight ✓.
-**منشور**: prod (blush) + push — batch 17.
+**منشور**: prod `luxora-studio-f2nbrv3vt-abdelkarim2.vercel.app` (alias blush، 2026-12-09) + push origin/main. smoke / · /login · /api/health → 200.
 
 ## 2026-12-09 — batch 16: « kaml 3la khdma » — assistant كيكمل المشروع بالأدوات الحقيقية
 المالك: شكا أن المشروع كيوقف وسط الخدمة ملي يزيد assistants، و«kaml 3la khdma» ما كانتش تكمل الشغل. **الجذر**: المساعد المزوّد كان يرد مرة وحدة بلا pipelines؛ منين كتختار assistant كل الأجهزة كتطفا إلا كانت عندها إرشادات فقط.

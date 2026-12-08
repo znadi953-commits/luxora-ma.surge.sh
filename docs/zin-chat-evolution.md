@@ -134,7 +134,7 @@
 - agent (/agent): tool جديد `project` (create|show|done|close؛ needs 0) — الأجنت يقدر يخطط ويدير chantier طويل حقيقي؛ تمت إضافة bullet فالـsystem prompt ديالو.
 - **الصدق**: التقدم يدوي بالعلامة «✅ Étape terminée» — الموديل يقدر ما يكتبهاش، وقتها المشروع ما يتقدمّش (هكا بقصد؛ status يگو السبب)؛ ما تجرّباتش e2e؛ مشروع active واحد فقط.
 **متبث**: tsc ✓ preflight ✓ · fixture على DB prod: markers ✓ · create→current→step1(active)→step2(done)→cleanup 1 row ✓ · validation bad-input ✓.
-**منشور**: prod (blush) + push — batch 17.
+**منشور**: prod `luxora-studio-f2nbrv3vt-abdelkarim2.vercel.app` (alias blush، 2026-12-09) + push origin/main. smoke / · /login · /api/health → 200.
 
 ## batch 16 (2026-12-09): « Assistants kaml 3la khdma » — الوكيل يكمّل الشغل فعلاً
 المالك: «hd les Assistants li 3andi fi chat khasni ... w9aft wast lkhdama m3a chat mni nzid chi assustants o ngolih kaml 3la khdma khaso kamlha 3la hsb computence dyalo fhmti».
