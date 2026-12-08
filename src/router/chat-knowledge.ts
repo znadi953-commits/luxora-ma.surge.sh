@@ -12,6 +12,7 @@ import { USER_DOCS } from "@/assistant/user-docs";
 import { CHAT_DOCS } from "@/router/chat-docs";
 import { MATH_LIBRARY } from "@/router/math-library";
 import { PROMPT_LIBRARY } from "@/router/prompt-library";
+import { AGENT_ARCHITECTURE_LIBRARY } from "@/router/agent-architecture-library";
 import { AGENCY_INVITED_TOTAL, SPECIALISTS_TOTAL, STUDIO_TOTAL } from "@/router/chat-agents48";
 import { graphContext } from "@/router/knowledge-graph";
 
@@ -116,6 +117,10 @@ function index(): Entry[] {
   /* مكتبة الـ Prompts (2026-11-23, مصادر المالك): مصادر الـ prompts المعتمدة
      وطريقة الاستوديو لصناعة prompt/system prompt — كتسترجع ملي الزائر يطلب prompt. */
   for (const doc of PROMPT_LIBRARY) {
+    entries.push({ title: doc.title, text: doc.text, words: words(`${doc.title} ${doc.topic} ${doc.text}`) });
+  }
+  /* مكتبة معمارية الوكلاء (2026-12-09، مصادر المالك: Pandey/theagenticaiengineer/Lead Gen Man/volkan.js) */
+  for (const doc of AGENT_ARCHITECTURE_LIBRARY) {
     entries.push({ title: doc.title, text: doc.text, words: words(`${doc.title} ${doc.topic} ${doc.text}`) });
   }
   const learnText = "Learn — la page d'apprentissage du site : on donne un objectif (ex. apprendre Python, le backend, le design), un niveau (débutant, intermédiaire, avancé) et des minutes par jour ; le site construit un parcours par étapes depuis sept sources libres lues en direct, avec des leçons et des cartes mentales. Aucun contenu copié : chaque étape renvoie à la ressource d'origine. Apprendre, cours, formation, parcours, roadmap, tutoriel, تعلم, دروس, دراسة, كورسات, بغيت نتعلم.";
