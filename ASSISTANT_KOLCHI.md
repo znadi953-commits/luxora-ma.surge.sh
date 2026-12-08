@@ -1648,6 +1648,13 @@ Owner: «FI LIVE OLA APPEL BGHIRA BI NAFS FIKRA O STYL OCONCEPTE DYRAH CLAUD» �
 - **متبث dev**: `ensureSchema()` OK → seed مطبّق (agent row + 3 docs ✓) · `askCompanyAgent("marocsolar")` → أجاب من الـcatalogue (citations: catalogue+faq+sav) · lead `0612345678…` **تسجل فـ company_agent_leads** ثم **تمسح** (test data) ✓ · Playwright 1280×800/390×844 → **صفر console/pageerror** ما عدا widget 404 المتوقع **pre-deploy** ✓ · يساري قبل deploy.
 - **مزال معلق**: (1) deploy+push Zin → vérifier فـprod GET/POST · (2) إذن المالك باش **ننشر الsite للجمهور** (/p/<id> أو استضافة الزبون — action publique) · (3) UI admin للـleads (**لاحقا**) · (4) رقم WhatsApp handoff + logo/contacts حقيقية للزبون (ما عطاهاش المالك) · (5) التنبيه: الsite فيه **الأسعار** ديال الـclient bravo مشمولين فقط من عند المالك (صح ✓ ممارسة صحيحة).
 
+## 2026-12-09 — batch 16: « kaml 3la khdma » — assistant كيكمل المشروع بالأدوات الحقيقية
+المالك: شكا أن المشروع كيوقف وسط الخدمة ملي يزيد assistants، و«kaml 3la khdma» ما كانتش تكمل الشغل. **الجذر**: المساعد المزوّد كان يرد مرة وحدة بلا pipelines؛ منين كتختار assistant كل الأجهزة كتطفا إلا كانت عندها إرشادات فقط.
+**الحل**: «kaml» (Darija/FR/AR/EN، رسالة ≤200 حرف) + assistant بtools=true → يطلق **نفس الpipeline** ديال auto mode (Planner + site knowledge + web + specialists الـ577 + Critic) مع الإرشادات ديال المساعد — والنتيجة تظهر بـnotice «🤝 Agents spécialistes consultés» قابلة للتحقق. assistant بtools=false بقي chat نقي بلا تغيير.
+**ما يقدرش يدير**: إصلاحات رجعية للقديم؛ إجراءات IRREVERSIBLE بلا إذن ديالك؛ وتحقق e2e هنا (قد logين + tokens) — التأكد الحقيقي فمشروع حي.
+**متبث**: tsc ✓ preflight ✓ fixture الـtrigger (17 حالة + 3 سلبية) ✓.
+**منشور**: prod `luxora-studio-qtgplrg8u-abdelkarim2.vercel.app` (alias blush، 2026-12-09) + push origin/main. smoke / · /login · /api/health → 200.
+
 ## 2026-12-09 — batch 15: الوكلاء صارو عندهم «ذاكرة طويلة المدى» حقيقية (Postgres)
 المالك: «ok kaml khelma» بعد المقترح. **ما هو الصدق الأول**: ماشي Supabase، ماشي vectors — الـapp فيه Neon Postgres (DATABASE_URL) وهاد الـdb هو اللي تستعمل؛ والبحث plein texte (tsvector 'simple') حيت حتى embedding key فـprod. أي ادعاء «vector memory» كذبة وماشي حنا.
 **شنو تزاد**: جدول `agent_memory` (semantic/episodic/procedural + scope + fts GIN) + `src/agent/memory.ts` (save/search/list/forget، never-throw) + tool `memory` فالـTOOLS ديال الوكيل (يقدر يتذكر ويسترجع ويوصح كل id). chat_memories ديال الزوّار بقات على حالها.

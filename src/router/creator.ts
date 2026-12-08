@@ -233,6 +233,14 @@ VIDÉO : si le message contient une ligne « Video URL: https://…mp4 » (le fi
 • Chaque <img> : alt honnête, loading="lazy" (sauf hero), object-fit: cover, dimensions réservées dans le conteneur.
 FALLBACK (uniquement si le visiteur n'attache rien et que la génération échoue) — photothèque vérifiée Unsplash (format « https://images.unsplash.com/<ID>?w=1600&q=80&auto=format&fit=crop ») :`
 
+/* ─────────────── « Assistants kaml 3la khdma » (reprise de chantier) ───────────────
+   L'utilisateur dit à un assistant CUSTOM (tools=true) de FINIR le travail — la
+   réponse précédente s'est arrêtée avant la livraison. Détecté en Darija/FR/AR/EN ;
+   le routeur n'active le pipeline RÉEL que sur un message court (le mot « kaml »
+   seul ne porte pas le chantier : c'est l'historique qui le porte). */
+export const RESUME_TRIGGER =
+  /(kaml|kemmel|kmel|kmm?el|kmmal|complet\w*|compl[eè]t\w*|termin\w*|ach[eèê]v\w*|finish\w*|continu\w*|resum\w*|reprend\w*|poursui\w*|كمّل|اكمل|واصل|كملي?ها?|ديرها?\s+كاملة)/iu;
+
 export const BUSINESS_FACTS_RULES = `FAITS COMMERCIAUX — INTERDIT D'INVENTER (site publié = engagement public) :
 • Prix, stock, délais, conditions, garanties, retours : UNIQUEMENT ce que le client a explicitement fourni dans la conversation. Sinon → affiche « [à confirmer] » au même endroit, et LISTE ces placeholders dans ton rapport final.
 • Contact (téléphone, WhatsApp, e-mail, adresse, horaires) : UNIQUEMENT ceux fournis par le client. Sinon → section retirée + note dans le rapport. JAMAIS 0600000000 / 06 00 00 00 00 / contact@example·ma / kickslab.ma ou tout numéro « rond ».

@@ -124,6 +124,14 @@
 **متبث**: fixture real فيه jetons →GEN (~14 ثا، chain Gemini→FLUX→keyless بحال generate_image) وUSER (dataURL PNG→WebP) → صفحتي `img src="/api/free-media/site_*.webp"` فlocal ✓. **tsc clean**؛ preflight PASS.
 **الحدود**: الـbuilder خاصو يكتب jetons (ماشي حتمي 100% — إلا نساها: Unsplash fallback باقية)؛ chain إلا نزلت لـpollinations keyless قد تختم بلogo فالـcorner مكايخباش (tracabilite بحال generate_image). **منشور**: prod `luxora-studio-7h3xdlco2` (alias blush، 2026-12-08) + push origin/main. prod smoke: / · /login · /c/marocsolar · /api/health → 200. live end-to-end site build ما تدارش (بلا owner credentials هاد الجلسة).
 
+## batch 16 (2026-12-09): « Assistants kaml 3la khdma » — الوكيل يكمّل الشغل فعلاً
+المالك: «hd les Assistants li 3andi fi chat khasni ... w9aft wast lkhdama m3a chat mni nzid chi assustants o ngolih kaml 3la khdma khaso kamlha 3la hsb computence dyalo fhmti».
+**الجذر**: assistant custom = single completion؛ منين كاين customAssistant كل الـpipelines (agent modulaire / dev / web / installateur) كتطفا بالعقل — داكشي علاش المشروع كيوقف وسط الطريق و«kaml» ما كان غير يرد نص، بلا أدوات حقيقية.
+**الحل**: RESUME_TRIGGER (creator.ts؛ Darija/FR/AR/EN: kaml/kemmel/…/كمّل/اكمل/واصل/compl…/termine…/continue…/finish…/reprend…) + فـchat route: `resumeWanted` = customAssistant && assistantTools(default true) && RESUME_TRIGGER && ≤200 حرف && ≥2 user turns. الPLANNER كياخد الطلب الجوهري من التاريخ (ماشي كلمة «kaml»), الpipeline ديال src/router/chat-agent.ts كيدوز (نفس ديال auto mode: site knowledge + web + 48/577 specialists + Critic), وللإجابة كتجي من المساعد بإرشاداته هو. notice مرئي: «🤝 Agents spécialistes consultés». tools=false (assistant chat pur) باقي بلا pipeline. إلا كان الassistant Sites (/sites/i) كتفاعل resolution تاع photos/vidéo (إلا حتوى الرد HTML ب{{GEN:}}).
+**الحدود**: ما تمشاتش e2e (خص login+tokens)؛ الحكام IRREVERSIBLE مازال كتسنى confirmation ديالك؛ رسالة قصيرة فيها كلمة «continue» ممكن تطلق الـbridge (بقصد).
+**متبث**: tsc نظيف · preflight PASS · fixture RESUME_TRIGGER (17 حالة positiva + 3 سلبية بـlength gate) ✓.
+**منشور**: prod `luxora-studio-qtgplrg8u-abdelkarim2.vercel.app` (alias blush، 2026-12-09) + push origin/main. smoke / · /login · /api/health → 200.
+
 ## batch 15 (2026-12-09): الذاكرة طويلة المدى للوكلاء — agent_memory على Postgres
 المالك: «ok kaml khdma» (بعد مقترح الذاكرة). **التفصيل الصادق للبناء**:
 **الجدول** `agent_memory` (MIGRATIONS فـdb/index.ts؛ يتزاد ensureSchema عند أول query فـprod): kind ∈ (semantic/episodic/procedural) + scope + text + source + عمود `fts tsvector generated always (to_tsvector('simple', text)) stored` + GIN index — بحث plein texte عبر `websearch_to_tsquery('simple')` (FR/AR/EN بلا stemming؛ 'simple' تتجاهل اللغات).

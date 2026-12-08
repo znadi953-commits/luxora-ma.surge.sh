@@ -1,7 +1,7 @@
 import { chargeRequest } from "@/billing/charge";
 import { zinjanStep } from "@/security/zinjan";
 import type { Feature } from "@/billing/catalog";
-import { BUSINESS_FACTS_RULES, chatSystemPrompt, cleanAssistant, creatorMode, DEV_CRAFT_INSTRUCTIONS, DEV_TRIGGER, INSTALLER_INSTRUCTIONS, INSTALLER_TRIGGER, SITE_PHOTO_RULES } from "@/router/creator";
+import { BUSINESS_FACTS_RULES, chatSystemPrompt, cleanAssistant, creatorMode, DEV_CRAFT_INSTRUCTIONS, DEV_TRIGGER, INSTALLER_INSTRUCTIONS, INSTALLER_TRIGGER, RESUME_TRIGGER, SITE_PHOTO_RULES } from "@/router/creator";
 import { PRODUCTION_REALITY_INSTRUCTIONS } from "@/router/production-reality";
 import { conversationImages, extractVideoUrls } from "@/generation/site-photos";
 import { resolveSitePhotos } from "@/generation/site-photos";
@@ -59,6 +59,7 @@ export async function POST(request: Request) {
   let mode = creatorMode(body.mode);
   let customAssistant = false;
   let assistantName = "";
+  let assistantTools = false;
   /* A film style prompt copied from the Films page and pasted into the chat is still a film
      request. Auto mode would answer it as a plain “video page” (no shot list, no film
      skeleton, nothing to record), so the film instructions are used for it too. */
@@ -68,6 +69,7 @@ export async function POST(request: Request) {
     const assistantProfile = cleanAssistant(body.assistant);
     customAssistant = Boolean(assistantProfile);
     assistantName = assistantProfile?.name ?? "";
+    assistantTools = assistantProfile?.tools !== false;
     messages = cleanMessages(body.messages, {
       addSystem: true,
       system: chatSystemPrompt(mode, assistantProfile),
@@ -692,16 +694,36 @@ export async function POST(request: Request) {
         /* L'agent modulaire du chat (Planner → Tools → Worker → Critic) :
            seulement quand la question le mérite, sinon un seul appel. */
         const agentWanted = mode === "auto" && !customAssistant && AGENT_TRIGGER.test(lastUser);
+        /* « Assistants kaml 3la khdma » : un assistant CUSTOM avec tools=true reçoit
+           les HANDS du pipeline quand l'utilisateur lui dit de finir le travail —
+           le PLANNER reçoit la demande substantielle de l'historique (le mot « kaml »
+           seul ne porte pas le chantier), les outils réels tournent, et la réponse
+           est rédigée par l'assistant selon SES instructions (elles gagnent, jamais
+           le format des blocs). tools=false → chat pur, inchangé. */
+        const trimmedUser = lastUser.trim();
+        const userTurns = messages.filter((m) => m.role === "user");
+        const resumeWanted =
+          customAssistant &&
+          assistantTools &&
+          RESUME_TRIGGER.test(trimmedUser) &&
+          trimmedUser.length <= 200 &&
+          userTurns.length >= 2;
+        const substantive = [...messages]
+          .reverse()
+          .find((m) => m.role === "user" && m !== lastTurn && !RESUME_TRIGGER.test(String(m.content ?? "").trim()));
+        const agentInput = resumeWanted
+          ? `Termine et livre le chantier en cours à partir de cette demande substantielle du visiteur (la réponse précédente s'est arrêtée avant la fin) :\n${String(substantive?.content ?? lastUser).slice(0, 2_000)}`
+          : lastUser;
         let agentGround = "";
         let agentRun: AgentRun | null = null;
-        if (agentWanted) {
+        if (agentWanted || resumeWanted) {
           try {
             const historyText = messages.filter((m) => m.role === "user").slice(-4).map((m) => m.content).join("\n").slice(0, 1_500);
             const rawTone = (body.audioTone ?? null) as Partial<AudioToneFeatures> | null;
             const audioTone: AudioToneFeatures | undefined = rawTone && typeof rawTone.wpm === "number" && typeof rawTone.loudness === "number" && typeof rawTone.silenceRatio === "number" && typeof rawTone.durationSec === "number"
               ? { wpm: Math.min(400, Math.max(0, rawTone.wpm)), loudness: Math.min(1, Math.max(0, rawTone.loudness)), silenceRatio: Math.min(1, Math.max(0, rawTone.silenceRatio)), durationSec: Math.min(300, Math.max(0, rawTone.durationSec)) }
               : undefined;
-            const run = await runAgentPipeline(lastUser, request.signal, (text) => send({ type: "status", text }), historyText, audioTone);
+            const run = await runAgentPipeline(agentInput, request.signal, (text) => send({ type: "status", text }), historyText, audioTone);
             agentRun = run;
             agentGround = run.ground;
             if (run.agents.length)
@@ -756,7 +778,7 @@ Avant toute action irréversible ou externe (envoi, paiement, publication, suppr
         }
         /* 🖼️ Photos adaptées au sujet : répartit les jetons {{GEN:…}} en vraies images générées et
            {{USER_PHOTO_n}} en photos du client optimisées (WebP) — avant que la page ne parte au navigateur. */
-        if (devWanted && answer.trim() && (answer.includes("{{") || allImages.length)) {
+        if ((devWanted || (resumeWanted && webAssistant)) && answer.trim() && (answer.includes("{{") || allImages.length)) {
           send({ type: "status", text: "🖼️ J'adapte les photos (vos photos optimisées + images générées pour le sujet)…" });
           try {
             answer = await resolveSitePhotos(answer, allImages, videoUrls);
