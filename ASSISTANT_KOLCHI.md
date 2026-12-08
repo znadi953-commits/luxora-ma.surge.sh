@@ -1652,7 +1652,7 @@ Owner: «FI LIVE OLA APPEL BGHIRA BI NAFS FIKRA O STYL OCONCEPTE DYRAH CLAUD» �
 المالك: «ok kaml khelma» بعد المقترح. **ما هو الصدق الأول**: ماشي Supabase، ماشي vectors — الـapp فيه Neon Postgres (DATABASE_URL) وهاد الـdb هو اللي تستعمل؛ والبحث plein texte (tsvector 'simple') حيت حتى embedding key فـprod. أي ادعاء «vector memory» كذبة وماشي حنا.
 **شنو تزاد**: جدول `agent_memory` (semantic/episodic/procedural + scope + fts GIN) + `src/agent/memory.ts` (save/search/list/forget، never-throw) + tool `memory` فالـTOOLS ديال الوكيل (يقدر يتذكر ويسترجع ويوصح كل id). chat_memories ديال الزوّار بقات على حالها.
 **متبث**: fixture على prod (save→search بونوعيه→forget→الجدول خاوي) ✓ tsc ✓ preflight ✓.
-**منشور**: prod (blush) + push — batch 15.
+**منشور**: prod `luxora-studio-mvyhksxtw-abdelkarim2.vercel.app` (alias blush، 2026-12-09) + push origin/main. smoke / · /login · /api/health → 200.
 
 ## 2026-12-09 — batch 14: مصادر المالك (معمارية الوكلاء + 5 مشاريع ML) دخلت للchat
 المالك: «chof hdo 9rahom mzn ob jbad liya aya haja ghan develope liya chat o les agent o sit complet fhamti stakhrj ti9niyat afkar o fonction deploy» + 10 صور: 5 volkan.js (Tesla Autopilot/Poker CFR/ViT/U-Net tumor/latent diffusion) + Pandey (الرسم الشامل ديال وكيل IA) + theagenticaiengineer (الtree الكامل) + Lead Gen Man (how agents work + types of memory) + GoDrivv (gridlock — contenu marketing بلا تقنية).
