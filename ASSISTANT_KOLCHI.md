@@ -1648,6 +1648,12 @@ Owner: «FI LIVE OLA APPEL BGHIRA BI NAFS FIKRA O STYL OCONCEPTE DYRAH CLAUD» �
 - **متبث dev**: `ensureSchema()` OK → seed مطبّق (agent row + 3 docs ✓) · `askCompanyAgent("marocsolar")` → أجاب من الـcatalogue (citations: catalogue+faq+sav) · lead `0612345678…` **تسجل فـ company_agent_leads** ثم **تمسح** (test data) ✓ · Playwright 1280×800/390×844 → **صفر console/pageerror** ما عدا widget 404 المتوقع **pre-deploy** ✓ · يساري قبل deploy.
 - **مزال معلق**: (1) deploy+push Zin → vérifier فـprod GET/POST · (2) إذن المالك باش **ننشر الsite للجمهور** (/p/<id> أو استضافة الزبون — action publique) · (3) UI admin للـleads (**لاحقا**) · (4) رقم WhatsApp handoff + logo/contacts حقيقية للزبون (ما عطاهاش المالك) · (5) التنبيه: الsite فيه **الأسعار** ديال الـclient bravo مشمولين فقط من عند المالك (صح ✓ ممارسة صحيحة).
 
+## 2026-12-09 — batch 17: « kaml » صار يدي مشروع كامل على مراحل + الإكمال التلقائي
+المالك: «wach ymkan lihom ydevlopawe m3a ktrat khdma» ← اختار بجوجهم. **A**: النص الطويل (بلا كود) كيكمل أوتوماتيك إذا وقف عند حد الموديل (3 أجزاء max، notice مرئي). **B**: جدول agent_projects + tool `project` للوكيل + فالـchat: كل «kaml» يدي خطوة وحدة من المشروع (LIVRE UNIQUEMENT CETTE ÉTAPE)، والتقدم ما يقعش حتى يكتب المساعد «✅ Étape terminée» (ماشي تقدم مخترع). إلا كانتش الligne → الخطوة تبقى + status يقاليه «ليست خطوة لم تتقدم». دفتر مشروع واحد active.
+**الحدود**: e2e ما تجرّباتش (خص login)؛ Groq-cap بلا finish=length ما قابل للكشف؛ إلا الموديل ما التزمش بالعلامة → ماشي تقدم (بقصد).
+**متبث**: fixtures حية (create→done→done→done + cleanup) ✓ tsc ✓ preflight ✓.
+**منشور**: prod (blush) + push — batch 17.
+
 ## 2026-12-09 — batch 16: « kaml 3la khdma » — assistant كيكمل المشروع بالأدوات الحقيقية
 المالك: شكا أن المشروع كيوقف وسط الخدمة ملي يزيد assistants، و«kaml 3la khdma» ما كانتش تكمل الشغل. **الجذر**: المساعد المزوّد كان يرد مرة وحدة بلا pipelines؛ منين كتختار assistant كل الأجهزة كتطفا إلا كانت عندها إرشادات فقط.
 **الحل**: «kaml» (Darija/FR/AR/EN، رسالة ≤200 حرف) + assistant بtools=true → يطلق **نفس الpipeline** ديال auto mode (Planner + site knowledge + web + specialists الـ577 + Critic) مع الإرشادات ديال المساعد — والنتيجة تظهر بـnotice «🤝 Agents spécialistes consultés» قابلة للتحقق. assistant بtools=false بقي chat نقي بلا تغيير.

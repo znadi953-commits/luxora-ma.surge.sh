@@ -23,6 +23,7 @@ import { gatherWeb } from "@/router/web";
 import { runReaCommand } from "@/rea/tools";
 import { reverseTarget } from "@/agent/reverse";
 import { saveAgentMemory, searchAgentMemory, listAgentMemory, forgetAgentMemory } from "@/agent/memory";
+import { createProject as createAgentProject, currentProject, currentStep, markStepDone, closeProject as closeAgentProject } from "@/agent/projects";
 import { prove } from "@/agent/aegis";
 import { designReview } from "@/design/review";
 import { contractReview } from "@/legal/contract";
@@ -2350,6 +2351,49 @@ export const TOOLS: Tool[] = [
           : { ok: false, forModel: "No memory with that id (or the database is absent).", summary: "Not forgotten" };
       }
       return { ok: false, forModel: "Unknown action — use save, search, list or forget.", summary: "Bad action" };
+    },
+  },
+  {
+    name: "project",
+    label: "Multi-step project (resumable)",
+    signature: '{"action":"create|show|done|close","title":"...","steps":["étape 1","étape 2"],"note":"...","id":0}',
+    description:
+      "A long job that cannot fit one reply — split it into ≤8 steps, persist them, deliver ONE step per turn. create {title, steps} plans it (≥2 steps). show prints the project and its current step. done marks the current step DELIVERED — only what you actually delivered — and returns the next step, or closes the project when the last one is done. close pauses/abandons it by id. The owner resumes between steps with « kaml ». One active project at a time; never invent progress, never batch steps into one turn, never mark done what was not delivered.",
+    cost: () => [],
+    needs: 0,
+    run: async (args) => {
+      const action = String(args.action ?? "show").toLowerCase().trim();
+      if (action === "create") {
+        const steps = Array.isArray(args.steps) ? (args.steps as unknown[]).map((x) => String(x)) : [];
+        const created = await createAgentProject(String(args.title ?? ""), steps);
+        if (!created.ok) return { ok: false, forModel: `Project not created (${created.reason}).`, summary: "Not created" };
+        return { ok: true, forModel: `Project created (id ${created.id}, ${steps.filter((x) => x.trim().length >= 3).length} steps). Deliver ONLY step 1 now; the owner resumes with « kaml ».`, summary: `project #${created.id}` };
+      }
+      if (action === "show") {
+        const current = await currentProject();
+        if (!current) return { ok: true, forModel: "No active project.", summary: "no project" };
+        const prog = currentStep(current);
+        const done = current.steps.filter((st) => st.done).length;
+        const list = current.steps.map((st, i) => `${st.done ? "✓" : "·"} ${i + 1}. ${st.label}`).join("\n");
+        return { ok: true, forModel: `Project « ${current.title} » — ${done}/${current.steps.length} steps done${prog ? ` — current step ${prog.index + 1}: ${prog.step.label}` : " — complete"}\n${list}`, summary: `project ${done}/${current.steps.length}` };
+      }
+      if (action === "done") {
+        const current = await currentProject();
+        if (!current) return { ok: false, forModel: "No active project.", summary: "no project" };
+        const updated = await markStepDone(current.id, typeof args.note === "string" ? args.note : "livrée (agent)");
+        if (!updated) return { ok: false, forModel: "Could not mark the step done (DB).", summary: "Not done" };
+        const prog = currentStep(updated);
+        const done = updated.steps.filter((st) => st.done).length;
+        return { ok: true, forModel: prog ? `Step ${done}/${updated.steps.length} marked done. NEXT step ${prog.index + 1}: ${prog.step.label} — deliver only this one.` : `Project « ${updated.title} » complete (${done}/${updated.steps.length}).`, summary: prog ? `step ${done}/${updated.steps.length}` : "project done" };
+      }
+      if (action === "close") {
+        const id = Number(args.id);
+        const current = Number.isFinite(id) && id > 0 ? { id } : await currentProject();
+        if (!current) return { ok: false, forModel: "No project to close.", summary: "no project" };
+        const closed = await closeAgentProject(current.id);
+        return closed ? { ok: true, forModel: `Project #${current.id} closed (paused).`, summary: "paused" } : { ok: false, forModel: "Could not close it (DB).", summary: "Not closed" };
+      }
+      return { ok: false, forModel: "Unknown action — use create, show, done or close.", summary: "Bad action" };
     },
   },
 ];

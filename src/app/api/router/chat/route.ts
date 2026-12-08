@@ -12,6 +12,7 @@ import { cleanMessages } from "@/router/messages";
 import { gatherWeb, linksIn } from "@/router/web";
 import { AGENT_COUNT_INTENT, retrieveChatKnowledge } from "@/router/chat-knowledge";
 import { AGENT_TRIGGER, executionReceipt, runAgentPipeline, validateAnswer, type AgentRun } from "@/router/chat-agent";
+import { currentProject, currentStep, createProject, markStepDone, hasStepDoneMarker, parseProjectMarker, type AgentProject } from "@/agent/projects";
 import { guardrailRefusal, scanGuardrailInput, scanGuardrailOutput } from "@/security/guardrail";
 import { MATH_INSTRUCTIONS, MATH_NOTICE, MATH_TRIGGER } from "@/router/math-agent";
 import { MAINTENANCE_INTENT, formatMaintenanceReport } from "@/router/maintenance";
@@ -754,6 +755,21 @@ Avant toute action irréversible ou externe (envoi, paiement, publication, suppr
             messages = [{ ...messages[0], content: `${messages[0].content}\n\n${web.context}` }, ...messages.slice(1)];
           }
         }
+        /* « Project mode » : si le visiteur reprend un chantier long (ou en ouvre un),
+           l'étape en cours est injectée en toute dernière consigne ; l'avancement
+           n'a lieu QUE sur la ligne « ✅ Étape terminée » (vérifiée après la réponse). */
+        let activeProject: AgentProject | null = null;
+        if (resumeWanted && messages[0]?.role === "system") {
+          activeProject = await currentProject().catch(() => null);
+          const progress = activeProject ? currentStep(activeProject) : null;
+          const doneNotes = activeProject
+            ? activeProject.steps.map((st, i) => (st.done ? `✓ ${i + 1}. ${st.label}` : null)).filter(Boolean).join("\n")
+            : "";
+          const projectBlock = activeProject && progress
+            ? `\n\nPROJET ACTIF « ${activeProject.title} » — étape ${progress.index + 1}/${activeProject.steps.length} : ${progress.step.label}. LIVRE UNIQUEMENT CETTE ÉTAPE (les étapes faites sont acquises — ne les refais pas, ne fais pas la suivante). Termine ta réponse par une ligne exacte « ✅ Étape terminée » ; SANS cette ligne, le serveur ne fera pas avancer le projet. Étapes faites :\n${doneNotes || "(aucune)"}`
+            : `\n\nSi cette demande est un chantier long (≥3 étapes, plusieurs livrables), propose d'abord le plan (une ligne par étape) et termine TOUTE ta réponse par une ligne exacte « PROJET: titre court | étape 1 | étape 2 | étape 3 » (max 8 étapes, chacune ≤10 mots) — le serveur créera alors le projet et livrera une étape par « kaml ». Si la demande n'est PAS un chantier long, ignore ce bloc et réponds normalement.`;
+          messages = [{ ...messages[0], content: messages[0].content + projectBlock }, ...messages.slice(1)];
+        }
         let answer = "";
         let failed = false;
         /* 🛡️ AI Guardrail — Output Scan : les deltas sont retenus 300
@@ -788,6 +804,43 @@ Avant toute action irréversible ou externe (envoi, paiement, publication, suppr
           }
         }
         flushOutput(true);
+        /* « Project mode » — avancement déterministe : uniquement si la réponse
+           contient la ligne d'étape terminée / le marqueur de création. */
+        if (resumeWanted) {
+          try {
+            if (activeProject) {
+              const before = currentStep(activeProject);
+              if (hasStepDoneMarker(answer)) {
+                const updated = await markStepDone(activeProject.id, "livrée au visiteur (kaml)");
+                const next = updated ? currentStep(updated) : null;
+                const completed = updated ? updated.steps.filter((st) => st.done).length : 0;
+                send({
+                  type: "notice",
+                  text: !updated
+                    ? `📌 Projet « ${activeProject.title} » — le serveur n'a pas pu avancer l'étape (DB).`
+                    : next
+                      ? `📌 Projet « ${updated.title} » : étape ${completed}/${updated.steps.length} terminée — « kaml » pour la suivante (${next.step.label}).`
+                      : `🎉 Projet « ${updated.title} » terminé (${completed}/${updated.steps.length} étapes).`,
+                });
+              } else if (before) {
+                send({ type: "status", text: `📌 Projet « ${activeProject.title} » — étape ${before.index + 1}/${activeProject.steps.length} en cours (« ✅ Étape terminée » absente : l'étape n'avance pas).` });
+              }
+            } else {
+              const marker = parseProjectMarker(answer);
+              if (marker) {
+                const created = await createProject(marker.title, marker.steps);
+                send({
+                  type: "notice",
+                  text: created.ok
+                    ? `📌 Projet « ${marker.title} » créé (${marker.steps.length} étapes) — « kaml » livre : ${marker.steps[0]}.`
+                    : `📌 Marqueur projet détecté mais création refusée (${created.reason ?? "inconnu"}).`,
+                });
+              }
+            }
+          } catch {
+            /* la gestion du projet ne doit jamais faire échouer la réponse */
+          }
+        }
         /* 🧠 Apprentissage de l'équipe Sites : la section « Leçons
            réutilisables » d'une analyse de site devient un souvenir du
            visiteur (chat_memories), relu et réinjecté aux sessions

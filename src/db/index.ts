@@ -73,7 +73,8 @@ export function t(
     | "live_shows"
     | "live_comments"
     | "agent_audit"
-    | "agent_memory",
+    | "agent_memory"
+    | "agent_projects",
 ): string {
   return `"${SCHEMA}".${name}`;
 }
@@ -802,6 +803,19 @@ Q. Entretien ? R. Nettoyage des panneaux 2 à 4 fois par an.$msd3$)
    )`,
   `create index if not exists agent_memory_fts on ${t("agent_memory")} using gin (fts)`,
   `create index if not exists agent_memory_kind on ${t("agent_memory")} (kind, scope, created_at desc)`,
+  /* Chantiers longs reprenables (batch 17, 2026-12-09, « Project mode ») : un plan
+     en étapes persisté — une étape livrée par « kaml ». Le chat injecte l'étape en
+     cours dans le prompt ; l'avancement n'a lieu QUE si le modèle écrit la ligne
+     « ✅ Étape terminée » (déterministe, vérifiable). */
+  `create table if not exists ${t("agent_projects")} (
+     id bigserial primary key,
+     title text not null,
+     steps jsonb not null default '[]'::jsonb,
+     status text not null default 'active' check (status in ('active','done','paused')),
+     created_at timestamptz not null default now(),
+     updated_at timestamptz not null default now()
+   )`,
+  `create index if not exists agent_projects_status on ${t("agent_projects")} (status, updated_at desc)`,
 ];
 
 let ready: Promise<void> | null = null;

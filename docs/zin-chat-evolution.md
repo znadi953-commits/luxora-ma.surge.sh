@@ -124,6 +124,18 @@
 **متبث**: fixture real فيه jetons →GEN (~14 ثا، chain Gemini→FLUX→keyless بحال generate_image) وUSER (dataURL PNG→WebP) → صفحتي `img src="/api/free-media/site_*.webp"` فlocal ✓. **tsc clean**؛ preflight PASS.
 **الحدود**: الـbuilder خاصو يكتب jetons (ماشي حتمي 100% — إلا نساها: Unsplash fallback باقية)؛ chain إلا نزلت لـpollinations keyless قد تختم بلogo فالـcorner مكايخباش (tracabilite بحال generate_image). **منشور**: prod `luxora-studio-7h3xdlco2` (alias blush، 2026-12-08) + push origin/main. prod smoke: / · /login · /c/marocsolar · /api/health → 200. live end-to-end site build ما تدارش (بلا owner credentials هاد الجلسة).
 
+## batch 17 (2026-12-09): الإكمال التلقائي + «Project mode» — الشغل الكبير على مراحل
+المالك اختار «both» بعد السؤال «wach ymkan lihom ydevlopawe m3a ktrat khdma».
+**A — auto-continuation الكل** (engine.ts): الشرط كان `finish=="length" && openFence` — يعني النص الطويل بلا code block كان يتقطع بصمت؛ ولّا: `finish=="length" OR openFence` (MAX 3) — النص النثري كيتقاس ويكمل أوتوماتيك وكذلك الـnotice «continued automatically». ⚠️ ما زال غير قابل للكشف: الموديل اللي يسكت عند الـcap بـfinish="stop" (حالات Groq) — موثق بصراحة.
+**B — Project mode** (reprenable، عدة أيام):
+- جدول `agent_projects` (MIGRATIONS: id/title/steps jsonb [{label,done,note}]/status active|done|paused) — عبر ensureSchema فـprod؛ خطوة وحدة تتفعّل فـمرة.
+- مكتبة `src/agent/projects.ts`: createProject (2–8 خطوات، dedupe، cap) · currentProject (active الأحدث) · currentStep · markStepDone · closeProject + parseurs déterministes (parseProjectMarker «PROJET: titre | étape 1 | …» · hasStepDoneMarker «✅ Étape terminée»).
+- chat: كاين resume (kaml، batch 16) وassistant tools=true → الخطوة الحالية تندّد prompt آخر مرة (LIVRE UNIQUEMENT… + ligne «✅ Étape terminée» المطلوبة)؛ بعد الرد: تمّت ✓ تتقدم الخطوة عبر markStepDone + notice («Étape k/n terminée — kaml pour la suivante»)؛ إلا ماركانتش الligne، الخطوة ما تتقدمّاش + status يقول هكاك. بلا active project: تشجيع للـmarker PROJET: والخادم ينشئ المشروع آلياً.
+- agent (/agent): tool جديد `project` (create|show|done|close؛ needs 0) — الأجنت يقدر يخطط ويدير chantier طويل حقيقي؛ تمت إضافة bullet فالـsystem prompt ديالو.
+- **الصدق**: التقدم يدوي بالعلامة «✅ Étape terminée» — الموديل يقدر ما يكتبهاش، وقتها المشروع ما يتقدمّش (هكا بقصد؛ status يگو السبب)؛ ما تجرّباتش e2e؛ مشروع active واحد فقط.
+**متبث**: tsc ✓ preflight ✓ · fixture على DB prod: markers ✓ · create→current→step1(active)→step2(done)→cleanup 1 row ✓ · validation bad-input ✓.
+**منشور**: prod (blush) + push — batch 17.
+
 ## batch 16 (2026-12-09): « Assistants kaml 3la khdma » — الوكيل يكمّل الشغل فعلاً
 المالك: «hd les Assistants li 3andi fi chat khasni ... w9aft wast lkhdama m3a chat mni nzid chi assustants o ngolih kaml 3la khdma khaso kamlha 3la hsb computence dyalo fhmti».
 **الجذر**: assistant custom = single completion؛ منين كاين customAssistant كل الـpipelines (agent modulaire / dev / web / installateur) كتطفا بالعقل — داكشي علاش المشروع كيوقف وسط الطريق و«kaml» ما كان غير يرد نص، بلا أدوات حقيقية.

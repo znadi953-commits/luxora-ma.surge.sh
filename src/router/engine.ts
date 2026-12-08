@@ -920,10 +920,12 @@ export async function* routeChat(
       let parts = 1;
       /* a film cut off mid-code is continued even when the provider did not say "length"
          (Groq and some others end the stream with "stop" at their own token cap) */
+      /* Un bloc de code jamais refermé, OU un arrêt franc sur la limite de tokens du
+         fournisseur (finish=length) — prose ou code — déclenche la continuation.
+         Avant, la prose sans fence ouverte était coupée en silence. */
       while (
-        (finish === "length" || (options.buffer && openFence(sink.text))) &&
+        ((finish === "length" || openFence(sink.text))) &&
         parts <= MAX_CONTINUATIONS &&
-        openFence(sink.text) &&
         !options.signal?.aborted
       ) {
         let more: { finish?: string | null } | null = null;
