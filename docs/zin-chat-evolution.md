@@ -124,6 +124,13 @@
 **متبث**: fixture real فيه jetons →GEN (~14 ثا، chain Gemini→FLUX→keyless بحال generate_image) وUSER (dataURL PNG→WebP) → صفحتي `img src="/api/free-media/site_*.webp"` فlocal ✓. **tsc clean**؛ preflight PASS.
 **الحدود**: الـbuilder خاصو يكتب jetons (ماشي حتمي 100% — إلا نساها: Unsplash fallback باقية)؛ chain إلا نزلت لـpollinations keyless قد تختم بلogo فالـcorner مكايخباش (tracabilite بحال generate_image). **منشور**: prod `luxora-studio-7h3xdlco2` (alias blush، 2026-12-08) + push origin/main. prod smoke: / · /login · /c/marocsolar · /api/health → 200. live end-to-end site build ما تدارش (بلا owner credentials هاد الجلسة).
 
+## batch 13 (2026-12-09): «14 launch video presets» ديال الأنستagram دخلت للchat
+المالك بعث screenshot من Instagram: «14 more launch video presets your AI can make» (card rush · AI prompt send · integration flow · expand & fill · snap board · chart morph · page tour · stack & build · ui unfold · spin cut · hover drop · desk reveal · horizon title · wheel reveal 🔥#14) وطلب: «دخل لي هاد لي prompts fi chat o blasa dyal prompts li kyna fi chat».
+**اللي تدرى**: 14 prompt builtin جداد (`l-cardrush`…`l-wheelreveal`) فـ`src/chat-pro/library.ts` (BUILTIN_PROMPTS) — كيبانو أوتوماتيكيا فالـ📚 Prompts dialog وفالـ/ menu (tab «Lancement»), commands فريدة (cardrush…wheelreveal)، كل prompt كيخرج: (a) PROMPT VIDÉO prêt à coller en anglais (Kling/Veo/Sora/Runway)، (b) découpage plan par plan، (c) اتجاه موسيقي، (d) message unique + CTA — مع {{sujet}} + {{duree}} + {{format}} variables.
+**الصدق**: هاد النصوص **adaptation du studio** باش تسميات الـpresets — ماشي الـcopy ديال صاحب الـpost الأصلي (ماعندناش). كل prompt فيه تذكير: صادق في الحقائق (لا أرقام/reviews مختلقة — dataset étiqueté « démonstration » si ماعندو metrics المالك).
+**متبث**: tsc نظيف · preflight PASS · 0 commands مكررة · 14/14 entries.
+**ماشي منشور**: commit محلي فقط؛ deploy/push بانتظار go ديال المالك.
+
 ## batch 12 (2026-12-08): «video fi sit kaykhdm adapté» — Option A+B ونشر الفيديو الحقيقي
 **Option A** (upload مباشر): أي فيديو مرفق فـ Site/Auto mode → المbrowser يرفع مباشرة للـVercel Blob عبر `/api/blob` الموجود (video/mp4، device path، random suffix) — يتجاوز شبكة السيرفر وحدود اللامتى ؛ الURL يحسب`Video URL:` ligne داخل رسالة <<< >>>.
 **Option B** (compression فالمتصفح): `src/media/transcode.ts` — ffmpeg.wasm يعيد ترميز لـ720p H.264+AAC faststart metadata-stripped (timeout 150s؛ fallback للاصلي إذا صغير (<8MB) أو فشل).

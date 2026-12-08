@@ -1648,6 +1648,13 @@ Owner: «FI LIVE OLA APPEL BGHIRA BI NAFS FIKRA O STYL OCONCEPTE DYRAH CLAUD» �
 - **متبث dev**: `ensureSchema()` OK → seed مطبّق (agent row + 3 docs ✓) · `askCompanyAgent("marocsolar")` → أجاب من الـcatalogue (citations: catalogue+faq+sav) · lead `0612345678…` **تسجل فـ company_agent_leads** ثم **تمسح** (test data) ✓ · Playwright 1280×800/390×844 → **صفر console/pageerror** ما عدا widget 404 المتوقع **pre-deploy** ✓ · يساري قبل deploy.
 - **مزال معلق**: (1) deploy+push Zin → vérifier فـprod GET/POST · (2) إذن المالك باش **ننشر الsite للجمهور** (/p/<id> أو استضافة الزبون — action publique) · (3) UI admin للـleads (**لاحقا**) · (4) رقم WhatsApp handoff + logo/contacts حقيقية للزبون (ما عطاهاش المالك) · (5) التنبيه: الsite فيه **الأسعار** ديال الـclient bravo مشمولين فقط من عند المالك (صح ✓ ممارسة صحيحة).
 
+## 2026-12-09 — batch 13: 14 launch-video presets داخلات لـ📚 Prompts + / menu
+المالك: «دخل لي هاد لي prompts fi chat o blasa dyal prompts li kyna fi chat» + screenshot من Instagram («14 more launch video presets your AI can make» — card rush · AI prompt send · integration flow · expand & fill · snap board · chart morph · page tour · stack & build · ui unfold · spin cut · hover drop · desk reveal · horizon title · wheel reveal 🔥#14).
+**الحل**: 14 prompts builtin جداد فـ`BUILTIN_PROMPTS` (src/chat-pro/library.ts) — كتشوفهم فالـchat فـ📚 Prompts (فاللائحة ديال Prompts) و فـ/ (`/cardrush` … `/wheelreveal`)، كل واحد Variables {{sujet}}/{{duree}}/{{format}} وكيعطيك: prompt فيديو جاهز بالإنجليزية + découpage plan par plan + musique + CTA.
+**الصدق**: adaptations du studio للتسميات — ماشي النصوص الأصلية ديال صاحب الـpost. وكل prompt مبني على BUSINESS_FACTS (لا أرقام مختلقة).
+**متبث**: tsc نظيف · preflight PASS · commands فريدة.
+**ماشي منشور حيت دابا**: commit محلي؛ deploy/push بانتظار go.
+
 ## 2026-12-08 — batch 12: «ch dmaj vidéo fi sit o kaykhdm adapté» — الفيديو الحقيقي صار متاح للصفحات المنشورة
 المالك: «O cloud kifach kay dir liha kay dmaj vidéo fi sit o kaykhdm adapté» + «Dir home ka3 li optiont» → دفع Option A+B دابا.
 **شنو كيدير السحابة (بحال YouTube/Vimeo)**: upload بtoken من السيرفر → تخزين MP4 (صارffmpeg.wasm فالمتصفح قبل حتى الرفع) → CDN ديال Blob → `<video>` فالصفحة. البث المتكيف الحقيقي (HLS) تبعت: [[option C]].
