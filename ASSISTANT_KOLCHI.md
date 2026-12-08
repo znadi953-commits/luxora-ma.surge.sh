@@ -1654,6 +1654,14 @@ Owner: «FI LIVE OLA APPEL BGHIRA BI NAFS FIKRA O STYL OCONCEPTE DYRAH CLAUD» �
 **متبث**: fixtures حية (create→done→done→done + cleanup) ✓ tsc ✓ preflight ✓.
 **منشور**: prod `luxora-studio-f2nbrv3vt-abdelkarim2.vercel.app` (alias blush، 2026-12-09) + push origin/main. smoke / · /login · /api/health → 200.
 
+## 2026-12-09 — « فن الطبخة » للمصادر الخارجية : Rework Blueprints + @ai_spare 50 idées + 32 skills vidéo
+
+- **وفد جديد من المالك**: مكتبة Rework « AI Agent Blueprints » (~200 صفحة guides إنجليزية — مورد خارجي، مناش كاين affiliation) + 11 صورة @ai_spare « 50 Project Ideas » (10 catégories، repos GitHub ديال كل فكرة) + infographic Akshay Gupta « 32 Skills to Install in Claude — for video editing » + `omnibrain_mvp.py` (محاكاة أوفلاين robots بالكلمات المفتاحية) + `Masail_Mathe_Jawaiz.pdf` (جوائز الرياضيات).
+- **لي دارناه ماشي متوقع بيه**: ما حاولناش نحطو ~200 blueprint « خاصتنا » — سجّلناها كمصدر خارجي فـ `docs/gap-analysis-rework.md`، وأضفنا **Rework-cross-check library** (`src/router/agent-blueprints-library.ts`): 5 وثائق (الخريطة كاملة بفئاتها · الأساسيات مقاطَّعة مع التنفيذ الحقيقي (TOOLS, Router→Planner→Supervisor→Worker/Critic, TF-IDF وليس pgvector) · الحوكمة مقطَّعة مع Guardrails الحقيقية (+ اللي ما عندناش: red team، Langfuse، SOC2) · decision guide المنصات vs code maison · blueprints par fonction + أفكار @ai_spare القابلة للاسترجاع) — مربوطة بالمحمّل فـ `chat-knowledge.ts`.
+- **فالثغرات الحقيقية المعترف بها**: لا per-account cost observability (Langfuse) · لا evals مستمرة على كامل الـ prompts (exam cron ممكن مستقبلاً) · لا reflection LLM افتراضياً (Critic déterministe ماشي LLM) · لا CRM/bancaire real integration (conseil + templates، jamais « تنفذات ») · لا certifications · TF-IDF موقت لحد embeddings · agent واحد فبزمن (Zin Live voice = 4 agents اسكريبت؟ لا — اسكريپت منفصل، ماشي parallel task workers).
+- **vmverif**: `tsc --noEmit` ✅ · `preflight` ✅ · fixture tsx 5/5 HIT ✅ (retrieval يرجع سياقات ~19–28KB مع « Rework » فيهم).
+- **لم نعمل** (قرار مالك): أي كود جديد من « 50 Project Ideas » (uptome-kuma/altcha/stripe-samples…)، أي ادماج ديال omnibrain، أي عمل على مسائل الرياضيات. كل شي بقى **مذكور وموثق فقط**.
+
 ## 2026-12-09 — batch 16: « kaml 3la khdma » — assistant كيكمل المشروع بالأدوات الحقيقية
 المالك: شكا أن المشروع كيوقف وسط الخدمة ملي يزيد assistants، و«kaml 3la khdma» ما كانتش تكمل الشغل. **الجذر**: المساعد المزوّد كان يرد مرة وحدة بلا pipelines؛ منين كتختار assistant كل الأجهزة كتطفا إلا كانت عندها إرشادات فقط.
 **الحل**: «kaml» (Darija/FR/AR/EN، رسالة ≤200 حرف) + assistant بtools=true → يطلق **نفس الpipeline** ديال auto mode (Planner + site knowledge + web + specialists الـ577 + Critic) مع الإرشادات ديال المساعد — والنتيجة تظهر بـnotice «🤝 Agents spécialistes consultés» قابلة للتحقق. assistant بtools=false بقي chat نقي بلا تغيير.
