@@ -72,7 +72,8 @@ export function t(
     | "published_sites"
     | "live_shows"
     | "live_comments"
-    | "agent_audit",
+    | "agent_audit"
+    | "agent_memory",
 ): string {
   return `"${SCHEMA}".${name}`;
 }
@@ -784,6 +785,23 @@ Q. Entretien ? R. Nettoyage des panneaux 2 à 4 fois par an.$msd3$)
    )`,
   `create index if not exists agent_audit_user on ${t("agent_audit")} (user_id, created_at desc)`,
   `create index if not exists agent_audit_tool on ${t("agent_audit")} (tool, created_at desc)`,
+  /* Mémoire longue durée des agents (batch 15, 2026-12-09, sources du propriétaire :
+     fiches « Types of Memory in AI Agents » — semantic / episodic / procedural).
+     Table séparée de chat_memories (souvenirs des visiteurs) : ici c'est la mémoire
+     du STUDIO et de ses agents — faits durables, événements vécus, savoir-faire.
+     Recherche en plein texte Postgres (tsvector, config 'simple') : aucun service
+     d'embeddings n'est branché en prod — on ne prétend pas une recherche vectorielle. */
+  `create table if not exists ${t("agent_memory")} (
+     id bigserial primary key,
+     kind text not null default 'semantic' check (kind in ('semantic','episodic','procedural')),
+     scope text not null default 'global',
+     text text not null,
+     source text not null default '',
+     fts tsvector generated always as (to_tsvector('simple', text)) stored,
+     created_at timestamptz not null default now()
+   )`,
+  `create index if not exists agent_memory_fts on ${t("agent_memory")} using gin (fts)`,
+  `create index if not exists agent_memory_kind on ${t("agent_memory")} (kind, scope, created_at desc)`,
 ];
 
 let ready: Promise<void> | null = null;

@@ -22,6 +22,7 @@ import { routeChatComplete, type ChatMessage } from "@/router/engine";
 import { gatherWeb } from "@/router/web";
 import { runReaCommand } from "@/rea/tools";
 import { reverseTarget } from "@/agent/reverse";
+import { saveAgentMemory, searchAgentMemory, listAgentMemory, forgetAgentMemory } from "@/agent/memory";
 import { prove } from "@/agent/aegis";
 import { designReview } from "@/design/review";
 import { contractReview } from "@/legal/contract";
@@ -2314,6 +2315,43 @@ export const TOOLS: Tool[] = [
   },
   /* the autonomous code agent for this studio's own repo: find problems, patch on a branch, open a PR — never merges */
   repoDoctorTool,
+  {
+    name: "memory",
+    label: "Long-term agent memory",
+    signature: '{"action": "save|search|list|forget", "text": "...", "kind": "semantic|episodic|procedural", "query": "...", "scope": "global", "id": 0}',
+    description:
+      "Long-term shared memory for the studio's agents, stored in the app's Postgres — full-text search (French/English/Arabic), NOT a vector database. save keeps a durable note the next session can recall: kind=semantic for facts («client X prefers Y»), kind=episodic for events («2026-12-08 the g3zj7 page was flagged»), kind=procedural for how-tos («to publish a site: build, smoke, alias»); optional scope groups memories (default global). search finds memories by words. list shows the newest. forget removes ONE memory by id — use it when the owner says a memory is stale or wrong. Use it when the owner says to remember something for the future, when a durable fact lands mid-task, or to recall what the studio already knows. Never for visitor-profile facts (those live in the visitor memory of /chat), never to invent a memory of something that didn't happen, and never to claim vector search.",
+    cost: () => [],
+    needs: 0,
+    run: async (args) => {
+      const action = String(args.action ?? "search").toLowerCase().trim();
+      if (action === "save") {
+        const saved = await saveAgentMemory({ text: String(args.text ?? ""), kind: typeof args.kind === "string" ? args.kind : undefined, scope: typeof args.scope === "string" ? args.scope : undefined, source: typeof args.source === "string" ? args.source : "agent" });
+        if (!saved.ok) return { ok: false, forModel: `Not saved (${saved.reason}).`, summary: "Not saved" };
+        return { ok: true, forModel: `Memory saved (id ${saved.id}, kind ${args.kind ?? "semantic"}).`, summary: `memory #${saved.id}` };
+      }
+      if (action === "search") {
+        const rows = await searchAgentMemory(String(args.query ?? ""), { kind: typeof args.kind === "string" ? args.kind : undefined, limit: 8 });
+        if (!rows.length) return { ok: true, forModel: "No memory matches — nothing stored about that yet.", summary: "0 memories" };
+        const lines = rows.map((r) => `#${r.id} [${r.kind}/${r.scope}] ${r.text}`);
+        return { ok: true, forModel: `${rows.length} memor${rows.length > 1 ? "ies" : "y"} found:\n${lines.join("\n")}`, summary: `${rows.length} memories` };
+      }
+      if (action === "list") {
+        const rows = await listAgentMemory({ kind: typeof args.kind === "string" ? args.kind : undefined, limit: 10 });
+        if (!rows.length) return { ok: true, forModel: "The shared memory is empty.", summary: "0 memories" };
+        const lines = rows.map((r) => `#${r.id} [${r.kind}/${r.scope}] ${r.text}`);
+        return { ok: true, forModel: `Newest memories:\n${lines.join("\n")}`, summary: `${rows.length} memories` };
+      }
+      if (action === "forget") {
+        const id = Number(args.id);
+        const removed = await forgetAgentMemory(id);
+        return removed
+          ? { ok: true, forModel: `Memory #${Math.floor(id)} forgotten.`, summary: `forgot #${Math.floor(id)}` }
+          : { ok: false, forModel: "No memory with that id (or the database is absent).", summary: "Not forgotten" };
+      }
+      return { ok: false, forModel: "Unknown action — use save, search, list or forget.", summary: "Bad action" };
+    },
+  },
 ];
 
 export function getTool(name: string): Tool | undefined {
