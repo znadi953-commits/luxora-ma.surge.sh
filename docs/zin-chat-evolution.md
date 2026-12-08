@@ -131,7 +131,7 @@
 **الرزولوشن**: `extractVideoUrls()` يجمع الفيديو الواحد (order, cap 1) وmerge بـ `{{VIDEO_1}}` token؛ إلا ما كين → placeholder honest. `resolveSitePhotos(html, images, videoUrls)` — chat route + agent build_website context wired.
 **متبث fixture**: extraction ✓ · token→Blob URL ✓ · about:blank→clean div ✓ · tsc clean · preflight PASS.
 **لازم**: المالك يحمى يعيد الإرسال الفيديو فSite mode وpublish جديد — الروstorي immutable.
-**Deploy/push جايين**.
+**منشور**: prod `luxora-studio-mx4d9clch-abdelkarim2.vercel.app` (alias blush، 2026-12-08) + push origin/main (`68f5e0b`)؛ smoke / → 200.
 
 ## batch 11f (2026-12-08): طلب «adaptééhad produits» (Site/App mode بصح) — الصاور طلعات، والمحتوى مختلق كامل
 الصفحة /p/g3zj7nuwq69f: صور المالك دخلت بصح (zero picsum؛ absolute Blob؛ sizes picker + FAQ + deck gallery + sticky bar صحيحين).
@@ -146,7 +146,7 @@
 ✓ پيج NB 1906R (`site_*.webp` ×3 من uploads ديالو، WebP ≈45–120KB؛ structure كاملة + #commande موجود؛ picsum = 0.
 ✗ ليه: `/api/pwa/<id>/manifest.webmanifest` → **404** على luxora-sites (SITES_HOST يُقفل /api/*) و**401** على blush (session gate؛ /api/pwa ماشي allowlisted) → الزر «Installer» فالصفحة مايقدرش يخدم فكل المتصفحات.
 **الإصلاح**: proxy bypass لـ`/api/pwa/` (read-only Blob، فاقد أي user data؛ نفس منطق /p/)؛ CTA «Installer l'app» بدل «sur PC / Mac». التأثير يظهر حتى للصفحات المنشورة دابا (بلا re-publish).
-**Deploy/push جايين**.
+**منشور**: طلعت مع release 11f (prod `luxora-studio-bfxh5l1wu-abdelkarim2.vercel.app`، alias blush، 2026-12-08؛ push `3224d5a`) — PWA manifest 200 على blush؛ luxora-sites باقي 404 (قرار المالك).
 ## batch 11d (2026-12-08): المنشور /p/3b2328sjlldt فيه picsum.photos random — 0 صور من الزبون
 الصفحة المنشورة (NB 1906R « Boutique Officielle »): كل الصور `picsum.photos/seed/*`، صفر upload من الزبون، CTA « Commander » ← `#commander` غير موجود، claims تسويقية ماشي متحققة (« Boutique Officielle »، « Stock Limité »). المنشور نتاج build قبل ديال 11b/11c (+ الموديل ما سمع گاع قواعد الphotos).
 **الإصلاح (آخر طبقة server-side)**: `resolveSitePhotos` يطوّ أي `<img>` من: picsum / source.unsplash / placekitten / placehold.co / dummyimage / loremflickr → **image générée للsujet** (من alt + باقي الـGEN budget) أو placeholder صادق. images.unsplash.com curated لا تتحذف.

@@ -1657,7 +1657,7 @@ Owner: «FI LIVE OLA APPEL BGHIRA BI NAFS FIKRA O STYL OCONCEPTE DYRAH CLAUD» �
 **Option C (ماشي خدم هاد المرة،بصراحة)**: HLS حقيقي (.m3u8 + renditions 480/720/1080) متعطلش؛يخدم عبر browser wasm عميل ثقيل + ما كاين transcoder f Vercel serverless hobby؛ البديل الصادق موصى بيه: (1) faststart MP4 دابا (يخدم كيف Instagram lomo)، (2) YouTube «unlisted link» للالتهام addapted réellement — مودل repo دليلاً؛ خاصك تقرر للاتوزيع الثقيل.
 **متبث fixture**: VIDEO urls extraction ✓ · «{{VIDEO_1}}»→ blob url ✓ · about:blank→clean placeholder ✓ · tsc نظيف · preflight PASS.
 **الـملاحظ**: لuowner خاصو يعاود يرفع الفيديو فSite mode بع walked THEN publish — الصفحات الحالية immutable.
-**Deploy/push جايين**.
+**منشور**: prod `luxora-studio-mx4d9clch-abdelkarim2.vercel.app` (alias blush، 2026-12-08) + push origin/main (`68f5e0b`)؛ smoke: / → 200 · /workspace → 307 · /journal → 307.
 
 ## 2026-12-08 — batch 11f: الصفحة المنشورة /p/g3zj7nuwq69f بصح مزالت، ولكن المحتوى مختلق كامل
 المالك بعث صفحة المنتج «KICKS LAB MAROC — NB 1906A» بعد ما عطى الطلب فـ Site/App mode بصح. التحقق: الصاور ديالو دخلت بصح (صفر picsum، absolute Blob URLs، sizes picker + FAQ + deck galerie + sticky bar كلها خدامة).
