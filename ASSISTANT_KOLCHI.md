@@ -1653,6 +1653,17 @@ Owner: «FI LIVE OLA APPEL BGHIRA BI NAFS FIKRA O STYL OCONCEPTE DYRAH CLAUD» �
 **الحدود**: e2e ما تجرّباتش (خص login)؛ Groq-cap بلا finish=length ما قابل للكشف؛ إلا الموديل ما التزمش بالعلامة → ماشي تقدم (بقصد).
 **متبث**: fixtures حية (create→done→done→done + cleanup) ✓ tsc ✓ preflight ✓.
 **منشور**: prod `luxora-studio-f2nbrv3vt-abdelkarim2.vercel.app` (alias blush، 2026-12-09) + push origin/main. smoke / · /login · /api/health → 200.
+## 2026-12-09 — Zin Reels Factory : « Claude Code + Reels Factory » مبنية حقيقية (ماشي skrinshot)
+
+- **الحدث**: المالك بعث لقطة Instagram ديال `mihaill_artificial` (« Claude Code + Reels Factory = 🤯 »، montage UI + GTA 6) وطلب: **بحال هدي، نفس الخدمة، نفس الفكرة والستايل، بحث على التقنية اللي كتدير cloud، وعطيني نفس النتيجة**.
+- **البحث (صادق)**: 5 repos عامة (Vasya1996, ontrailai, abhisirsat GTA-cloud-clipper, StudioDecodeDiffusion, Mikhailmaga, KrishnaChogale) — كلهم نفس oignon: **Whisper → LLM/heuristic scoring → ffmpeg أو Remotion → GitHub Actions كـ « cloud »** (ماشي Vercel — 300s/4.5MB/no GPU). ماقدرتش نتاكد واش intégrateur ديال mihaill_artificial ستخدم بالضبط واحد من hom؛ هادشي موثق كما هو.
+- **لي تبنى**:
+  1. `src/agent/reels.ts` — نواة نقية (parseSrt SRT/VTT · parseTimestampedTranscript · heuristicMoments · coerceMoments fail-soft · cuesToChunkedSrt) — fixture **16/16 PASS**.
+  2. `/api/reels/analyze` (admin-only) — LLM (`routeChatComplete auto`, strong) + clamp déterministe + repli heuristique؛ يرجع moments + `{cutsJson, renderSh, captionsSrt, readme, previewSrt}`.
+  3. `/admin/reels` — console داكنة راقية (topbar FACTORY، timeline SVG، moment cards score/hook/why، downloads) — نفس روح اللقطة بلا ما نقلدها.
+  4. `tools/reels_factory/reels.py` — محرك الرندر المحلي: probe/analyze/render/verify؛ اختبر end-to-end هنا (75s توليفي → 3× 1080×1920، −14 LUFS، hook bandeau+captions ASS)؛ `pip install static-ffmpeg` يكفي إذا ffmpeg ماشي منصب.
+- **حدود قولها بصراحة**: الرندر ماكيخدمش فالـ Vercel serverless؛ نشر IG/TikTok ماشي مدمج (يدوي أو Meta API بموافقتك)؛ captions phrase-level مو word-level؛ facecam split ماشي v1؛ scoring ≠ ضمانة viralité؛ publication أوتوماتيكية ممنوعة هنا.
+- **الثقة**: `tsc --noEmit` ✅ · preflight PASS ✅ · fixture reels 16/16 ✅ · test rendu فعلي (3 ملفات qa PASS) ✅ · TSC+بناء غadi يدوز في Vercel deploy.
 
 ## 2026-12-09 — « فن الطبخة » للمصادر الخارجية : Rework Blueprints + @ai_spare 50 idées + 32 skills vidéo
 
