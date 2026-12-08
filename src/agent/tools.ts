@@ -97,6 +97,8 @@ export type ToolContext = {
   userId?: string;
   /** seconds left before the function's time runs out */
   secondsLeft: () => number;
+  /** video URLs extracted from the conversation's <<< >>> blocks (chat path sets them; empty otherwise) */
+  videoUrls?: string[];
 };
 
 export type ToolResult = {
@@ -299,7 +301,7 @@ export const TOOLS: Tool[] = [
          attachments, adapted professionally (WebP, 2000px, no EXIF) — before the preview or publish. */
       if (html) {
         try {
-          html = await resolveSitePhotos(html, context.images);
+          html = await resolveSitePhotos(html, context.images, context.videoUrls ?? []);
         } catch (error) {
           console.warn("[build_website] photo resolution failed:", error instanceof Error ? error.message : error);
         }

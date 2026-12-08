@@ -11,6 +11,7 @@ import { recallEpisodes } from "@/mind/episode";
 import { CACHE_TTL, cacheGet, cacheSet } from "@/obs/cache";
 import { getTool, TOOLS, type Artifact, type Tool } from "@/agent/tools";
 import { PRODUCTION_REALITY_INSTRUCTIONS } from "@/router/production-reality";
+import { extractVideoUrls } from "@/generation/site-photos";
 import { activeRules, approveRule, formatRules, isPlainYes, soleProposal } from "@/mind/rules";
 import { formatLearned, learningNudge, matchLearned, recordUse } from "@/skills/learn";
 import { briefing } from "@/mind/store";
@@ -400,6 +401,7 @@ export async function POST(request: Request) {
   /* what the critic decided about the answer that was finally sent (src/agent/critic.ts) */
   let runCritique: Critique | null = null;
   const images = conversation.flatMap((message) => (message.role === "user" ? message.images ?? [] : [])).slice(0, 4);
+  const agentVideoUrls = extractVideoUrls(conversation.map((message) => ({ role: message.role, content: typeof message.content === "string" ? message.content : undefined })));
   /* the library and the plan are filed under the browser's device id */
   const deviceId = await currentDeviceId();
   const encoder = new TextEncoder();
@@ -1224,6 +1226,7 @@ export async function POST(request: Request) {
                 const result = await tool.run(call.args, {
                   signal: request.signal,
                   images,
+                  videoUrls: agentVideoUrls,
                   secondsLeft,
                   origin: new URL(request.url).origin,
                   deviceId: deviceId ?? undefined,

@@ -6,6 +6,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent }
 import { useSession } from "@/app-shell/session-store";
 import { SiteMenu } from "@/chat-simple/site-menu";
 import { ACCEPT, deleteAttachments, loadAttachment, prepareFileExpanded, saveAttachment, sizeLabel, type Attachment, type Prepared } from "@/chat-pro/attachments";
+import { uploadMedia } from "@/generation/upload";
+import { compressForSite } from "@/media/transcode";
 import {
   BUILTIN_ASSISTANTS,
   BUILTIN_PROMPTS,
@@ -109,7 +111,7 @@ function loadConversations(): Conversation[] {
    for the model (and for free providers' token limits). Documents go in as
    text; pictures only for the two latest turns that have some. */
 const HTML_FENCE = /```html[^\n]*\n[\s\S]*?(?:```|$)/gi;
-async function toWire(history: Message[]) {
+async function toWire(history: Message[], videoAssets: Record<string, string>) {
   const sent = history.filter((message) => (message.content || message.attachments?.length) && !message.pending);
   const latestSite = [...sent].reverse().find((message) => message.role === "assistant" && /```html/i.test(message.content))?.id;
   const pictureTurns = sent
@@ -126,6 +128,7 @@ async function toWire(history: Message[]) {
       for (const file of attachments.filter((item) => item.kind === "file")) {
         const data = await loadAttachment(file.id);
         text += `\n\n[Attached file: ${file.name}]\n<<<\n${data ?? "(this file is no longer stored in this browser)"}\n>>>`;
+        if (videoAssets[file.name]) text += `\nVideo URL: ${videoAssets[file.name]}`;
       }
       const pictures = attachments.filter((item) => item.kind === "image");
       if (!pictures.length) return { role, content: text.trim() };
@@ -658,6 +661,7 @@ export function ChatClient() {
   const [input, setInput] = useState("");
   const prefill = useRef<ChatPrefill | null>(null);
   const [files, setFiles] = useState<Prepared[]>([]);
+  const [videoAssets, setVideoAssets] = useState<Record<string, string>>({});
   const [fileError, setFileError] = useState("");
   const [busy, setBusy] = useState(false);
   /* لوحة الجنب (2026-11-23، طلب المالك بصورة Arena) : المشروع المبني كيبان
@@ -902,7 +906,7 @@ export function ChatClient() {
       const patch = (fn: (message: Message) => Message) => patchMessage(conversationId, reply.id, fn);
 
       try {
-        const messages = await toWire(history);
+        const messages = await toWire(history, videoAssets);
         const response = await fetch("/api/router/chat", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -1111,6 +1115,7 @@ export function ChatClient() {
       const title = base.messages.length ? base.title : (content || attachments[0]?.name || "New chat").slice(0, 70);
       setInput("");
       setFiles([]);
+      setVideoAssets({});
       setFileError("");
       setSideOpen(false);
       void run({ ...base, title, messages: [...messages, user] }, user.id, sendMode);
@@ -1222,7 +1227,24 @@ export function ChatClient() {
           continue;
         }
         try {
-          const preparedList = await prepareFileExpanded(file);
+          const isVideo = /^video\//.test(file.type || "") || /\.(mp4|m4v|webm|mov)$/i.test(file.name);
+          const prep = prepareFileExpanded(file);
+          const videoUrl =
+            isVideo && (mode === "site" || mode === "auto")
+              ? (async () => {
+                  try {
+                    const source = await compressForSite(file).catch(() => file);
+                    const { url } = await uploadMedia(source);
+                    return url;
+                  } catch (uploadError) {
+                    console.warn("[video] upload failed:", uploadError instanceof Error ? uploadError.message : uploadError);
+                    setFileError("Vidéo : le site ne pourra pas inclure le fichier (upload impossible). Les frames restent disponibles pour l'analyse.");
+                    return null;
+                  }
+                })()
+              : Promise.resolve(null);
+          const [preparedList, uploadedUrl] = await Promise.all([prep, videoUrl]);
+          if (uploadedUrl) setVideoAssets((previous) => ({ ...previous, [file.name]: uploadedUrl }));
           for (const prepared of preparedList) {
             count++;
             if (prepared.meta.kind === "image") pictures++;
@@ -1234,7 +1256,7 @@ export function ChatClient() {
       }
       setTimeout(() => textareaRef.current?.focus(), 0);
     },
-    [files],
+    [files, mode],
   );
 
   /* ── prompts: / menu and {{variables}} ── */

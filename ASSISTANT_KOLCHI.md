@@ -1648,6 +1648,17 @@ Owner: «FI LIVE OLA APPEL BGHIRA BI NAFS FIKRA O STYL OCONCEPTE DYRAH CLAUD» �
 - **متبث dev**: `ensureSchema()` OK → seed مطبّق (agent row + 3 docs ✓) · `askCompanyAgent("marocsolar")` → أجاب من الـcatalogue (citations: catalogue+faq+sav) · lead `0612345678…` **تسجل فـ company_agent_leads** ثم **تمسح** (test data) ✓ · Playwright 1280×800/390×844 → **صفر console/pageerror** ما عدا widget 404 المتوقع **pre-deploy** ✓ · يساري قبل deploy.
 - **مزال معلق**: (1) deploy+push Zin → vérifier فـprod GET/POST · (2) إذن المالك باش **ننشر الsite للجمهور** (/p/<id> أو استضافة الزبون — action publique) · (3) UI admin للـleads (**لاحقا**) · (4) رقم WhatsApp handoff + logo/contacts حقيقية للزبون (ما عطاهاش المالك) · (5) التنبيه: الsite فيه **الأسعار** ديال الـclient bravo مشمولين فقط من عند المالك (صح ✓ ممارسة صحيحة).
 
+## 2026-12-08 — batch 12: «ch dmaj vidéo fi sit o kaykhdm adapté» — الفيديو الحقيقي صار متاح للصفحات المنشورة
+المالك: «O cloud kifach kay dir liha kay dmaj vidéo fi sit o kaykhdm adapté» + «Dir home ka3 li optiont» → دفع Option A+B دابا.
+**شنو كيدير السحابة (بحال YouTube/Vimeo)**: upload بtoken من السيرفر → تخزين MP4 (صارffmpeg.wasm فالمتصفح قبل حتى الرفع) → CDN ديال Blob → `<video>` فالصفحة. البث المتكيف الحقيقي (HLS) تبعت: [[option C]].
+**Option A — upload مباشر**: `src/router-ui/chat-client.tsx` — أي فيديو/م٤ يُرفق فـ Site أو Auto mode: upload direkto لـVercel Blob عبر `/api/blob` (كان لـ`blobPathname` + `addRandomSuffix`، يكبل video/mp4) — **zero jump عبر شبكة السيرفر (تتجاوز حد 4.5MB body)**؛ الURL كتربط مع الرسالة عبر سطر `Video URL: …` داخل كتلة `<<< >>>`.
+**Option B — compression فالمplanner**: module جديد `src/media/transcode.ts` — `ffmpeg.wasm` (نفس engine ديال /montage، core من jsDelivr) يعيد ترميز الفيديو قبل الرفع: **720p max, H.264 + AAC 96k, faststart, metadata stripped, crf 28 ultrafast, timeout 150s؛ إلا فشل/صغير ≤8MB → يرفع الأصلي على خود**.
+**الرزولوشن server-side**: `extractVideoUrls()` في `site-photos.ts` (اجمع ، order, cap 1) — الbuilder يكتب `{{VIDEO_1}}` فالصفحة؛ الرزولوشن يبدله بالـURL الحقيقي (متحقق fixture)؛ إلا ماشي كاين → tag self-collapses إلى «Vidéo non disponible» (ماشي روابط زائفة). الرزولوشن يفتقد فـchat route + agent build_website (عبر context.videoUrls).
+**Option C (ماشي خدم هاد المرة،بصراحة)**: HLS حقيقي (.m3u8 + renditions 480/720/1080) متعطلش؛يخدم عبر browser wasm عميل ثقيل + ما كاين transcoder f Vercel serverless hobby؛ البديل الصادق موصى بيه: (1) faststart MP4 دابا (يخدم كيف Instagram lomo)، (2) YouTube «unlisted link» للالتهام addapted réellement — مودل repo دليلاً؛ خاصك تقرر للاتوزيع الثقيل.
+**متبث fixture**: VIDEO urls extraction ✓ · «{{VIDEO_1}}»→ blob url ✓ · about:blank→clean placeholder ✓ · tsc نظيف · preflight PASS.
+**الـملاحظ**: لuowner خاصو يعاود يرفع الفيديو فSite mode بع walked THEN publish — الصفحات الحالية immutable.
+**Deploy/push جايين**.
+
 ## 2026-12-08 — batch 11f: الصفحة المنشورة /p/g3zj7nuwq69f بصح مزالت، ولكن المحتوى مختلق كامل
 المالك بعث صفحة المنتج «KICKS LAB MAROC — NB 1906A» بعد ما عطى الطلب فـ Site/App mode بصح. التحقق: الصاور ديالو دخلت بصح (صفر picsum، absolute Blob URLs، sizes picker + FAQ + deck galerie + sticky bar كلها خدامة).
 **لكن المحتوى ماشي قابل للنشر على الإطلاق:**

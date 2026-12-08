@@ -124,6 +124,15 @@
 **متبث**: fixture real فيه jetons →GEN (~14 ثا، chain Gemini→FLUX→keyless بحال generate_image) وUSER (dataURL PNG→WebP) → صفحتي `img src="/api/free-media/site_*.webp"` فlocal ✓. **tsc clean**؛ preflight PASS.
 **الحدود**: الـbuilder خاصو يكتب jetons (ماشي حتمي 100% — إلا نساها: Unsplash fallback باقية)؛ chain إلا نزلت لـpollinations keyless قد تختم بلogo فالـcorner مكايخباش (tracabilite بحال generate_image). **منشور**: prod `luxora-studio-7h3xdlco2` (alias blush، 2026-12-08) + push origin/main. prod smoke: / · /login · /c/marocsolar · /api/health → 200. live end-to-end site build ما تدارش (بلا owner credentials هاد الجلسة).
 
+## batch 12 (2026-12-08): «video fi sit kaykhdm adapté» — Option A+B ونشر الفيديو الحقيقي
+**Option A** (upload مباشر): أي فيديو مرفق فـ Site/Auto mode → المbrowser يرفع مباشرة للـVercel Blob عبر `/api/blob` الموجود (video/mp4، device path، random suffix) — يتجاوز شبكة السيرفر وحدود اللامتى ؛ الURL يحسب`Video URL:` ligne داخل رسالة <<< >>>.
+**Option B** (compression فالمتصفح): `src/media/transcode.ts` — ffmpeg.wasm يعيد ترميز لـ720p H.264+AAC faststart metadata-stripped (timeout 150s؛ fallback للاصلي إذا صغير (<8MB) أو فشل).
+**Option C** (HLS): مش خدمت دابا — نحدرها: Vercel serverless ما فيه transcoder؛ browser wasm ladder ثقيل وغير مأخوذ; البديل الصادق: faststart MP4 ( دابا ) أو YouTube unlisted ( siblingAdapté réellement).
+**الرزولوشن**: `extractVideoUrls()` يجمع الفيديو الواحد (order, cap 1) وmerge بـ `{{VIDEO_1}}` token؛ إلا ما كين → placeholder honest. `resolveSitePhotos(html, images, videoUrls)` — chat route + agent build_website context wired.
+**متبث fixture**: extraction ✓ · token→Blob URL ✓ · about:blank→clean div ✓ · tsc clean · preflight PASS.
+**لازم**: المالك يحمى يعيد الإرسال الفيديو فSite mode وpublish جديد — الروstorي immutable.
+**Deploy/push جايين**.
+
 ## batch 11f (2026-12-08): طلب «adaptééhad produits» (Site/App mode بصح) — الصاور طلعات، والمحتوى مختلق كامل
 الصفحة /p/g3zj7nuwq69f: صور المالك دخلت بصح (zero picsum؛ absolute Blob؛ sizes picker + FAQ + deck gallery + sticky bar صحيحين).
 لكن المحتوى ماشي قابل للنشر: (1) « Confirmer la Commande » = localStorage ديال المتصفح + toast «Nous vous contacterons dans 15min» — **ما يوصلش حتى حاجة للمالك** وكذبة على الزبون النهائي؛ (2) **212600000000** + «+212 6 00 00 00 00» + contact@kickslab.ma — أرقام faux؛ (3) **reviews مختلقة** (يوسف/الرباط/مراكش بشارة verified)؛ (4) **claims مختلقة** (890 MAD «-26%»، édition limitée، livraison gratuite، échange 7 jours…)؛ (5) **stock Unsplash « Angle 5/6/7/8 » للمنتج** = خرطومات موهمة بالمنتج مع «Pas d'images trompeuses !» فنفس الصفحة؛ (6) **الفيديو = 4 frames** بلا <video> فالـHTML، ويدعى « Extrait »؛ (7) **markdown leak** («**Dark Burgundy**»)؛ (8) خلّط الموديل 1906A/1906R.

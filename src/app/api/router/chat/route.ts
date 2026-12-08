@@ -3,7 +3,7 @@ import { zinjanStep } from "@/security/zinjan";
 import type { Feature } from "@/billing/catalog";
 import { BUSINESS_FACTS_RULES, chatSystemPrompt, cleanAssistant, creatorMode, DEV_CRAFT_INSTRUCTIONS, DEV_TRIGGER, INSTALLER_INSTRUCTIONS, INSTALLER_TRIGGER, SITE_PHOTO_RULES } from "@/router/creator";
 import { PRODUCTION_REALITY_INSTRUCTIONS } from "@/router/production-reality";
-import { conversationImages } from "@/generation/site-photos";
+import { conversationImages, extractVideoUrls } from "@/generation/site-photos";
 import { resolveSitePhotos } from "@/generation/site-photos";
 import { filmLookSuffix } from "@/films/film-dna";
 import { isFilmStyleText, splitFilmStyle } from "@/films/films";
@@ -164,6 +164,7 @@ export async function POST(request: Request) {
   const temperature = typeof body.temperature === "number" ? Math.min(Math.max(body.temperature, 0), 2) : undefined;
   const lastTurn = [...messages].reverse().find((message) => message.role === "user");
   const allImages = conversationImages(messages);
+  const videoUrls = extractVideoUrls(messages);
   const lastUserRaw = lastTurn?.content ?? "";
   /* 🛡️ AI Guardrail — Input Scan (2026-11-23) : injection / jailbreak /
      exfiltration → arrêt AVANT le modèle et avant toute facturation ;
@@ -758,7 +759,7 @@ Avant toute action irréversible ou externe (envoi, paiement, publication, suppr
         if (devWanted && answer.trim() && (answer.includes("{{") || allImages.length)) {
           send({ type: "status", text: "🖼️ J'adapte les photos (vos photos optimisées + images générées pour le sujet)…" });
           try {
-            answer = await resolveSitePhotos(answer, allImages);
+            answer = await resolveSitePhotos(answer, allImages, videoUrls);
             holdback = answer; /* flushOutput(true) ne renvoie que la page résolue */
           } catch (photoError) {
             console.warn("[chat] photo resolution failed:", photoError instanceof Error ? photoError.message : photoError);

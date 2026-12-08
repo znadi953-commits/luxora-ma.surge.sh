@@ -34,6 +34,21 @@ export function conversationImages(messages: { role?: string; images?: string[] 
   return messages.filter((message) => message.role !== "system").flatMap((message) => message.images ?? []).slice(0, MAX_USER_IMAGES);
 }
 
+/* A video attached in Site mode is uploaded direct-to-Blob by the browser; the chat carries its URL
+   as a line `Video URL: https://…public.blob.vercel-storage.com/…` inside the user message so the
+   builder can embed it (no body-size limits on the wire). Extract them here, in order of arrival. */
+export function extractVideoUrls(messages: { role?: string; content?: unknown }[]): string[] {
+  const seen: string[] = [];
+  for (const message of messages) {
+    if (message.role !== "user") continue;
+    if (typeof message.content !== "string") continue;
+    for (const match of message.content.matchAll(/Video URL:\s*(https:\/\/[a-z0-9.-]+\.public\.blob\.vercel-storage\.com\/[^\s>>>\]]{4,200}\.mp4)/gi)) {
+      if (!seen.includes(match[1])) seen.push(match[1]);
+    }
+  }
+  return seen.slice(0, 1);
+}
+
 const placeholder = (label: string) =>
   `data:image/svg+xml;utf8,` +
   encodeURIComponent(
@@ -78,6 +93,7 @@ async function optimizeClientPhoto(bytes: Buffer, label: string): Promise<string
 export async function resolveSitePhotos(
   html: string,
   userImages: string[],
+  videoUrls: string[] = [],
 ): Promise<string> {
   /* 1 — generated images, adapted to the subject; 2–4 max per page */
   let genBudget = MAX_GEN;
@@ -160,6 +176,18 @@ export async function resolveSitePhotos(
   /* 4.6 — the model reached for a classic placeholder WhatsApp number (212 + mostly zeros): distrust it */
   html = html.replace(/https:\/\/wa\.me\/212[67]?0{7,10}[^"'\s)]*/g, "#order-form");
   html = html.replace(/\+212\s*[67]\s*00\s*00\s*00\s*00/g, "+212 [à confirmer]");
+
+  /* 4.7 — the video token: the builder embeds the client's uploaded video. */
+  const VIDEO_RE = /{{\s*VIDEO_([1-4])\s*}}/gi;
+  if (/{{\s*VIDEO_[1-4]\s*}}/i.test(html)) {
+    html = html.replace(VIDEO_RE, (_match, index: string) => {
+      const url = videoUrls[Number(index) - 1];
+      return url ?? "about:blank";
+    });
+    /* if a <video> now points nowhere, replace the whole tag with an honest placeholder */
+    html = html.replace(/<video\b[^>]*\bsrc="about:blank"[^>]*>[\s\S]*?<\/video>/gi,
+      '<div style="border:1px dashed #8a8a9a;border-radius:12px;padding:24px;text-align:center;color:#9e9eb3">Vidéo non disponible — rattachez-la dans le chat.</div>');
+  }
 
   /* 5 — FAKE/GENERIC stock the model reached for anyway: replace with images generated
      for the subject (from the alt text), capped by the remaining GEN budget. */
