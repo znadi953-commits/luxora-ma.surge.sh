@@ -7,6 +7,35 @@ import { CHAT_SKILLS, type ChatSkill } from "./chat-skills.generated";
    pas une étiquette décorative. Une seule compétence par message (la plus
    pertinente), et l'avis affiché ne nomme que la compétence du chat. */
 
+/* Compétence locale du studio (écrite pour ce chat, et pas une fiche générée) :
+   « Maquette 3D Cutaway » — fabrique une maquette Three.js interactive mono-page,
+   déclinée de la méthode observée sur un reel de godofprompt (« GPT-6.2 Astra », 2026-12),
+   réécrite par le studio, adaptée Casablanca par défaut. Honnêteté intégrée :
+   aucun prix/surface/avis inventé, faits manquants = [à remplir], rapport final
+   « livré / supposé / à vérifier ». */
+const LOCAL_SKILLS: ChatSkill[] = [
+  {
+    id: "cutaway-3d",
+    label: "Maquette 3D interactive (Three.js)",
+    kw: "cutaway cut-away three.js threejs cutaway threejs maquette 3d bloc 3d immeuble 3d scene 3d interactive 3d building 3d city block 3d interieur casablanca مجسم ثلاثي الابعاد مجسم تفاعلي حي تفاعلي",
+    body: `Méthode « Maquette 3D Cutaway » (Three.js) — produire une maquette interactive d'un bloc/immeuble complète, prête à montrer à un promoteur ou constructeur.
+Lieu par défaut : Casablanca (Boulevard d'Anfa / Casa-Port / درب السلطان) — remplaçable par n'importe quel [the place] que le visiteur nomme.
+Règles dures : jamais de prix, surface, étage, commerce ou avis inventé ; fait manquant = [à remplir: …] ; tout ce qui vient d'une hypothèse = étiqueté « supposé » ; données de démonstration étiquetées « DÉMONSTRATION » ; ne rien envoyer à personne sans accord explicite.
+Le livrable est UNE SEULE page HTML (un bloc \`\`\`html) : three.js depuis un CDN stable (cdnjs ou unpkg), zéro fichier image externe, fond nuit #0A0C14, bloc « flottant » en trois-quarts plongée, emprise 60 × 40 m, bâti R+3 à R+6, façade avant et côté droit découpés pour révéler UN niveau sous la rue.
+Pipeline en 7 temps — du code à chaque temps, pas des promesses :
+1 SCÉNARIO — fixer le lieu (défaut Casablanca) et ce qui doit être visible de l'extérieur ; web-search si disponible, sinon dire clairement ce qui est supposé ; si le lieu est ambigu, proposer 2 options et attendre l'accord.
+2 BLOC — coquille : trottoirs, chaussée, immeubles, niveau sous-rue visible ; lumière chaude aux fenêtres ; skybox nuit ; montrer la page.
+3 INSIDE — remplir : niveau sous-rue (station tram Casa-Port / parking / local commercial selon le cas : quai, escaliers, tourniquets, guichet, signalétique LISIBLE), RDC commerces aux enseignes néon dessinées en code (texte lisible), pièces éclairées à l'étage, lampadaires, arbres, arrêt de bus, passage piétons.
+4 LIFE — ~80 piétons qui marchent (trottoirs, escaliers, quai), 12 voitures + 2 bus + grands-taxis jaunes avec feux rouges ; le tramway de Casablanca arrive toutes ~20 s, ouvre, repart ; néons vacillants ; 60 fps visés par instancing et réutilisation des géomatériaux ; DONNER les fps mesurés et l'astuce employée.
+5 CAMERA — orbite au drag, molette pour zoomer jusqu'au piéton ; boutons Street / Station / Top view / Bloc entier (easing 2 s) ; interrupteur Day/Night (ciel, lumières, fenêtres) ; bouton Auto tour (4 vues en 30 s, prêt pour screen record).
+6 REBUILD — pour un projet réel (annonce/plan collé) : vrais étages, vraies rues, vrais noms d'unités/commerces ; étiquette cliquable par étage (type / surface / prix si PUBLIÉ) ; clic = la caméra vole vers l'étage ; faits manquants = web-search ou « supposé » explicite.
+7 OFFRE — package commercial : tableau de 15 à 20 cibles (constructeurs, promoteurs, groupes hôteliers autour du lieu choisi) — société, projet, qui gère le marketing, contact public (site/LinkedIn) ; un message court par cible, <90 mots : ligne 2 = leur projet, offre « maquette 3D visitable + vidéo 30 s », le PRIX de l'utilisateur (ex. 5000 $ — ou ce qu'il fixe) et une démo 15 min ; ne JAMAIS envoyer, ne JAMAIS inventer e-mail/téléphone — marquer [à trouver: …].
+Si la demande sort du 3D pur (ex. moodboard 2D, film), dire honnêtement que ce mode vise la maquette interactive et router vers le mode Image/Film du chat.
+Rapport final : ce qui est livré par étape, ce qui est supposé, ce qui reste à vérifier — rien d'autre.`,
+  },
+];
+const ALL_SKILLS = [...CHAT_SKILLS, ...LOCAL_SKILLS];
+
 function norm(text: string): string {
   return text
     .toLowerCase()
@@ -19,7 +48,8 @@ export function selectSkill(question: string): ChatSkill | null {
   let best: ChatSkill | null = null;
   let bestScore = 0;
   const STOP = new Set(["mon", "ma", "mes", "ton", "ta", "le", "la", "les", "de", "du", "des", "un", "une", "et", "en", "au", "aux", "pour", "avec", "faire", "creer", "moi", "sur", "qui", "que", "dans"]);
-  for (const skill of CHAT_SKILLS) {
+  
+for (const skill of ALL_SKILLS) {
     let score = 0;
     for (const phrase of new Set(norm(skill.kw).split(/\s+/))) {
       if (STOP.has(phrase)) continue;
@@ -33,7 +63,7 @@ export function selectSkill(question: string): ChatSkill | null {
 }
 
 export function skillById(id: string): ChatSkill | null {
-  return CHAT_SKILLS.find((skill) => skill.id === id) ?? null;
+  return ALL_SKILLS.find((skill) => skill.id === id) ?? null;
 }
 
 export function skillInstructions(skill: ChatSkill): string {

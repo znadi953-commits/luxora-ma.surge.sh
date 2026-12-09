@@ -19,6 +19,16 @@
 
 - **2026-12-09 (ليل)**: المالك: « Dirha bi couleur noir adapté chat » — الـskin تبدل من plum/amber ديال reel إلى noir ManyGPT: surfaces #050505/#0d0d0d/#141414، borders rgba(255,255,255,.07-.12)، accent cyan→bleu (#67e8f9→#3b82f6) بحال شعار الشات والـrt-avatar، conversation النشطة pastille cyan، Ask pill وorb Zin بالcyan (نفس focus ring ManyGPT)، zsf noir. بلا تغيير فالـJSX ولا فالمنطق — commit `162a5ce`.
 
+## 2026-12-09 (صباحاً) — Chat Zin: compétence + prompts « 3D Cutaway » (أسلوب reel godofprompt « GPT-6.2 Astra »)
+
+- **الحدث**: المالك بعث لقطات Instagram ديال `godofprompt` (« GPT-6.2 Astra can now build a 3D city block you can look inside… Steal the 7 prompts »): يطلب الشات يدير بحالهم.
+- **اختار المالك**: بجوج — (أ) skill تلقائية فالمحرك + (ب) 7 prompts فالـ︎Prompts Library — وبدلالت الديفولت **Casablanca** (Anfa / Casa-Port / درب السلطان).
+- **لي تزاد**:
+  1. `chat-skills.ts` — compétence locale `cutaway-3d` (« Maquette 3D interactive (Three.js) »): kw فرنسي/عربي/إنقليزي (cutaway, maquette 3d, مجسم ثلاثي الابعاد…)، عتبة ≥2 → تتفعل تلقائياً فـ Auto وSite mode، وتتدارج للمستخدم بإشعار 🧩. الـbody = خط أنابيب 7 أوقات (SCÉNARIO → BLOC → INSIDE → LIFE → CAMERA(4 أزرار Street/Station/Top/Bloc + Day/Night + Auto tour 30s) → REBUILD (للمشروع الحقيقي: vrais relatives + labels cliquables par étage) → OFFRE)، بقواعد أمان: **بلا inventions** (prix/surfaces/avis = [à remplir] ou « supposé » étiqueté)، **ما نعلمكش تبعث رسائل** (DRAFTS seulement).
+  2. `chat-pro/library.ts` — 7 prompts builtin `/block1`…`/block7` « 🏙️ 3D Block — x/7 »: بلاطات {{lieu/the place/souterrain/pedestrians/project/marche/price}}، ديفولت **Casablanca**، مقالة القلم عمدية: web-search للفولكلورية حية، wait for OK، DRAFTS فقط، never invent contacts.
+- **ماتنفذش ليه (ولا الوالو من اللي فالانستغرام حرفياً)**: نصوص الـreel أعدنا كتابتها بأسلوب الستوديو (Casablanca + الترام + grands taxis + bleu locale)، بلاح إقرار اتلفق ديال godofprompt، وبلا سرقة حرفية. ماكنش « GPT-6.2 Astra » — الميزة ديالنا فـ Auto/Site mode.
+- **الثقة**: tsc ✅ preflight ✅ · build خاص يخرج من `/chat` (mode Site، « maquette 3D cutaway casablanca ») — سجل ونافد.
+
 ## 2026-12-09 (مساءً) — تصحيح: Ai SideBar هي الآن drawer الشات نفسها (rt-side)
 
 - **القرار**: المالك شاف /chat فالهاتف قال: « Ana baghi hadi ndirha f blast hadi » — حاب الوحدة ديال code.xr تحط فبلاصة الـ drawer القديم (Zin menu)، وماشي جنبو.

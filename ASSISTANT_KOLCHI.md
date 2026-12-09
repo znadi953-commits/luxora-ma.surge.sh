@@ -1665,6 +1665,14 @@ Owner: «FI LIVE OLA APPEL BGHIRA BI NAFS FIKRA O STYL OCONCEPTE DYRAH CLAUD» �
 
 - **2026-12-09 (ليل)**: المالك: « Dirha bi couleur noir adapté chat » — الـskin تبدل من plum/amber ديال reel إلى noir ManyGPT: surfaces #050505/#0d0d0d/#141414، borders rgba(255,255,255,.07-.12)، accent cyan→bleu (#67e8f9→#3b82f6) بحال شعار الشات والـrt-avatar، conversation النشطة pastille cyan، Ask pill وorb Zin بالcyan (نفس focus ring ManyGPT)، zsf noir. بلا تغيير فالـJSX ولا فالمنطق — commit `162a5ce`.
 
+## 2026-12-09 (صباحاً) — Chat Zin: compétence + prompts « 3D Cutaway » (أسلوب reel godofprompt « GPT-6.2 Astra »)
+
+- **الحدث**: المالك بعث لقطات Instagram ديال `godofprompt` (« GPT-6.2 Astra can now build a 3D city block you can look inside… Steal the 7 prompts »): يطلب الشات يدير بحالهم.
+- **اختار المالك**: بجوج — (أ) skill تلقائية فالمحرك + (ب) 7 prompts فالـPrompts Library — والديفولت **Casablanca** (Anfa / Casa-Port / درب السلطان).
+- **لي تزاد**: 1) `chat-skills.ts` — compétence locale `cutaway-3d` (kw عربي/فرنسي/إنقليزي: cutaway، maquette 3d، مجسم ثلاثي الابعاد…)، تتفعل تلقائياً فـ Auto وSite mode مع إشعار 🧩. الـbody = خط أنابيب 7 أوقات (SCÉNARIO → BLOC → INSIDE → LIFE → CAMERA(4 أزرار Street/Station/Top/Bloc + Day/Night + Auto tour 30s) → REBUILD → OFFRE)، بقواعد أمان: بلا inventions، DRAFTS فقط، [à remplir] لكل fait manquant. 2) `chat-pro/library.ts` — 7 prompts builtin `/block1`…`/block7` « 🏙️ 3D Block x/7 »: placeholders {{lieu/the place/…}}، ديفولت Casablanca، عمدية web-search للمعلومات الحية، DRAFTS فقط، never invent contacts.
+- **ماشي حرفية**: النصوص أعدنا كتابتها بأسلوب الستوديو (Casablanca + الترامواي + grands taxis) — ما كنقلش godofprompt حرفياً وما كنقولش « GPT-6.2 Astra ».
+- **الثقة**: tsc ✅ preflight ✅ · جرب من /chat: اكتب « maquette 3D cutaway casablanca » فـ Auto أو Site، ولا استعمل /block1… في 📚.
+
 ## 2026-12-09 (مساءً) — Zin AI SideBar = drawer الشات (rt-side) — تصحيح
 
 - طلب ثاني من المالك بعد ماشاف /chat فالتلفون: « Ana baghi hadi ndirha f blast hadi fhamti » — عوّض drawer القديم بتصميم Ai SideBar (ماشي rail جديدة جنبو).
