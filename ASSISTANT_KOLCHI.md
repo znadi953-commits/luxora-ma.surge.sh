@@ -1655,6 +1655,13 @@ Owner: «FI LIVE OLA APPEL BGHIRA BI NAFS FIKRA O STYL OCONCEPTE DYRAH CLAUD» �
 **منشور**: prod `luxora-studio-f2nbrv3vt-abdelkarim2.vercel.app` (alias blush، 2026-12-09) + push origin/main. smoke / · /login · /api/health → 200.
 > نشر prod Reels Factory (2026-12-09): luxora-studio-98m498dtk-abdelkarim2.vercel.app → alias luxora-studio-blush.vercel.app — smoke 200 (/, /login, /api/health) · /admin/reels → 307→/login (sentinel guard كما متوقع).
 > نشر prod كازا 3D (2026-12-09): luxora-studio-1yybismn0-abdelkarim2.vercel.app → alias luxora-studio-blush.vercel.app — smoke: / 200 · /casablanca 200 · /casablanca/3d **200** · /opengeoworld (=/index.html) 200 · /opengeoworld/world 200 · basis_transcoder.wasm 200 application/wasm · build-info.json 200 (v1.0.1 Casablanca-fork) · proxy whitelist `/opengeoworld/*`; tsc+preflight PASS (deploy 2: a594f55+proxy fix, smoke بعد كل push).
+## 2026-12-09 — Zin AI SideBar مبنية حقيقية (ماشي clone لللقطة)
+
+- **الحدث**: المالك بعث لقطات Instagram ديال `code.xr` (« Ai SideBar » — rail جانبية تتوسع لبانيل + مساعد « Friday ») وطلب: « بhal hadi f chat، adaptation b nafs fonction، والمساعد يخدم بنفس الطريقة، كلchi jma3 فـ janvier » — فسّرناها: شريط ذكي موحّد فالchat يجمع أهم routes ديال السيت + نفس فكرة الـ Ask-pill والمساعد « kitharak » بحركة.
+- **لي تبنى**: `src/app-shell/ai-sidebar.tsx` + `ai-sidebar.css` — rail على اليمين (زجاج داكن + لهب amber)، قابلة للطيّ (chevron «»)، توسيع لـ 300px بانيل بأربع أقسام (Main / Business / Team / Workspace — **routes حقيقية فقط**)، Ask pill بـ orb بنفسجي نابض (⌘J) → لوحة « Zin — المساعد » تكتب الجواب حياً عبر `/api/assistant` (نماذج الموقع ديالنا بمعرفة site-map الجقيقة، بلا ذاكرة مخترعة)، bell للـ admin (آخر 5 أدوات حقيقية من agent_audit)، sidebar حالة محفوظة، mobile FAB، RTL/LTR، reduced-motion.
+- **فاين تتلصق**: `/chat` (الاتصال الداخلي يرى الشريط جنباً إلى جنب ChatClient، بلا ما نمسوا حتى سطر فيه) + Trial بدون حساب.
+- **ما مشيناش بيه زيادة**: بلا metrics مزيّفة، بلا « Friday » ديالهم، ولا dispatch حقيق خارج السيت — كل رابط يمشي لصفحة موجودة.
+- **الثقة**: TSC ✅ preflight ✅ · النشر: luxora-studio-blush.vercel.app · `/chat` (login مطلوب للنسخة الكاملة؛ التجربة بـ 3 أسئلة).
 
 ## 2026-12-09 — « كازا 3D الحقيقية » مصممة من الصفر (OpenGeoWorld × MIT)
 

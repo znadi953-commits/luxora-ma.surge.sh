@@ -11,6 +11,11 @@
 > نشر prod (2026-12-09): luxora-studio-a409190ok-abdelkarim2.vercel.app → alias luxora-studio-blush.vercel.app — smoke 200/200/200 (/, /login, /api/health).
 > نشر prod Reels Factory (2026-12-09): luxora-studio-98m498dtk-abdelkarim2.vercel.app → alias luxora-studio-blush.vercel.app — smoke 200 (/, /login, /api/health) · /admin/reels → 307→/login (sentinel guard كما متوقع).
 > نشر prod كازا 3D (2026-12-09): luxora-studio-1yybismn0-abdelkarim2.vercel.app → alias luxora-studio-blush.vercel.app — smoke: / 200 · /casablanca 200 · /casablanca/3d **200** · /opengeoworld (=/index.html) 200 · /opengeoworld/world 200 · basis_transcoder.wasm 200 application/wasm · build-info.json 200 (v1.0.1 Casablanca-fork) · proxy whitelist `/opengeoworld/*`; tsc+preflight PASS (deploy 2: a594f55+proxy fix, smoke بعد كل push).
+## مصدر جديد (2026-12-09): « Ai SideBar » (code.xr / Codexr — Instagram) — « Zin AI SideBar » في الشات
+| الدرس | التكييف فـ Zin | الحالة |
+|---|---|---|
+| **لقطة Instagram ديال code.xr « Ai SideBar »**: rail جانبية icon-only + توسيع to panel (ask-AI pill « Ask Friday ⌘J » + chat flyout « Friday » + sections Main/Business/Team/Workspace + badges + avatar) + فندرة بحركة « kitharak » | مبنية نظيفة كـ `src/app-shell/ai-sidebar.tsx` + `.css` ومربوطة فـ `/chat` (الموقعين: signed-in manygpt وتجربة بدون حساب). **ماشي ديكور، كلشi حقيقي**: روابط كلها routes موجودة (`/`، `/chat`، `/atelier`، `/admin`، `/tarifs`، `/agents-gallery`، `/lead-catcher`، `/ad-studio`، `/agents`، `/agents-live`، `/agents-n8n`، `/code`، `/brain`، `/echelle`، `/casablanca`) · « Ask Zin » = نفس مِرور `/api/assistant` (grounded على معرفة الموقع، rate-limit 30/h/IP) مع Enter/زر ووضع typing + « كمل فالشات الكامل ← » · ⌘J يفتح/يطوي اللوحة · bell = آخر 5 أدوات من `/api/admin/audit` **admin فقط** · rail بـ tooltips + حالة محفوظة فـ localStorage (`zin-sidebar`) · mobile: FAB ⚡ + sheet كاملة · `prefers-reduced-motion` محترم | ✅ committed |
+| حدود صادقة: ماشي Friday دcode.xr (ديالهم UI mockup)؛ بلاح metrics مخترعة، بلا notifications مزيفة (غير route حقيقي)، بلا ادعاءات | مذكور داخل الصفحة نفسها | ✅ |
 
 ## مصدر جديد (2026-12-09): OpenGeoWorld (Urban Geo Analytics، MIT) — « كازا 3D الحقيقية » مكيّفة من Luxora
 | الدرس | التكييف فـ Zin | الحالة |

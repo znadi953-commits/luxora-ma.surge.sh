@@ -12,6 +12,7 @@ import "@/router-ui/router-ui.css";
 import "@/router-ui/manygpt.css";
 import { AgentMenu } from "@/chat-simple/agent-menu";
 import { ChatAgentHub } from "@/chatagent/hub";
+import { AiSidebar } from "@/app-shell/ai-sidebar";
 import { DarijaOnboarding } from "@/chat-simple/darija-onboarding";
 import { SiteMenu } from "@/chat-simple/site-menu";
 
@@ -41,11 +42,17 @@ export function SimpleChat() {
       <div className="rt manygpt">
         <DarijaOnboarding />
         <ChatClient />
+        <AiSidebar />
       </div>
     );
   }
 
-  return <TrialChat />;
+  return (
+    <>
+      <TrialChat />
+      <AiSidebar />
+    </>
+  );
 }
 
 /* L'essai sans compte : 3 questions, le vrai routeur, aucune mode lourd. */
