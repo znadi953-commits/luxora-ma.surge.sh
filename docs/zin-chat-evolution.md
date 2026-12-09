@@ -29,6 +29,13 @@
 - **ماتنفذش ليه (ولا الوالو من اللي فالانستغرام حرفياً)**: نصوص الـreel أعدنا كتابتها بأسلوب الستوديو (Casablanca + الترام + grands taxis + bleu locale)، بلاح إقرار اتلفق ديال godofprompt، وبلا سرقة حرفية. ماكنش « GPT-6.2 Astra » — الميزة ديالنا فـ Auto/Site mode.
 - **الثقة**: tsc ✅ preflight ✅ · build خاص يخرج من `/chat` (mode Site، « maquette 3D cutaway casablanca ») — سجل ونافد.
 
+## 2026-12-09 (ليل) — الزبون: « Zid lih fi qualité dyal 3d bi les couleurs o kon kay ban ha9i9i » — Renfort qualité visuelle
+
+- **الطلب**: الـmaquette 3D (skill cutaway-3d + /block1…7) تطلع واقعية، بالكويسم وبلألوان ديال ستادنة مراكشية.
+- **لي تزاد**: الـskill `cutaway-3d` (chat-skills.ts) دابا فيها قسم كامل « QUALITÉ VISUELLE »: renderer ACESFilmic + sRGB + PCFSoft + exposure 1.05–1.2 + pixelRatio ≤2 · إضاءة (hémisphère ليل / key chaude / fill froide) · fenêtres emissive chaud متنوعة وخداخة وخداخة · façades = CanvasTexture procédurale (bruit plâtre + balcons) · palette Casablanca (whitewash #e8e0d0 / sable #cbb59a / terracotta #b0613a / ocre #c98a2e / cèdre #1f4d3a / bleu #1b4f72 / laiton #b08d3c / asphalt #2b2b30) · fog #0A0C14 + dôme ciel + étoiles + lune · étiquettes HTML overlay بـ vector.project · bloom subtil/vignette · InstancedMesh 60fps.
+- و/block2 (« ابني الكتلة ») دابا تطلب نفس المتطلبات حرفياً (ACES، emissive پنجره، palette، canvas textures)، و/block5 دابا Day/Night بحال render حقيقي (نهار: سماء زرقاء دافئة/بيت مفتاح؛ الليل: #0A0C14 fog + lune + نوافذ ضوئية).
+- **الثقة**: tsc ✅ preflight ✅ — مازال خاص تجربة chauffeur: /chat → Site mode → « maquette 3d cutaway casablanca »؛ sh3ra dyal الأقسام التقنية تطبق من الـstep 2 بوحدو.
+
 ## 2026-12-09 (مساءً) — تصحيح: Ai SideBar هي الآن drawer الشات نفسها (rt-side)
 
 - **القرار**: المالك شاف /chat فالهاتف قال: « Ana baghi hadi ndirha f blast hadi » — حاب الوحدة ديال code.xr تحط فبلاصة الـ drawer القديم (Zin menu)، وماشي جنبو.

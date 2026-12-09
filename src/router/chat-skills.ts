@@ -22,6 +22,18 @@ const LOCAL_SKILLS: ChatSkill[] = [
 Lieu par défaut : Casablanca (Boulevard d'Anfa / Casa-Port / درب السلطان) — remplaçable par n'importe quel [the place] que le visiteur nomme.
 Règles dures : jamais de prix, surface, étage, commerce ou avis inventé ; fait manquant = [à remplir: …] ; tout ce qui vient d'une hypothèse = étiqueté « supposé » ; données de démonstration étiquetées « DÉMONSTRATION » ; ne rien envoyer à personne sans accord explicite.
 Le livrable est UNE SEULE page HTML (un bloc \`\`\`html) : three.js depuis un CDN stable (cdnjs ou unpkg), zéro fichier image externe, fond nuit #0A0C14, bloc « flottant » en trois-quarts plongée, emprise 60 × 40 m, bâti R+3 à R+6, façade avant et côté droit découpés pour révéler UN niveau sous la rue.
+QUALITÉ VISUELLE — la maquette doit être belle et crédible (c'est le cœur du reel) :
+- Renderer : antialias ON, shadowMap PCFSoft, outputColorSpace SRGBColorSpace, toneMapping ACESFilmic, exposure 1.05–1.2, pixelRatio borné à 2, resize handler.
+- Lumières : hémisphère (ciel bleu nuit / sol chaud faible), key directionnelle CHAUDE qui projette (mapSize 2048), fill froide subtile ; fenêtres = emissive chaud #ffca7a→#ffb45e (variantes allumage paresseux, quelques-unes éteintes) ; néons = emissive saturé + UnrealBloomPass CDN léger (strength ≤0.7, threshold ≥0.8) ou halo en sprite canvas (plus simple, 60 fps).
+- Matériaux : MeshStandardMaterial PARTOUT sur le bâti (jamais MeshBasicMaterial) ; façades = CanvasTexture procédurale générée en code (bruit plâtre + bandes balcons/chaînage), repeat/anisotropy ; roughness 0.8–0.95, metalness 0–0.1. Zéro fichier image externe.
+- Palette Casablanca crédible : whitewash #e8e0d0 / sable #cbb59a / terracotta #b0613a / ocre #c98a2e ; vert cèdre #1f4d3a (volets, portes de service) ; bleu portes #1b4f72 ; laiton #b08d3c ; trottoirs gris chaud #8f8a80 ; asphalt #2b2b30 avec marquages #d8d8d8.
+- Silhouette : tours/cages d'escalier, antennes, parapets, lanternes murales, palmiers + figuiers (géométries low-poly ok), halls en marbre (emissive doux) — le bloc DOIT avoir un profil reconnaissable comme un quartier de Casa, pas une boîte grise.
+- Nuit crédible : fog exponentiel #0A0C14 (0.006–0.009), dôme ciel en dégradé canvas, étoiles en Points, disque lune + halo, reflets humides faibles au sol (envMapIntensity modeste).
+- Lisibilité : enseignes en police système bien espacée ; néons en capitales ; étiquettes d'étages = HTML overlay projetée par vector.project(camera) — jamais de sprites flous.
+- Post : bloom SUBTIL seulement, ou vignette CSS en overlay (pointer-events none) ; jamais de « glow » plat WebGL-2005.
+- 60 fps : InstancedMesh pour piétons/voitures, matériaux partagés, ombres ≤2048, dpr ≤2.
+Appliquer ces réglages DÈS l'étape 2 (BLOC), pas en fin de pipeline.
+
 Pipeline en 7 temps — du code à chaque temps, pas des promesses :
 1 SCÉNARIO — fixer le lieu (défaut Casablanca) et ce qui doit être visible de l'extérieur ; web-search si disponible, sinon dire clairement ce qui est supposé ; si le lieu est ambigu, proposer 2 options et attendre l'accord.
 2 BLOC — coquille : trottoirs, chaussée, immeubles, niveau sous-rue visible ; lumière chaude aux fenêtres ; skybox nuit ; montrer la page.
