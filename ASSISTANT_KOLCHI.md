@@ -1673,6 +1673,14 @@ Owner: «FI LIVE OLA APPEL BGHIRA BI NAFS FIKRA O STYL OCONCEPTE DYRAH CLAUD» �
 - **ماشي حرفية**: النصوص أعدنا كتابتها بأسلوب الستوديو (Casablanca + الترامواي + grands taxis) — ما كنقلش godofprompt حرفياً وما كنقولش « GPT-6.2 Astra ».
 - **الثقة**: tsc ✅ preflight ✅ · جرب من /chat: اكتب « maquette 3D cutaway casablanca » فـ Auto أو Site، ولا استعمل /block1… في 📚.
 
+## 2026-12-09 (ليل) — Casa Open-World (mini-game three.js) فالشات: prompt `/openworld` + doc
+
+- **الحدث**: المالك: « Ghan 3ti chat dyalna hd les prompts o nchofo ach ghay 3tina » — غادي يجرب prompts فالchat ديانا بنفسها.
+- **ليتزاد**: (1) prompt builtin جديد `/openworld` « 🎮 Casa Open-World — اللعبة (three.js) »: صفحة واحدة مستقلة، GLTFLoader لـ casablanca.glb (أو placeholder + تصريح)، third-person controller (WASD/Shift + drag orbit spring-arm)، ≥2 interiors (Café Anfa / Hôtel Zineb) بـ fade-to-black، NPC instances + grands-taxis + tram كل 20 ثانية، مهمة « وصّل قهوى » (+500 CASA)، Day/Night، Auto tour 30s للريكورد، أداء 60fps (instancing)، إشارات HUD « DÉMONSTRATION — Casablanca Open-World (Luxora) »، NO Rockstar (ماشي علامة، بلاح أصولهم)، أسماء brands مملوكة/fictives. (2) `docs/casa-open-world-prompts.md` — الأربعة prompts (Blender kit / three.js page / Luxora /chat / reel image) + قيود الصراحة.
+- **الحدود**: بلاح GTA براند، بلا أصول Rockstar/موسيقى؛ virtual slice مش open-world تجاري؛ GTA تتعرض اسمها كتتم تستخدم علامة تجارية.
+- **المسار الموعود**: المالك يدير /chat بـ /openworld → النتيجة (HTML أو صورة مشكلة) تعود إليّ للتدقيق؛ بمجرد ما تبان صدقية: ندمجها كـ mode فـ /maquette.
+- **الثقة**: tsc ✅ preflight ✅ deploy + push.
+
 ## 2026-12-09 (ليل) — Maquette: « نجمع بينوهوم: Blender asset + three.js web viewer » — صفحة /maquette جاهزة (hybride)
 
 - **القرار**: المالك اختار الطريق الهجين (Blender للأصول + three.js للصفحة) بدل code-only أو render PNG.
