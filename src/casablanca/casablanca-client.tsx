@@ -900,6 +900,7 @@ export function CasablancaClient() {
         </span>
         <button type="button" className="casa-pill" style={{ cursor: "pointer" }} onClick={() => applyState((s) => void (s.muted = !s.muted))} aria-label="صوت">{state?.muted ? "🔇" : "🔊"}</button>
         <button type="button" className="casa-pill" style={{ cursor: "pointer" }} onClick={newGame}>🔄 مدينة جديدة</button>
+        <Link href="/casablanca/3d" className="casa-pill" style={{ cursor: "pointer", textDecoration: "none", borderColor: "rgba(52,211,153,.55)" }} title="كازا كما هي دابا ببيانات open data — OpenGeoWorld (MIT) من Luxora/Zin"><small>🌆 كازا الحقيقية</small> <strong style={{ color: "#34d399" }}>3D مفتوح المصدر ↗</strong></Link>
       </div>
 
       {/* Quêtes */}

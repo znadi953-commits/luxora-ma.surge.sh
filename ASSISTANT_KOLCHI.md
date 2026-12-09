@@ -1654,6 +1654,14 @@ Owner: «FI LIVE OLA APPEL BGHIRA BI NAFS FIKRA O STYL OCONCEPTE DYRAH CLAUD» �
 **متبث**: fixtures حية (create→done→done→done + cleanup) ✓ tsc ✓ preflight ✓.
 **منشور**: prod `luxora-studio-f2nbrv3vt-abdelkarim2.vercel.app` (alias blush، 2026-12-09) + push origin/main. smoke / · /login · /api/health → 200.
 > نشر prod Reels Factory (2026-12-09): luxora-studio-98m498dtk-abdelkarim2.vercel.app → alias luxora-studio-blush.vercel.app — smoke 200 (/, /login, /api/health) · /admin/reels → 307→/login (sentinel guard كما متوقع).
+## 2026-12-09 — « كازا 3D الحقيقية » مصممة من الصفر (OpenGeoWorld × MIT)
+
+- **الحدث**: المالك بعث 4 لقطات Instagram ديال `one_two.explainer` (OpenGeoWorld by Urban Geo Analytics — 3D city من open data فالمتصفح، MIT) وطلب: adapters مع المدينة لي كاينة فالموقع (كازا — BNI CASA)، ويدمجو مع ذلك المشروع، ولي يبنغوي bina بخاص ندخل المدينة لي عطاني فالـ repo، وكل حاجة على GitHub.
+- **البحث الصحيح** (قبل أي claims): الrepo الحقيقي = **github.com/perezjoan/opengeoworld** (v1.0.1، MIT، live demo urbangeoanalytics.com/opengeoworld). نسخة Luxora كيّفة: الخريطة كتبدا على **33.5731 N, −7.5898 E (كاسابلانكا)، zoom 13** بدل باريس — بدون تغيير أي attribution وبدون claim ownership.
+- **لي تبنى**: `/casablanca/3d` (صفحة iframe كاملة الشاشة + attribution للماروك honest: Esri/AWS/OSM بدل IGN/USGS) + زر-pill فـ HUD ديال BNI CASA (« 🌆 كازا الحقيقية — 3D مفتوح المصدر ↗ ») → `public/opengeoworld/` (16 م static، بلا سيرفر، بلا API keys، كل شي فالمتصفح).
+- **tsconfig**: `public/opengeoworld` مستثنى من type-check (ملفات `.ts` المنشورة داخل static export قاتلت tsc).
+- **حدود قولها بصراحة**: ماشي ديالنا — MIT ديال Urban Geo Analytics، attribution mzali b7alha؛ data ديال المغرب ماشي sub-meter بحال فرنسا (Esri + AWS Terrain + OSM)؛ البناء كتبقى في المتصفح ديال المستعمل (ولا data towe? ولا uploads)؛ ما كليناش .htaccess ديالهم (Vercel ماشي Apache).
+- **بنية واحدة**: TSC_OK (4 GB heap) · preflight PASS · GitHub push/deploy عادي.
 
 ## 2026-12-09 — Zin Reels Factory : « Claude Code + Reels Factory » مبنية حقيقية (ماشي skrinshot)
 

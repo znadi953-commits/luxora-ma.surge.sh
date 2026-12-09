@@ -10,6 +10,13 @@
 
 > نشر prod (2026-12-09): luxora-studio-a409190ok-abdelkarim2.vercel.app → alias luxora-studio-blush.vercel.app — smoke 200/200/200 (/, /login, /api/health).
 > نشر prod Reels Factory (2026-12-09): luxora-studio-98m498dtk-abdelkarim2.vercel.app → alias luxora-studio-blush.vercel.app — smoke 200 (/, /login, /api/health) · /admin/reels → 307→/login (sentinel guard كما متوقع).
+## مصدر جديد (2026-12-09): OpenGeoWorld (Urban Geo Analytics، MIT) — « كازا 3D الحقيقية » مكيّفة من Luxora
+| الدرس | التكييف فـ Zin | الحالة |
+|---|---|---|
+| **لقطات Instagram @one_two.explainer**: OpenGeoWorld = full 3D city builder فالمتصفح، MIT، يبني مدينة كاملة من open data (IGN فرنسا / OSM / USGS / Esri / AWS Terrain) فـ 4–8 ثوان، exports GLB/GeoJSON/3D Tiles، labels Measured/Mapped/Estimated/Generated، moteur awe by oncyber (MIT) | بحث على GitHub: repo الحقيقي = **perezjoan/opengeoworld** (v1.0.1) → cloned, **كيّفناه ليفتح على كاسابلانكا** (center `[-7.5898, 33.5731]` zoom 13 بدل باريس) → build (`OGW_BASE_PATH=/opengeoworld pnpm build`) → `public/opengeoworld/` (232 ملف، 16 م، static — ماشي سيرفر، ماشي keys، الاتصالات direct من المتصفح لـ open data) | ✅ committed |
+| **« mdina li kayna fi sit » = كازا** (BNI CASA في /casablanca) | (1) صفحة جديدة **`/casablanca/3d`**: iframe إلى `/opengeoworld/` + back-link + attribution كاملة (Urban Geo Analytics MIT · awe/oncyber MIT · OSM ODbL · Esri · AWS Terrain) + توضيح honest للماروك (ما كاينش IGN/USGS → Esri+AWS+OSM، دقة ماشي sub-meter بحال فرنسا). (2) زر-pill جديد في HUD ديال BNI CASA: « 🌆 كازا الحقيقية — 3D مفتوح المصدر ↗ » | ✅ committed |
+| **OOM/tsc**: `public/opengeoworld` قاتل tsc (ملفات `.ts` المنشورة جوا world/_next) → `tsconfig.exclude += public/opengeoworld` | ✅ TSC_OK (memory bump 4GB) + preflight PASS — بدون ما نمسوا باقي الكود | ✅ |
+| **تحذير دائم تكرر**: arena snapshot kernel-ish rule — كل roll كيمسح `.git/config` + `.gitconfig` + `.git/refs/` (tarj3 .git لـ batch-11-ish). **GitHub هو المرجع الوحيد الدائم** — كل deploy فيه push فوراً | ✅ observed ×2 — استرجعنا بالكامل من origin/main مرتيين اليوم | 📝موثق |
 
 ## مصدر جديد (2026-12-09): capture Instagram — « Claude Code + Reels Factory » (mihaill_artificial) — Zin Reels Factory مبني من الصفر
 | الدرس | التكييف فـ Zin | الحالة |
