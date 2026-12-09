@@ -1663,6 +1663,8 @@ Owner: «FI LIVE OLA APPEL BGHIRA BI NAFS FIKRA O STYL OCONCEPTE DYRAH CLAUD» �
 - **ما مشيناش بيه زيادة**: بلا metrics مزيّفة، بلا « Friday » ديالهم، ولا dispatch حقيق خارج السيت — كل رابط يمشي لصفحة موجودة.
 - **الثقة**: TSC ✅ preflight ✅ · النشر: luxora-studio-blush.vercel.app · `/chat` (login مطلوب للنسخة الكاملة؛ التجربة بـ 3 أسئلة).
 
+- **2026-12-09 (ليل)**: المالك: « Dirha bi couleur noir adapté chat » — الـskin تبدل من plum/amber ديال reel إلى noir ManyGPT: surfaces #050505/#0d0d0d/#141414، borders rgba(255,255,255,.07-.12)، accent cyan→bleu (#67e8f9→#3b82f6) بحال شعار الشات والـrt-avatar، conversation النشطة pastille cyan، Ask pill وorb Zin بالcyan (نفس focus ring ManyGPT)، zsf noir. بلا تغيير فالـJSX ولا فالمنطق — commit `162a5ce`.
+
 ## 2026-12-09 (مساءً) — Zin AI SideBar = drawer الشات (rt-side) — تصحيح
 
 - طلب ثاني من المالك بعد ماشاف /chat فالتلفون: « Ana baghi hadi ndirha f blast hadi fhamti » — عوّض drawer القديم بتصميم Ai SideBar (ماشي rail جديدة جنبو).

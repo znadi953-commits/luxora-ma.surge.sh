@@ -17,6 +17,8 @@
 | **لقطة Instagram ديال code.xr « Ai SideBar »**: rail جانبية icon-only + توسيع to panel (ask-AI pill « Ask Friday ⌘J » + chat flyout « Friday » + sections Main/Business/Team/Workspace + badges + avatar) + فندرة بحركة « kitharak » | مبنية نظيفة كـ `src/app-shell/ai-sidebar.tsx` + `.css` ومربوطة فـ `/chat` (الموقعين: signed-in manygpt وتجربة بدون حساب). **ماشي ديكور، كلشi حقيقي**: روابط كلها routes موجودة (`/`، `/chat`، `/atelier`، `/admin`، `/tarifs`، `/agents-gallery`، `/lead-catcher`، `/ad-studio`، `/agents`، `/agents-live`، `/agents-n8n`، `/code`، `/brain`، `/echelle`، `/casablanca`) · « Ask Zin » = نفس مِرور `/api/assistant` (grounded على معرفة الموقع، rate-limit 30/h/IP) مع Enter/زر ووضع typing + « كمل فالشات الكامل ← » · ⌘J يفتح/يطوي اللوحة · bell = آخر 5 أدوات من `/api/admin/audit` **admin فقط** · rail بـ tooltips + حالة محفوظة فـ localStorage (`zin-sidebar`) · mobile: FAB ⚡ + sheet كاملة · `prefers-reduced-motion` محترم | ✅ committed |
 | حدود صادقة: ماشي Friday دcode.xr (ديالهم UI mockup)؛ بلاح metrics مخترعة، بلا notifications مزيفة (غير route حقيقي)، بلا ادعاءات | مذكور داخل الصفحة نفسها | ✅ |
 
+- **2026-12-09 (ليل)**: المالك: « Dirha bi couleur noir adapté chat » — الـskin تبدل من plum/amber ديال reel إلى noir ManyGPT: surfaces #050505/#0d0d0d/#141414، borders rgba(255,255,255,.07-.12)، accent cyan→bleu (#67e8f9→#3b82f6) بحال شعار الشات والـrt-avatar، conversation النشطة pastille cyan، Ask pill وorb Zin بالcyan (نفس focus ring ManyGPT)، zsf noir. بلا تغيير فالـJSX ولا فالمنطق — commit `162a5ce`.
+
 ## 2026-12-09 (مساءً) — تصحيح: Ai SideBar هي الآن drawer الشات نفسها (rt-side)
 
 - **القرار**: المالك شاف /chat فالهاتف قال: « Ana baghi hadi ndirha f blast hadi » — حاب الوحدة ديال code.xr تحط فبلاصة الـ drawer القديم (Zin menu)، وماشي جنبو.
