@@ -1680,6 +1680,15 @@ Owner: «FI LIVE OLA APPEL BGHIRA BI NAFS FIKRA O STYL OCONCEPTE DYRAH CLAUD» �
 - `docs/casa-open-world-prompts.md` فيها THE ONE مكتوب بوضوح (برومبت دينا فاهو).
 - **الثقة**: tsc ✅ preflight ✅ deploy + push.
 
+## 2026-12-10 — /maquette v2 = « Casablanca Open-World » (OpenGeoWorld réel + HUD jeu)
+
+- **الطلب**: المالك شاف الـplaceholder (« بنيات بسطاء على #0A0C14 »): « Baghi hadi li sawbna tkon bhal mdina li 3andna … hayd hdik 9dima o bdalha bi hadi … nfs qualité o style … khod ghir fikra dyal game ». اختار: حل Tag A (دمج فـ /maquette)، ارتفاعات متنوعة، مصدر Esri/OSM الحقيقي.
+- **ليو تبدّل**: `src/app/maquette/maquette-client.tsx` تعاودو كتابتها بالكامل: **iframe `/opengeoworld` نفس-الأصل** (Same-origin, x-frame-options: SAMEORIGIN) + HUD اللعبة فوقها. placeholders procedural (île flottante/bâtiments canvas/néon/three.js OrbitControls) — حُذفت نهائياً.
+- **لازمو كلشي**: زر « ابنّي كازا » → `contentWindow.opengeoworld.pick(33.5731, -7.5898)` + DOM `#next1` click (نفس ما يدير زر Build ديالهم: goStep(2)+build auto) → poll `state.model` (750ms × 240) → `goStep(3)` للوضع walk تلقائياً. إلى 10 ثواني والإطار ما وصلش → fallback واضح (« افتح كازا مباشرة » /casablanca/3d).
+- **أدوات اللعبة (HUD)**: Mission 1 « وصّل قهوى Café Anfa → Hôtel Zineb »: 3 خطوات يدوية + عداد « CASA » (500/800)، drag/pinch zoom فالمدينة نفسها (civil)، Day/Night ماكينش فالفورك → ماكندعوش بزعم اليوم/الليل (ما ندعوش بيشة). أزرار: المشي (goStep 3) · جولة 30 ثاني flyTo متتابعة (8s × 4) · presets Street Anfa (z17 pitch 62) / Casa-Port (z16.4) / Top (z15 pitch 0) / Bloc (z13.8).
+- **الـlabels honest**: « DÉMONSTRATION · Luxora × OpenGeoWorld (MIT) » فال·HUD HUD. OpenGeoWorld attribution محفوظة وملتزمة.
+- **الوثائق**: `docs/maquette-3d-glb-pipeline.md` فيها correction note (GLB viewer مرفوض حسب طلب المالك). journals محدّثة. tsc ✅ preflight ✅.
+
 ## 2026-12-09 (ليل) — Casa Open-World (mini-game three.js) فالشات: prompt `/openworld` + doc
 
 - **الحدث**: المالك: « Ghan 3ti chat dyalna hd les prompts o nchofo ach ghay 3tina » — غادي يجرب prompts فالchat ديانا بنفسها.

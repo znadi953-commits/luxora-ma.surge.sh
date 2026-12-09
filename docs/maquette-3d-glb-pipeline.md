@@ -1,3 +1,5 @@
+> ⚠️ **2026-12-10 — refonte** : `/maquette` n'est plus un viewer GLB three.js procédural. Elle embarque maintenant la **vraie Casablanca** (OpenGeoWorld MIT, Esri/OSM) en iframe même-origine + HUD « Casablanca Open-World » (missions, fly-tos Street/Casa-Port/Top/Bloc, auto tour 30s, mode marche via `opengeoworld.goStep(3)`). Le placeholder procédural et le chargement `/maquettes/casablanca.glb` ont été retirés sur demande du propriétaire (« نبدل القديمة بهادي — نفس qualité و style »). Les specs Blender ci-dessous restent valables si un asset Blender dédié est voulu un jour ; la brique GLB n'est simplement plus implémentée dans la page.
+
 # Maquette Casablanca — pipeline hybride Blender → GLB → three.js
 
 Dernière mise à jour : 2026-12-09 (owner: znadi953). But : **réalité** dans la maquette /casablanca/3d-pas (« BLOCK » ديال chat) — asset Blender réel chargé côté web, pas de primitives procédurales « à peu près ».

@@ -4,9 +4,9 @@ import MaquetteClient from "./maquette-client";
 import "./maquette.css";
 
 export const metadata: Metadata = {
-  title: "Maquette — Casablanca (hybride Blender GLB + three.js) | Luxora Studio",
+  title: "Casablanca Open-World — Luxora × OpenGeoWorld (MIT) | Luxora Studio",
   description:
-    "Maquette web interactive d'un bloc de Casablanca : GLB exporté depuis Blender si présent, sinon placeholder procédural (étiqueté DÉMONSTRATION). Contrôles Street / Station / Top view / Bloc entier, Day/Night, Auto tour 30 s.",
+    "La vraie Casablanca en 3D (OpenGeoWorld, MIT, Esri/OSM) dans un habillage jeu : « ابنّي كازا » (pick → build auto), mode marche, presets Street/Anfa · Casa-Port · Top · Bloc, جولة 30s, mission HUD « وصّل قهوى ».",
   robots: { index: false, follow: false },
 };
 
