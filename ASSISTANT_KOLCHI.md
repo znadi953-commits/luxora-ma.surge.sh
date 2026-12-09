@@ -1663,6 +1663,13 @@ Owner: «FI LIVE OLA APPEL BGHIRA BI NAFS FIKRA O STYL OCONCEPTE DYRAH CLAUD» �
 - **ما مشيناش بيه زيادة**: بلا metrics مزيّفة، بلا « Friday » ديالهم، ولا dispatch حقيق خارج السيت — كل رابط يمشي لصفحة موجودة.
 - **الثقة**: TSC ✅ preflight ✅ · النشر: luxora-studio-blush.vercel.app · `/chat` (login مطلوب للنسخة الكاملة؛ التجربة بـ 3 أسئلة).
 
+## 2026-12-09 (مساءً) — Zin AI SideBar = drawer الشات (rt-side) — تصحيح
+
+- طلب ثاني من المالك بعد ماشاف /chat فالتلفون: « Ana baghi hadi ndirha f blast hadi fhamti » — عوّض drawer القديم بتصميم Ai SideBar (ماشي rail جديدة جنبو).
+- تنفّذ: aside الحالية فـ `chat-client.tsx` ترسمّات bskin Ai SideBar (brand orb + STUDIO WORKSPACE + Ask Zin ⌘J + sections + الإخطارات admin + footer rose→amber). الميزة الجوهرية (شات/سجلات/import/backup/recap/assistant-tools) باقية 100%.
+- `ai-sidebar.tsx/.css` (rail يمين + FAB) **ملغية**. `zin-ask.tsx` = لوحة المساعد الجديدة فوق الشات (⌘J / Escape)، `/api/assistant` الحقيقي.
+- tsc ✅ preflight ✅ — النشر: luxora-studio-blush.vercel.app/chat
+
 ## 2026-12-09 — « كازا 3D الحقيقية » مصممة من الصفر (OpenGeoWorld × MIT)
 
 - **الحدث**: المالك بعث 4 لقطات Instagram ديال `one_two.explainer` (OpenGeoWorld by Urban Geo Analytics — 3D city من open data فالمتصفح، MIT) وطلب: adapters مع المدينة لي كاينة فالموقع (كازا — BNI CASA)، ويدمجو مع ذلك المشروع، ولي يبنغوي bina بخاص ندخل المدينة لي عطاني فالـ repo، وكل حاجة على GitHub.

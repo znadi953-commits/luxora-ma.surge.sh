@@ -26,6 +26,7 @@ import { childrenOf, migrateConversation, newestLeaf, pathTo, versionsOf, withou
 import type { Conversation, Message, Source } from "@/chat-pro/types";
 import { ChatMic } from "@/voice-ui/chat-mic";
 import { AiTransparencyBar } from "@/handoff/human-handoff";
+import { ZinAsk } from "@/app-shell/zin-ask";
 import { AgentMenu } from "@/chat-simple/agent-menu";
 import { ChatAgentHub } from "@/chatagent/hub";
 import { MonthlyRecap } from "@/chat-simple/monthly-recap";
@@ -49,6 +50,7 @@ import { CitationContext, replaceFence, RichText, type BlockRenderer } from "./r
    kept in this browser. */
 
 type Mode = "auto" | "site" | "image" | "video" | "film";
+type AuditEntry = { tool: string; ask: string | null; ok: boolean | null; refused: boolean; ms: number };
 type Catalog = {
   auto: { provider: string; model: string; cooling: { seconds: number; reason: string } | null }[];
   providers: CatalogProvider[];
@@ -689,6 +691,9 @@ export function ChatClient() {
   const pendingSiteIds = useRef(new Set<string>());
   const autoOpenedId = useRef<string | null>(null);
   const [sideOpen, setSideOpen] = useState(false);
+  const [askOpen, setAskOpen] = useState(false);
+  const [bellOpen, setBellOpen] = useState(false);
+  const [audit, setAudit] = useState<AuditEntry[] | null>(null);
   const [sideCollapsed, setSideCollapsed] = useState<boolean>(() => {
     try {
       return localStorage.getItem("zin-side-collapsed") === "1";
@@ -710,6 +715,32 @@ export function ChatClient() {
       return !collapsed;
     });
   }, []);
+  useEffect(() => {
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && (event.key === "j" || event.key === "J")) {
+        event.preventDefault();
+        setAskOpen((v) => !v);
+      } else if (event.key === "Escape") {
+        setAskOpen(false);
+        setBellOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+  const toggleBell = useCallback(async () => {
+    const opening = !bellOpen;
+    setBellOpen(opening);
+    if (opening && me?.role === "admin" && audit === null) {
+      try {
+        const res = await fetch("/api/admin/audit?limit=5");
+        const data = (await res.json().catch(() => ({}))) as { entries?: AuditEntry[] };
+        setAudit(Array.isArray(data.entries) ? data.entries : []);
+      } catch {
+        setAudit([]);
+      }
+    }
+  }, [bellOpen, me?.role, audit]);
   const [search, setSearch] = useState("");
   const [customAssistants, setCustomAssistants] = useState<Assistant[]>([]);
   const [customPrompts, setCustomPrompts] = useState<SavedPrompt[]>([]);
@@ -1429,15 +1460,24 @@ export function ChatClient() {
   return (
     <div className={`rt-chat${previewOpen && preview ? " rt-chat--preview" : ""}${sideCollapsed ? " rt-chat--side-closed" : ""}`}>
       {sideOpen ? <div className="rt-scrim" onClick={() => setSideOpen(false)} /> : null}
-      <aside className="rt-side" data-open={sideOpen}>
-        <div className="rt-side-brand">
-          <span className="rt-side-logo" aria-hidden>✺</span>
-          <span className="rt-side-name">Zin</span>
+      <aside className="rt-side zxn" data-open={sideOpen} aria-label="Zin — القائمة الجانبية">
+        <div className="zxn-brand">
+          <span className="zxn-orb" aria-hidden>✺</span>
+          <span className="zxn-brand-txt">
+            <strong>Zin</strong>
+            <small>studio workspace</small>
+          </span>
           <button type="button" className="rt-side-collapse" onClick={toggleSide} aria-label="Masquer la barre latérale" title="Masquer la barre latérale">
             <PanelLeftIcon />
           </button>
         </div>
-        <button type="button" className="rt-nav-item" onClick={newChat} disabled={busy}>
+        <button type="button" className="zxn-ask" onClick={() => setAskOpen(true)} title="سول Zin — ⌘J" aria-label="سول Zin — ⌘J">
+          <span className="zxn-ask-orb" aria-hidden />
+          <span className="zxn-ask-txt">Ask Zin anything…</span>
+          <kbd className="zxn-kbd">⌘J</kbd>
+        </button>
+        <p className="zxn-label">Main</p>
+        <button type="button" className="rt-nav-item zxn-primary" onClick={newChat} disabled={busy}>
           <PencilSquareIcon />
           Nouveau chat
         </button>
@@ -1462,12 +1502,30 @@ export function ChatClient() {
           Mémoires
         </Link>
         <SiteMenu variant="nav" />
-        <p className="rt-side-label">Récents</p>
+        {isAdmin ? (
+          <>
+            <button type="button" className="rt-nav-item zxn-bell-item" onClick={() => void toggleBell()} aria-expanded={bellOpen} title="آخر نشاطات الأدوات — admin فقط">
+              <span aria-hidden>🔔</span> الإخطارات <span className="zxn-bell-hint">admin</span>
+            </button>
+            {bellOpen ? (
+              <div className="zxn-drop" role="dialog" aria-label="آخر النشاطات (admin)">
+                <p className="zxn-drop-title">آخر الأدوات</p>
+                {audit === null ? <p className="zxn-drop-row">⏳ كنقلب…</p> : audit.length === 0 ? <p className="zxn-drop-row">ماكاينش نشاط بعد.</p> : audit.map((row, i) => (
+                  <p className="zxn-drop-row" key={i}>
+                    <span>{row.refused ? "⛔" : row.ok === false ? "⚠" : "✓"} <code>{row.tool}</code></span>
+                    <span>{row.ms}ms</span>
+                  </p>
+                ))}
+              </div>
+            ) : null}
+          </>
+        ) : null}
+        <p className="zxn-label">Récents</p>
         <div className="rt-search-wrap">
           <MagnifierIcon />
           <input id="rt-search-input" className="rt-search" type="search" placeholder="Rechercher des messages" value={search} onChange={(event) => setSearch(event.target.value)} aria-label="Rechercher dans les conversations" />
         </div>
-        <p className="rt-side-label">Chats</p>
+        <p className="zxn-label">Chats</p>
         <div className="rt-side-list">
           {shown.length ? (
             shown.map((conversation) => (
@@ -1509,7 +1567,7 @@ export function ChatClient() {
             </p>
           )}
         </div>
-        <p className="rt-side-label">Studio</p>
+        <p className="zxn-label">Studio</p>
         <div className="rt-side-tools">
           <Link href="/agents-live" className="rt-btn rt-btn--ghost rt-btn--sm" style={{ textDecoration: "none" }}>
             🧭 Agents
@@ -1561,6 +1619,7 @@ export function ChatClient() {
           </button>
         </div>
       </aside>
+      {askOpen ? <ZinAsk onClose={() => setAskOpen(false)} /> : null}
 
       <section className="rt-main">
         <div className="rt-head">

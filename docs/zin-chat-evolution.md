@@ -17,6 +17,14 @@
 | **لقطة Instagram ديال code.xr « Ai SideBar »**: rail جانبية icon-only + توسيع to panel (ask-AI pill « Ask Friday ⌘J » + chat flyout « Friday » + sections Main/Business/Team/Workspace + badges + avatar) + فندرة بحركة « kitharak » | مبنية نظيفة كـ `src/app-shell/ai-sidebar.tsx` + `.css` ومربوطة فـ `/chat` (الموقعين: signed-in manygpt وتجربة بدون حساب). **ماشي ديكور، كلشi حقيقي**: روابط كلها routes موجودة (`/`، `/chat`، `/atelier`، `/admin`، `/tarifs`، `/agents-gallery`، `/lead-catcher`، `/ad-studio`، `/agents`، `/agents-live`، `/agents-n8n`، `/code`، `/brain`، `/echelle`، `/casablanca`) · « Ask Zin » = نفس مِرور `/api/assistant` (grounded على معرفة الموقع، rate-limit 30/h/IP) مع Enter/زر ووضع typing + « كمل فالشات الكامل ← » · ⌘J يفتح/يطوي اللوحة · bell = آخر 5 أدوات من `/api/admin/audit` **admin فقط** · rail بـ tooltips + حالة محفوظة فـ localStorage (`zin-sidebar`) · mobile: FAB ⚡ + sheet كاملة · `prefers-reduced-motion` محترم | ✅ committed |
 | حدود صادقة: ماشي Friday دcode.xr (ديالهم UI mockup)؛ بلاح metrics مخترعة، بلا notifications مزيفة (غير route حقيقي)، بلا ادعاءات | مذكور داخل الصفحة نفسها | ✅ |
 
+## 2026-12-09 (مساءً) — تصحيح: Ai SideBar هي الآن drawer الشات نفسها (rt-side)
+
+- **القرار**: المالك شاف /chat فالهاتف قال: « Ana baghi hadi ndirha f blast hadi » — حاب الوحدة ديال code.xr تحط فبلاصة الـ drawer القديم (Zin menu)، وماشي جنبو.
+- **لي تبدل**: الـ rail اليمينية + زر الفايبر (ai-sidebar.tsx/.css) **تحيدات**؛ عوضها قمنا فـ `chat-client.tsx` نفسها: `<aside className="rt-side zxn">` بسكين Ai SideBar (orb amber + STUDIO WORKSPACE + Ask-Zin pill بـ orb بنفسجي + labels Main/Récents/Chats/Studio + item principal amber + الإخطارات (admin: آخر 5 أدوات من `/api/admin/audit` بضغطة، inline panel). كل شيء حقيقي محفوظ: Nouveau chat، CHATS (قائمة المحادثات + بحث)، Studio (Agents/Assistants/Prompts/Import/Backup/Récap/Réunion)، links ديال السيت، footer مع plan وlogout.
+- **ZinAsk**: لوحة « Zin — المساعد » (`src/app-shell/zin-ask.tsx`) هي overlay كاملة تطرا بـ ⌘J (وحتى Escape يسدها) — نفس مِرور `/api/assistant` الحقيقي (grounded، rate-limit). بلا batch، بلا mockup.
+- **الجرنال الصباحي فيها ادعاءات قديمة** (يمين/FAB) — دابا مبدلة بهاد الوثيقة.
+- **الثقة**: TSC ✅ preflight ✅ النشر: luxora-studio-blush.vercel.app · `/chat`.
+
 ## مصدر جديد (2026-12-09): OpenGeoWorld (Urban Geo Analytics، MIT) — « كازا 3D الحقيقية » مكيّفة من Luxora
 | الدرس | التكييف فـ Zin | الحالة |
 |---|---|---|
