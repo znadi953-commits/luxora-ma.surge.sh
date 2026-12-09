@@ -29,6 +29,18 @@
 - **ماتنفذش ليه (ولا الوالو من اللي فالانستغرام حرفياً)**: نصوص الـreel أعدنا كتابتها بأسلوب الستوديو (Casablanca + الترام + grands taxis + bleu locale)، بلاح إقرار اتلفق ديال godofprompt، وبلا سرقة حرفية. ماكنش « GPT-6.2 Astra » — الميزة ديالنا فـ Auto/Site mode.
 - **الثقة**: tsc ✅ preflight ✅ · build خاص يخرج من `/chat` (mode Site، « maquette 3D cutaway casablanca ») — سجل ونافد.
 
+## 2026-12-09 (ليل) — Maquette: « نجمع بينوهوم: Blender asset + three.js web viewer » — صفحة /maquette جاهزة (hybride)
+
+- **القرار**: المالك اختار الطريق الهجين (Blender للأصول + three.js للصفحة) بدل code-only أو render PNG.
+- **لي تبدل**: صفحة جديدة **/maquette** (`src/app/maquette/`) بصفحة Next + `maquette-client.tsx` (three 0.187 bundled):
+  - GLB موجود؟ (`/maquettes/casablanca.glb` HEAD → GLTFLoader) → كايعرضو بعد auto-scale/ground+cast shadows، ويخبّي الـplacebo procédural.
+  - ماكاينش؟ → placeholder procédural بكون signage « CAFE · ANFA » (CanvasTexture)، marké بوضوح **DÉMONSTRATION procédurale (à remplacer)**.
+  - Controls: Street / Station / Top view / Bloc entier · Day/Night (ACES + fog #0A0C14 / يوم سما زرقاء دافئة) · Auto tour 30 s (ease cubic-in-out) · zoom-to-piéton بـ wheel · stop on pointerdown.
+  - /maquette public (proxy.ts PUBLIC_PAGES) — بحال /casablanca/3d.
+- **Skill `cutaway-3d`** تزاد فيها brique « HYBRIDE GLB »: GLB ما كيتحطش فـرسالة؛ هو فـ `public/maquettes/`؛ chat يدير payload ديال GLTFLoader+OrbitControls+كاميرا+Day/Night؛ Blender export: Y-up, apply transforms, ≤150k tris, textures ≤4K, Draco اختياري (غير مربوط فدابا).
+- **doc حقيقي**: `docs/maquette-3d-glb-pipeline.md` — بنية، مواصفات تصدير Blender، déploiement، checklist تحقق، قواعد أمان (ماكانينش .glb = placeholder بصراحة DÉMONSTRATION).
+- **الثقة**: tsc ✅ preflight ✅ · **المالك مازال مادارش export** — ملف `.glb` ماكينش فهذا الrepo. الحريّة: افتح Blender عندك، صدّر، حطو هنا، deploy، وشوف badge يولي « ✓ GLB Blender — الواقع ».
+
 ## 2026-12-09 (ليل) — الزبون: « Zid lih fi qualité dyal 3d bi les couleurs o kon kay ban ha9i9i » — Renfort qualité visuelle
 
 - **الطلب**: الـmaquette 3D (skill cutaway-3d + /block1…7) تطلع واقعية، بالكويسم وبلألوان ديال ستادنة مراكشية.

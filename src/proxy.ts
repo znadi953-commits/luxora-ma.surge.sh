@@ -278,6 +278,9 @@ const PUBLIC_PAGES = new Set([
   "/casablanca",
   /* كازا 3D الحقيقية — OpenGeoWorld (MIT) مكيفة على كازا؛ ملفات static فقط، ماشي بيانات مستخدم */
   "/casablanca/3d",
+  /* Maquette Casablanca — hybride Blender GLB (export owner) + three.js;
+     placeholder procédural étiqueté DÉMONSTRATION. Public comme /casablanca/3d. */
+  "/maquette",
 ]);
 
 /* API routes that do their own checks: sign-in/up, payment webhooks (signed by the payment
