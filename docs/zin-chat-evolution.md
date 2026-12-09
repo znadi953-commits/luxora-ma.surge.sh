@@ -10,6 +10,8 @@
 
 > نشر prod (2026-12-09): luxora-studio-a409190ok-abdelkarim2.vercel.app → alias luxora-studio-blush.vercel.app — smoke 200/200/200 (/, /login, /api/health).
 > نشر prod Reels Factory (2026-12-09): luxora-studio-98m498dtk-abdelkarim2.vercel.app → alias luxora-studio-blush.vercel.app — smoke 200 (/, /login, /api/health) · /admin/reels → 307→/login (sentinel guard كما متوقع).
+> نشر prod كازا 3D (2026-12-09): luxora-studio-1yybismn0-abdelkarim2.vercel.app → alias luxora-studio-blush.vercel.app — smoke: / 200 · /casablanca 200 · /casablanca/3d **200** · /opengeoworld (=/index.html) 200 · /opengeoworld/world 200 · basis_transcoder.wasm 200 application/wasm · build-info.json 200 (v1.0.1 Casablanca-fork) · proxy whitelist `/opengeoworld/*`; tsc+preflight PASS (deploy 2: a594f55+proxy fix, smoke بعد كل push).
+
 ## مصدر جديد (2026-12-09): OpenGeoWorld (Urban Geo Analytics، MIT) — « كازا 3D الحقيقية » مكيّفة من Luxora
 | الدرس | التكييف فـ Zin | الحالة |
 |---|---|---|

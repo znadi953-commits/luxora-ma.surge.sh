@@ -1654,6 +1654,8 @@ Owner: «FI LIVE OLA APPEL BGHIRA BI NAFS FIKRA O STYL OCONCEPTE DYRAH CLAUD» �
 **متبث**: fixtures حية (create→done→done→done + cleanup) ✓ tsc ✓ preflight ✓.
 **منشور**: prod `luxora-studio-f2nbrv3vt-abdelkarim2.vercel.app` (alias blush، 2026-12-09) + push origin/main. smoke / · /login · /api/health → 200.
 > نشر prod Reels Factory (2026-12-09): luxora-studio-98m498dtk-abdelkarim2.vercel.app → alias luxora-studio-blush.vercel.app — smoke 200 (/, /login, /api/health) · /admin/reels → 307→/login (sentinel guard كما متوقع).
+> نشر prod كازا 3D (2026-12-09): luxora-studio-1yybismn0-abdelkarim2.vercel.app → alias luxora-studio-blush.vercel.app — smoke: / 200 · /casablanca 200 · /casablanca/3d **200** · /opengeoworld (=/index.html) 200 · /opengeoworld/world 200 · basis_transcoder.wasm 200 application/wasm · build-info.json 200 (v1.0.1 Casablanca-fork) · proxy whitelist `/opengeoworld/*`; tsc+preflight PASS (deploy 2: a594f55+proxy fix, smoke بعد كل push).
+
 ## 2026-12-09 — « كازا 3D الحقيقية » مصممة من الصفر (OpenGeoWorld × MIT)
 
 - **الحدث**: المالك بعث 4 لقطات Instagram ديال `one_two.explainer` (OpenGeoWorld by Urban Geo Analytics — 3D city من open data فالمتصفح، MIT) وطلب: adapters مع المدينة لي كاينة فالموقع (كازا — BNI CASA)، ويدمجو مع ذلك المشروع، ولي يبنغوي bina بخاص ندخل المدينة لي عطاني فالـ repo، وكل حاجة على GitHub.
