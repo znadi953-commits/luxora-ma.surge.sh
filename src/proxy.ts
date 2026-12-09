@@ -276,6 +276,8 @@ const PUBLIC_PAGES = new Set([
   "/video-prompt",
   /* لعبة «BNI CASA» — la ville de Casablanca se construit dans le navigateur, aucune donnée serveur */
   "/casablanca",
+  /* كازا 3D الحقيقية — OpenGeoWorld (MIT) مكيفة على كازا؛ ملفات static فقط، ماشي بيانات مستخدم */
+  "/casablanca/3d",
 ]);
 
 /* API routes that do their own checks: sign-in/up, payment webhooks (signed by the payment
@@ -496,6 +498,8 @@ function isPublic(pathname: string): boolean {
   /* the files the download page hands out live under /download/: a zip behind a login is not a zip */
   if (pathname.startsWith("/download/")) return true;
   if (pathname === "/api/v1") return true;
+  /* حزمة OpenGeoWorld static (3D المدينة، ماشي شي secret) — CORS/وصول عام مثل باقي الودجات */
+  if (pathname.startsWith("/opengeoworld")) return true;
   return PUBLIC_API.some((prefix) => pathname.startsWith(prefix));
 }
 
