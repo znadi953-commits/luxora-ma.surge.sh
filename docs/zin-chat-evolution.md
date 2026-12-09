@@ -29,6 +29,13 @@
 - **ماتنفذش ليه (ولا الوالو من اللي فالانستغرام حرفياً)**: نصوص الـreel أعدنا كتابتها بأسلوب الستوديو (Casablanca + الترام + grands taxis + bleu locale)، بلاح إقرار اتلفق ديال godofprompt، وبلا سرقة حرفية. ماكنش « GPT-6.2 Astra » — الميزة ديالنا فـ Auto/Site mode.
 - **الثقة**: tsc ✅ preflight ✅ · build خاص يخرج من `/chat` (mode Site، « maquette 3D cutaway casablanca ») — سجل ونافد.
 
+## 2026-12-09 (ليلاً) — `/openworld` صار « THE ONE » — prompt واحد فيه كلشي
+
+- **الطلب**: المالك: « 3tini prompts wahda fiha kolchi ».
+- **لي تبدّل**: builtin `/openworld` « 🎮 Casa Open-World — الكل في واحد » دابا هو THE ONE: Luxora art director + gameplay engineer — world كازا/ Anfa (أو 60×40m fallback)، GLTFLoader casablanca.glb أو placeholder مصرح، ACES/PCFSoft/fog #0A0C14، Day/Night، palette كازا الكاملة، canvas textures، third-person (WASD/Shift/orbit spring-arm)، ≥2 interiors (Café Anfa / Hôtel Zineb) بـ fade، ~60 NPC instanced، grands-taxis، tram كل 20s، M1 « وصّل قهوى » (+500) + M2 roof bonus (+300)، Auto tour 30s، 60fps + fps measured، HUD « DÉMONSTRATION »، ZERO Rockstar/trademark، DRAFTS، ` ```html ` واحد + ≤10-line report.
+- `docs/casa-open-world-prompts.md` فيها THE ONE مكتوب بوضوح (برومبت دينا فاهو).
+- **الثقة**: tsc ✅ preflight ✅ deploy + push.
+
 ## 2026-12-09 (ليل) — Casa Open-World (mini-game three.js) فالشات: prompt `/openworld` + doc
 
 - **الحدث**: المالك: « Ghan 3ti chat dyalna hd les prompts o nchofo ach ghay 3tina » — غادي يجرب prompts فالchat ديانا بنفسها.
