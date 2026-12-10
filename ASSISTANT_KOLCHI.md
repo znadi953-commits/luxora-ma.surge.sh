@@ -1857,3 +1857,14 @@ Owner: «FI LIVE OLA APPEL BGHIRA BI NAFS FIKRA O STYL OCONCEPTE DYRAH CLAUD» �
 - **المعدّل**: `src/proxy.ts` (تزال 3 مدخافر PUBLIC_PAGES + فرع /opengeoworld) · `tsconfig.json` (تزال exclude public/opengeoworld) · `src/nav/sitemap.ts` (Entry «BNI CASA») · `src/chat-pro/library.ts` (builtin `b-openworld` «THE ONE») · `src/router/chat-skills.ts` (Hybride GLB — مراجع /maquette و casablanca.glb تزالو).
 - **ما تبدّلش**: docs/ + هاد الجورنال (محفوظين — المالك ما اختارش خيار الجورنالات) · كل المحتوى المرتبط بـ `Africa/Casablanca` (timezones، القبلة، مواقيت الصلاة) ماشي متعلق باللعبة.
 - **بعد المسح**: tsc + preflight + smoke محلي (404 على الصفحات الزالو، / 200، /chat 307→/login) ثم commit + deploy + push — prod الجديد بلا الصفحات الزالو.
+
+
+## 2026-12-10 (مساءً) — skill جديدة فالشات: « /plan3d » — Blueprint → 3D (مخطط → 3D)
+
+- **الطلب** (دارجة): المالك باغي chat /plan3d: « chat ywali sawb liya bhal had ti9niya » — بحال الفيديو اللي كان كيمشي فايرل « Claude Fable 5.2 يحوّل المخطط لـ 3D ». بغيت تكون واقعية: « Claude Fable 5.2 غير كاين — هي سمية من social hype » (صحيح). شرح هو اللي كاين فعلاً: VLM كيقرا les lignes (باب/حيط/شريعة) و كيستنتج l'échelle والـ textures، من بعد diffusion model كيعطي render.
+- **القرارات** (ask_user): v1 = **الاثنين** (still marketing render + صفحة تفاعلية three.js) · **slash skill فـ /chat** (بحال « 3D Block » — ماشي صفحة Studio دبا) · المدخل = **صورة المخطط (JPG/PNG)** فالشات.
+- **الواقع التقني** (موثق): Planner 5D = CV proprietary ❌ ماشي فالـstack · RoomGPT/InteriorAI = image-to-image ✅ (Zin كيقرا الصور + توليد الصور) · Luma/Spline ❌ (تحتاج GPU cloud) · LLM-coded three.js page ✅ = نفس نمط b-cutaway1..7.
+- **اللي زدت**: `src/chat-pro/library.ts` builtin `b-plan3d` (« 🏗️ مخطط → 3D ») — STEP A يسحب JSON (scale/rooms/openings/guesses؛ measured vs guessed دايماً) → STEP B still prompt (توليد الصورة إذا أداة الصور متوفرة، و إلا البرومبت فقط + تسمية « Rendu estimatif ») → STEP C single-HTML three.js (cdnjs، حيطان extrudée معا الفتحات، فurable per room، أثاث low-poly بأسماء+تقريبات، OrbitControls، Day/Night #0A0C14، ACES، « DÉMONSTRATION — modèle 3D estimatif, pas un document technique » ظاهر فالصفحة).
+- **الصراحة فالبرومبت نفسه**: « Claude Fable 5.2 » مسموح ذكرها غير كـ nom inexistant · ماشي CAD · ماشي structural · ماشي mesures certifiées · كل رقم = تقدير من JSON.
+- **تحقق**: tsc exit 0 · ماشي تعديل فالـ UI (builtin الجديد كيتبين تلقائياً فـ picker ديال /chat).
+- **الباقي**: commit محلي — **بلا push ولا deploy حتى « نشر » ديال المالك** (prod سابق على GitHub فشي commit: ee7c5a4 live).
