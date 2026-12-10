@@ -1847,3 +1847,13 @@ Owner: «FI LIVE OLA APPEL BGHIRA BI NAFS FIKRA O STYL OCONCEPTE DYRAH CLAUD» �
 - **متبث dev**: fixture real → jetons تحلو: GEN (≈14s) + USER (PNG→WebP) → `img src="/api/free-media/site_*.webp"` ✓ + placeholder صادق إلا GEN فشل. **tsc clean**؛ preflight PASS.
 - **Vercel (عبر connector)**: prod project `luxora-studio` فيه **BLOB_READ_WRITE_TOKEN** (prod+preview+dev) → فـprod storeFreeMedia يعطي absolute public URLs → /p/<id> (luxora-sites.vercel.app) يشوف الصور. local `.free-media/` gitignored.
 - الحدود: الـbuilder خاصو يكتب jetons (إلا نساها: Unsplash fallback باقية)؛ chain إلا نزلت لـpollinations keyless قد تختم بلogo مكايخباش. **منشور**: prod `luxora-studio-7h3xdlco2-abdelkarim2.vercel.app` (alias blush، 2026-12-08) + push origin/main (eec9ca0 → c354b28). prod smoke: / 200 · /login 200 · /c/marocsolar 200 · /api/health 200. **Lo live end-to-end site build ما تدارش** (ما كاينينش owner credentials فهاد الجلسة) — التحقق ديال resolveSitePhotos دار local fixture فقط (GEN+USER → .webp).
+
+
+## 2026-12-10 — تنحية BNI CASA / كازا 3D / Casablanca Open-World من السيت (بقرار المالك)
+
+- **الطلب** (دارجة): « غير مسحهم ليا غاد تمشي BNI CASA كامل من Vercel و GitHub و mdina 3D و casablanca open world مسحهم من السيت كامل مايبقاش ليهم أثر »؛ اختار بـ ask_user: **الكل** (BNI CASA + /casablanca/3d + /maquette + /opengeoworld + builtin /openworld فالشات) · **النشر عبر redeploy** (الصفحات تولي 404 — الموقع الباقي يبقى) · **GitHub: commit + push** (history القديم يبقى فيه النسخ) · السبب: **تنظيف**.
+- **backup قبل المسح**: git tag `backup-casa-purge-20261210-190709` + tarball `/home/user/scratch/casa-purge-backup-20261210-190709.tgz` (~7.4MB).
+- **المحذوف**: `src/app/casablanca/**` · `src/app/maquette/**` · `src/casablanca/**` · `public/opengeoworld/**` (16M) · `public/casa-catalog/**` · `public/casa-map-corniche.png` · `scripts/casablanca.tsconfig.json`.
+- **المعدّل**: `src/proxy.ts` (تزال 3 مدخافر PUBLIC_PAGES + فرع /opengeoworld) · `tsconfig.json` (تزال exclude public/opengeoworld) · `src/nav/sitemap.ts` (Entry «BNI CASA») · `src/chat-pro/library.ts` (builtin `b-openworld` «THE ONE») · `src/router/chat-skills.ts` (Hybride GLB — مراجع /maquette و casablanca.glb تزالو).
+- **ما تبدّلش**: docs/ + هاد الجورنال (محفوظين — المالك ما اختارش خيار الجورنالات) · كل المحتوى المرتبط بـ `Africa/Casablanca` (timezones، القبلة، مواقيت الصلاة) ماشي متعلق باللعبة.
+- **بعد المسح**: tsc + preflight + smoke محلي (404 على الصفحات الزالو، / 200، /chat 307→/login) ثم commit + deploy + push — prod الجديد بلا الصفحات الزالو.
